@@ -1,0 +1,119 @@
+{
+  "project_info": {
+    "project_number": "261154601313",
+    "firebase_url": "https://database-52d25-default-rtdb.firebaseio.com",
+    "project_id": "database-52d25",
+    "storage_bucket": "database-52d25.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:261154601313:android:ac53f2ffa0ac3701e9ed20",
+        "android_client_info": {
+          "package_name": "com.example.deempledot"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "261154601313-5ulnso0a7p6klqb3dl63aj4li3hq6grr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJv7ZxO7t4WE2TTJnXkBNvvS0aDr0Jtt0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "261154601313-5ulnso0a7p6klqb3dl63aj4li3hq6grr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "261154601313-vsfbi3ma4pgv3fa8g3g5127qm1fq06dv.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.homeva"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:261154601313:android:194279d8fc2b392fe9ed20",
+        "android_client_info": {
+          "package_name": "com.example.homeva"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "261154601313-5ulnso0a7p6klqb3dl63aj4li3hq6grr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJv7ZxO7t4WE2TTJnXkBNvvS0aDr0Jtt0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "261154601313-5ulnso0a7p6klqb3dl63aj4li3hq6grr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "261154601313-vsfbi3ma4pgv3fa8g3g5127qm1fq06dv.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.homeva"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:261154601313:android:0a3c6af33be6f7f0e9ed20",
+        "android_client_info": {
+          "package_name": "com.example.limina"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "261154601313-5ulnso0a7p6klqb3dl63aj4li3hq6grr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJv7ZxO7t4WE2TTJnXkBNvvS0aDr0Jtt0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "261154601313-5ulnso0a7p6klqb3dl63aj4li3hq6grr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "261154601313-vsfbi3ma4pgv3fa8g3g5127qm1fq06dv.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.homeva"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
