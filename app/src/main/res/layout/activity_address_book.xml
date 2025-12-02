@@ -5,14 +5,13 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5"
+    android:background="?android:attr/colorBackground"
     tools:context=".AddressBookActivity">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        app:elevation="0dp">
+        android:background="?attr/colorSurfaceContainer" app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbarAddress"
@@ -21,8 +20,7 @@
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:title="Add Address"
             app:titleCentered="true"
-            app:titleTextColor="@android:color/black" />
-    </com.google.android.material.appbar.AppBarLayout>
+            app:titleTextColor="?attr/colorOnSurface" /> </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -35,59 +33,51 @@
             android:orientation="vertical"
             android:paddingBottom="40dp">
 
-            <!-- TOP ADDRESS BAR (Professional Display) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="16dp"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="@android:color/white">
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"> <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp">
 
-                <LinearLayout
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@android:drawable/ic_dialog_map"
+                    app:tint="#D32F2F" /> <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SELECTED LOCATION"
+                    android:textSize="10sp"
+                    android:textColor="?attr/colorOnSurfaceVariant" android:letterSpacing="0.1"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/tvDisplayAddress"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="16dp">
-
-                    <ImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:src="@android:drawable/ic_dialog_map"
-                        app:tint="#D32F2F" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="16dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="SELECTED LOCATION"
-                            android:textSize="10sp"
-                            android:textColor="#757575"
-                            android:letterSpacing="0.1"
-                            android:textStyle="bold"/>
-
-                        <TextView
-                            android:id="@+id/tvDisplayAddress"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="No location selected"
-                            android:textColor="@android:color/black"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:maxLines="2"
-                            android:ellipsize="end" />
-                    </LinearLayout>
-                </LinearLayout>
+                    android:text="No location selected"
+                    android:textColor="?attr/colorOnSurface" android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:maxLines="2"
+                    android:ellipsize="end" />
+            </LinearLayout>
+            </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- USE CURRENT LOCATION ACTION -->
             <LinearLayout
                 android:id="@+id/btnUseCurrentLocation"
                 android:layout_width="match_parent"
@@ -125,16 +115,13 @@
                     android:layout_height="wrap_content"
                     android:text="Tap to detect"
                     android:textSize="12sp"
-                    android:textColor="#9E9E9E"/>
-            </LinearLayout>
+                    android:textColor="?attr/colorOnSurfaceVariant"/> </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#E0E0E0"
-                android:layout_marginBottom="16dp"/>
+                android:background="?attr/colorOutlineVariant" android:layout_marginBottom="16dp"/>
 
-            <!-- FORM CONTAINER -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -146,11 +133,9 @@
                     android:layout_height="wrap_content"
                     android:text="ADDRESS DETAILS"
                     android:textSize="12sp"
-                    android:textColor="#757575"
-                    android:textStyle="bold"
+                    android:textColor="?attr/colorOnSurfaceVariant" android:textStyle="bold"
                     android:layout_marginBottom="16dp"/>
 
-                <!-- House No -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilHouse"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -167,7 +152,6 @@
                         android:inputType="textPostalAddress" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Road / Area -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilRoad"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -184,7 +168,6 @@
                         android:inputType="textPostalAddress" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- City & Pincode Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -225,7 +208,6 @@
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
-                <!-- SAVE AS CHIPS -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -233,8 +215,7 @@
                     android:layout_marginBottom="12dp"
                     android:text="SAVE AS"
                     android:textSize="12sp"
-                    android:textColor="#757575"
-                    android:textStyle="bold"/>
+                    android:textColor="?attr/colorOnSurfaceVariant" android:textStyle="bold"/>
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chipGroupType"
@@ -269,7 +250,6 @@
                         android:text="Other"/>
                 </com.google.android.material.chip.ChipGroup>
 
-                <!-- MAIN BUTTON -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveAddress"
                     android:layout_width="match_parent"
