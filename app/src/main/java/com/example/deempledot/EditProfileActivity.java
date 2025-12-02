@@ -25,6 +25,7 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class EditProfileActivity extends AppCompatActivity {
 
@@ -33,8 +34,6 @@ public class EditProfileActivity extends AppCompatActivity {
     private MaterialButton btnUpdateProfile;
     private MaterialToolbar toolbar;
 
-    // Firebase
-    private FirebaseAuth mAuth;
     private DatabaseReference mDatabase;
     private String currentUserId;
 
@@ -52,7 +51,8 @@ public class EditProfileActivity extends AppCompatActivity {
         });
 
         // Initialize Firebase
-        mAuth = FirebaseAuth.getInstance();
+        // Firebase
+        FirebaseAuth mAuth = FirebaseAuth.getInstance();
         mDatabase = FirebaseDatabase.getInstance().getReference("Users");
 
         FirebaseUser currentUser = mAuth.getCurrentUser();
@@ -117,9 +117,9 @@ public class EditProfileActivity extends AppCompatActivity {
     }
 
     private void updateUserData() {
-        String newFirstName = etFirstName.getText().toString().trim();
-        String newLastName = etLastName.getText().toString().trim();
-        String newPhone = etPhone.getText().toString().trim();
+        String newFirstName = Objects.requireNonNull(etFirstName.getText()).toString().trim();
+        String newLastName = Objects.requireNonNull(etLastName.getText()).toString().trim();
+        String newPhone = Objects.requireNonNull(etPhone.getText()).toString().trim();
 
         // Basic Validation
         if (TextUtils.isEmpty(newFirstName)) {
