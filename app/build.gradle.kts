@@ -56,4 +56,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.android.gms:play-services-auth:21.4.0")
     implementation("com.google.firebase:firebase-auth:24.0.1")
+
+
+// Circular Image View (optional, if you want better image handling)
+    implementation("de.hdodenhof:circleimageview:3.1.0")
 }

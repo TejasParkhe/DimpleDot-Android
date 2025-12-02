@@ -40,15 +40,21 @@ public class RegisterActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private DatabaseReference mDatabase;
 
-    @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_register);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
         // Initialize Firebase instances
         mAuth = FirebaseAuth.getInstance();
-        // The URL for the Realtime Database is usually not needed if configured correctly in google-services.json
+        // Ensure you have enabled Realtime Database in your Firebase Console
         mDatabase = FirebaseDatabase.getInstance().getReference("Users");
 
         // Initialize UI components
@@ -66,6 +72,7 @@ public class RegisterActivity extends AppCompatActivity {
         btnRegister.setOnClickListener(v -> registerUser());
         tvBackToLogin.setOnClickListener(v -> finish()); // Go back to Login
         etBirthdate.setOnClickListener(v -> showDatePickerDialog());
+        etBirthdate.setFocusable(false); // Disable typing for date field
     }
 
     // --- Date Picker for Birthdate ---
@@ -96,8 +103,10 @@ public class RegisterActivity extends AppCompatActivity {
         String confirmPassword = etConfirmPassword.getText().toString().trim();
 
         if (!validateInput(firstName, lastName, email, birthdate, phone, password, confirmPassword)) {
-            return; // Validation failed, error messages already shown
+            return;
         }
+
+        // Show loading (Optional: Add a ProgressBar in XML and show it here)
 
         // 1. Create user in Firebase Authentication
         mAuth.createUserWithEmailAndPassword(email, password)
@@ -105,12 +114,11 @@ public class RegisterActivity extends AppCompatActivity {
                     if (task.isSuccessful()) {
                         Log.d(TAG, "createUserWithEmail:success");
                         FirebaseUser user = mAuth.getCurrentUser();
+
                         // 2. Store additional details in Realtime Database
                         if (user != null) {
                             storeUserDetails(user.getUid(), firstName, lastName, birthdate, phone);
                         }
-                        Toast.makeText(RegisterActivity.this, "Registration successful!", Toast.LENGTH_SHORT).show();
-                        goToHome();
                     } else {
                         Log.w(TAG, "createUserWithEmail:failure", task.getException());
                         Toast.makeText(RegisterActivity.this, "Registration failed: " + task.getException().getMessage(),
@@ -126,12 +134,22 @@ public class RegisterActivity extends AppCompatActivity {
         userDetails.put("lastName", lastName);
         userDetails.put("birthdate", birthdate);
         userDetails.put("phone", phone);
-        userDetails.put("email", mAuth.getCurrentUser().getEmail()); // Redundant but useful
+        userDetails.put("email", mAuth.getCurrentUser().getEmail());
 
         // Store data under the user's unique Firebase ID (UID)
+        // FIXED: Added listeners to ensure DB write succeeds before navigating
         mDatabase.child(userId).setValue(userDetails)
-                .addOnSuccessListener(aVoid -> Log.d(TAG, "User data saved to Realtime DB"))
-                .addOnFailureListener(e -> Log.e(TAG, "Failed to save user data: " + e.getMessage()));
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "User data saved to Realtime DB");
+                    Toast.makeText(RegisterActivity.this, "Registration successful!", Toast.LENGTH_SHORT).show();
+                    goToHome();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Failed to save user data: " + e.getMessage());
+                    Toast.makeText(RegisterActivity.this, "Account created, but failed to save details. Check internet.", Toast.LENGTH_LONG).show();
+                    // Even if DB fails, Auth succeeded, so we usually still let them in:
+                    goToHome();
+                });
     }
 
     // --- Input Validation Utility ---
@@ -141,15 +159,18 @@ public class RegisterActivity extends AppCompatActivity {
             return false;
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            Toast.makeText(this, "Please enter a valid email address.", Toast.LENGTH_SHORT).show();
+            etEmail.setError("Invalid email address");
+            etEmail.requestFocus();
             return false;
         }
         if (pass.length() < 6) {
-            Toast.makeText(this, "Password must be at least 6 characters.", Toast.LENGTH_SHORT).show();
+            etPassword.setError("Password must be at least 6 characters");
+            etPassword.requestFocus();
             return false;
         }
         if (!pass.equals(confPass)) {
-            Toast.makeText(this, "Passwords do not match.", Toast.LENGTH_SHORT).show();
+            etConfirmPassword.setError("Passwords do not match");
+            etConfirmPassword.requestFocus();
             return false;
         }
         return true;
