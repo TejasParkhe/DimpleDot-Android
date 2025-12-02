@@ -5,21 +5,26 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="#F5F5F5"
     tools:context=".NotificationPrefActivity">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:theme="@style/ThemeOverlay.MaterialComponents.ActionBar"
-        android:background="?attr/colorSurfaceContainer"> <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbarNotifications"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="Notification Settings"
-        app:titleCentered="true"
-        app:navigationIcon="@android:drawable/ic_menu_revert"
-        app:titleTextColor="?attr/colorOnSurface" android:elevation="0dp" />
+        android:background="@android:color/white"
+        app:elevation="0dp">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbarNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="Notification Settings"
+            app:titleCentered="true"
+            app:navigationIcon="@android:drawable/ic_menu_revert"
+            app:titleTextColor="@android:color/black"
+            android:elevation="0dp" />
+
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -31,16 +36,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="30dp">
+            android:paddingBottom="100dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="16dp"
                 android:text="Control how we communicate with you. We promise not to spam your inbox!"
-                android:textColor="?attr/colorOnSurfaceVariant" android:textSize="14sp"
+                android:textColor="#757575"
+                android:textSize="14sp"
                 android:lineSpacingExtra="4dp"/>
 
+            <!-- SECTION 1: ORDERS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -59,59 +66,68 @@
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="24dp"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"> <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="8dp">
+                app:cardElevation="0dp"
+                app:strokeColor="#E0E0E0"
+                app:strokeWidth="1dp"
+                app:cardBackgroundColor="@android:color/white">
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchOrderStatus"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Order Status"
-                    android:padding="16dp"
-                    android:textSize="16sp"
-                    android:textColor="?attr/colorOnSurface" android:checked="true"
-                    app:thumbTint="?attr/colorOnSurface" app:trackTint="?attr/colorPrimaryContainer" />
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Receive alerts when your order is packed, shipped, or delivered."
-                    android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="60dp"
-                    android:layout_marginTop="-12dp"
-                    android:layout_marginBottom="12dp"/>
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchOrderStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Order Status"
+                        android:padding="16dp"
+                        android:textSize="16sp"
+                        android:textColor="@android:color/black"
+                        android:checked="true" />
 
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="?attr/colorOutlineVariant" android:layout_marginHorizontal="16dp"/>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Receive alerts when your order is packed, shipped, or delivered."
+                        android:textColor="#757575"
+                        android:textSize="12sp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="60dp"
+                        android:layout_marginTop="-12dp"
+                        android:layout_marginBottom="12dp"/>
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchSmsUpdates"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="SMS Notifications"
-                    android:padding="16dp"
-                    android:textSize="16sp"
-                    android:textColor="?attr/colorOnSurface" android:checked="true"/>
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#EEEEEE"
+                        android:layout_marginHorizontal="16dp"/>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Get delivery updates via text message."
-                    android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="60dp"
-                    android:layout_marginTop="-12dp"
-                    android:layout_marginBottom="12dp"/>
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchSmsUpdates"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="SMS Notifications"
+                        android:padding="16dp"
+                        android:textSize="16sp"
+                        android:textColor="@android:color/black"
+                        android:checked="true"/>
 
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Get delivery updates via text message."
+                        android:textColor="#757575"
+                        android:textSize="12sp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="60dp"
+                        android:layout_marginTop="-12dp"
+                        android:layout_marginBottom="12dp"/>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- SECTION 2: PROMOTIONS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -130,58 +146,68 @@
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="24dp"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"> <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="8dp">
+                app:cardElevation="0dp"
+                app:strokeColor="#E0E0E0"
+                app:strokeWidth="1dp"
+                app:cardBackgroundColor="@android:color/white">
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchDiscounts"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Discounts &amp; Sales"
-                    android:padding="16dp"
-                    android:textSize="16sp"
-                    android:textColor="?attr/colorOnSurface" android:checked="true"/>
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Be the first to know about flash sales and exclusive coupons."
-                    android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="60dp"
-                    android:layout_marginTop="-12dp"
-                    android:layout_marginBottom="12dp"/>
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchDiscounts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Discounts &amp; Sales"
+                        android:padding="16dp"
+                        android:textSize="16sp"
+                        android:textColor="@android:color/black"
+                        android:checked="true"/>
 
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="?attr/colorOutlineVariant" android:layout_marginHorizontal="16dp"/>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Be the first to know about flash sales and exclusive coupons."
+                        android:textColor="#757575"
+                        android:textSize="12sp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="60dp"
+                        android:layout_marginTop="-12dp"
+                        android:layout_marginBottom="12dp"/>
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchEmail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Email Newsletter"
-                    android:padding="16dp"
-                    android:textSize="16sp"
-                    android:textColor="?attr/colorOnSurface" android:checked="false"/>
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#EEEEEE"
+                        android:layout_marginHorizontal="16dp"/>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Weekly beauty tips, new arrivals, and curated picks."
-                    android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="60dp"
-                    android:layout_marginTop="-12dp"
-                    android:layout_marginBottom="12dp"/>
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Email Newsletter"
+                        android:padding="16dp"
+                        android:textSize="16sp"
+                        android:textColor="@android:color/black"
+                        android:checked="false"/>
 
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Weekly beauty tips, new arrivals, and curated picks."
+                        android:textColor="#757575"
+                        android:textSize="12sp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="60dp"
+                        android:layout_marginTop="-12dp"
+                        android:layout_marginBottom="12dp"/>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- SECTION 3: SECURITY -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -199,38 +225,45 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"> <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="8dp">
+                app:cardElevation="0dp"
+                app:strokeColor="#E0E0E0"
+                app:strokeWidth="1dp"
+                app:cardBackgroundColor="@android:color/white">
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchSecurity"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Security Alerts"
-                    android:padding="16dp"
-                    android:textSize="16sp"
-                    android:textColor="?attr/colorOnSurface" android:checked="true"
-                    android:enabled="false"/>
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Important alerts regarding your account security (Cannot be disabled)."
-                    android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="60dp"
-                    android:layout_marginTop="-12dp"
-                    android:layout_marginBottom="12dp"/>
-            </LinearLayout>
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchSecurity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Security Alerts"
+                        android:padding="16dp"
+                        android:textSize="16sp"
+                        android:textColor="@android:color/black"
+                        android:checked="true"
+                        android:enabled="false"/> <!-- Disabled because mandatory -->
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Important alerts regarding your account security (Cannot be disabled)."
+                        android:textColor="#757575"
+                        android:textSize="12sp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="60dp"
+                        android:layout_marginTop="-12dp"
+                        android:layout_marginBottom="12dp"/>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- SAVE BUTTON -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSavePrefs"
         android:layout_width="match_parent"
