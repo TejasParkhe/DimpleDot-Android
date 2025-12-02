@@ -1,7 +1,9 @@
 package com.example.deempledot;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
@@ -10,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -29,6 +32,8 @@ import com.google.firebase.auth.FirebaseUser;
 public class MainActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
+    private static final String PREFS_NAME = "AppPrefs";
+    private static final String THEME_KEY = "current_theme";
     private static final int LOCATION_REQUEST_CODE = 100;
     private BottomNavigationView bottomNavigationView;
     // REMOVED: private FloatingActionButton fab; // Removed since it caused the ClassCastException
@@ -41,6 +46,14 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         mAuth = FirebaseAuth.getInstance();
+
+        SharedPreferences preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        // Default to MODE_NIGHT_NO (Light mode) if nothing is saved
+        int savedThemeMode = preferences.getInt(THEME_KEY, AppCompatDelegate.MODE_NIGHT_NO);
+
+        // 2. Apply the theme mode globally
+        AppCompatDelegate.setDefaultNightMode(savedThemeMode);
+        // MUST be called AFTER setDefaultNightMode
 
 
 

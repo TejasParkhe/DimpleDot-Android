@@ -49,4 +49,7 @@
     <color name="colorSurface">@color/creamy_background</color>
     <color name="colorOnSurface">@color/dark_charcoal</color>
     <color name="colorError">#B00020</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="red_700">#FFD32F2F</color>
+    <color name="purple_200">#F8CCC9</color>
 </resources>
