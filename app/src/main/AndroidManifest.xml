@@ -3,10 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 
@@ -19,6 +17,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
+        <activity
+            android:name=".ProductListActivity.ProductListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ProductDetailsActivity.ProductDetailsActivity"
+            android:exported="false" />
         <activity
             android:name=".AboutUsActivity"
             android:exported="false"

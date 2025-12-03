@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Wishlist / Like Button -->
+    <item
+        android:id="@+id/action_wishlist"
+        android:icon="@drawable/ic_favorite_outline"
+        android:title="Wishlist"
+        app:showAsAction="ifRoom"
+        android:contentDescription="Go to Wishlist" />
+
+    <!-- Cart Button -->
+    <item
+        android:id="@+id/action_cart"
+        android:icon="@drawable/ic_shopping_cart_outline"
+        android:title="Cart"
+        app:showAsAction="ifRoom"
+        android:contentDescription="Go to Shopping Cart" />
+
+    <!--
+    Note: You will need to ensure you have the following drawable resources in your project:
+    - @drawable/ic_favorite_outline (for the Wishlist icon)
+    - @drawable/ic_shopping_cart_outline (for the Cart icon)
+    If you are using Vector Drawables, create them in res/drawable/.
+    -->
+</menu>
