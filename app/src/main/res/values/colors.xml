@@ -52,4 +52,5 @@
     <color name="purple_700">#FF3700B3</color>
     <color name="red_700">#FFD32F2F</color>
     <color name="purple_200">#F8CCC9</color>
+    <color name="design_default_color_on_secondary">#9051FF</color>
 </resources>
