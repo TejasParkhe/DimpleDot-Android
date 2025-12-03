@@ -15,10 +15,10 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.example.deempledot.AboutUsActivity;
-import com.example.deempledot.AddressBookActivity;
+import com.example.deempledot.AboutUsActivity.AboutUsActivity;
+import com.example.deempledot.AddressBookActivity.AddressBookActivity;
 import com.example.deempledot.EditProfileActivity;
-import com.example.deempledot.MyOrdersActivity;
+import com.example.deempledot.MyOrdersActivity.MyOrdersActivity;
 import com.example.deempledot.NotificationPrefActivity;
 import com.example.deempledot.PaymentMethodsActivity;
 import com.example.deempledot.R;

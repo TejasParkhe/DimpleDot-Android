@@ -27,20 +27,20 @@
             android:name=".ProductDetailsActivity.ProductDetailsActivity"
             android:exported="false" />
         <activity
-            android:name=".AboutUsActivity"
+            android:name=".AboutUsActivity.AboutUsActivity"
             android:exported="false"
             android:theme="@style/Theme.DeempleDot" />
         <activity
             android:name=".NotificationPrefActivity"
             android:exported="false" />
         <activity
-            android:name=".MyOrdersActivity"
+            android:name=".MyOrdersActivity.MyOrdersActivity"
             android:exported="false" />
         <activity
             android:name=".PaymentMethodsActivity"
             android:exported="false" />
         <activity
-            android:name=".AddressBookActivity"
+            android:name=".AddressBookActivity.AddressBookActivity"
             android:exported="false" />
         <activity
             android:name=".EditProfileActivity"
