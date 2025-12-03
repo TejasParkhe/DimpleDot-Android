@@ -30,11 +30,10 @@ import com.google.firebase.auth.GoogleAuthProvider;
 
 public class LoginActivity extends AppCompatActivity {
 
-
     private EditText etEmail, etPassword;
     private Button btnLogin;
     private SignInButton btnGoogleSignIn;
-    private TextView tvRegisterLink;
+    private TextView tvRegisterLink, tvForgotPassword;
 
     // Firebase and Google Auth
     private FirebaseAuth mAuth;
@@ -47,7 +46,7 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(R.layout.activity_login);
         mAuth = FirebaseAuth.getInstance();
 
-        // Check if user is already logged in (This is a redundant check if HomeActivity is primary, but good for robust security)
+        // Check if user is already logged in
         if (mAuth.getCurrentUser() != null) {
             goToHome();
         }
@@ -58,25 +57,27 @@ public class LoginActivity extends AppCompatActivity {
         btnLogin = findViewById(R.id.btn_login);
         btnGoogleSignIn = findViewById(R.id.btn_google_sign_in);
         tvRegisterLink = findViewById(R.id.tv_register_link);
+        tvForgotPassword = findViewById(R.id.tv_forgot_password); // New ID
 
-        // 1. Configure Google Sign In
-        // R.string.default_web_client_id is required for Google Sign-In with Firebase Auth.
-        // It is automatically generated when you connect your app to Firebase.
+        // Configure Google Sign In
         GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestIdToken("YOUR_WEB_CLIENT_ID_HERE")
+                .requestIdToken(getString(R.string.default_web_client_id)) // Use resource string for safety
                 .requestEmail()
                 .build();
 
-
         mGoogleSignInClient = GoogleSignIn.getClient(this, gso);
 
-        // 2. Set up listeners
+        // Set up listeners
         btnLogin.setOnClickListener(v -> loginWithEmailPassword());
         btnGoogleSignIn.setOnClickListener(v -> signInWithGoogle());
+
+        // Navigate to Register Page
         tvRegisterLink.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
+
+        // Navigate to Forgot Password Page
+        tvForgotPassword.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, ForgotPasswordActivity.class)));
     }
 
-    // --- Standard Email/Password Login ---
     private void loginWithEmailPassword() {
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
@@ -100,13 +101,11 @@ public class LoginActivity extends AppCompatActivity {
                 });
     }
 
-    // --- Google Sign-In Flow ---
     private void signInWithGoogle() {
         Intent signInIntent = mGoogleSignInClient.getSignInIntent();
         googleSignInLauncher.launch(signInIntent);
     }
 
-    // Activity Result Launcher to handle the result from Google Sign-In intent
     private final ActivityResultLauncher<Intent> googleSignInLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -121,23 +120,19 @@ public class LoginActivity extends AppCompatActivity {
     private void handleSignInResult(Task<GoogleSignInAccount> completedTask) {
         try {
             GoogleSignInAccount account = completedTask.getResult(com.google.android.gms.common.api.ApiException.class);
-            Log.d(TAG, "firebaseAuthWithGoogle:" + account.getId());
             firebaseAuthWithGoogle(account.getIdToken());
         } catch (com.google.android.gms.common.api.ApiException e) {
             Log.w(TAG, "Google sign in failed", e);
-            Toast.makeText(this, "Google sign in failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Google sign in failed.", Toast.LENGTH_SHORT).show();
         }
     }
 
-    // --- Authenticate with Firebase using Google ID Token ---
     private void firebaseAuthWithGoogle(String idToken) {
         AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
         mAuth.signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
                         Toast.makeText(LoginActivity.this, "Google Login Successful!", Toast.LENGTH_SHORT).show();
-                        // Important: Since we registered with Google, we should also check if we need to save user data
-                        // For simplicity here, we only navigate, but in a real app, you'd save first name/last name here too.
                         goToHome();
                     } else {
                         Toast.makeText(LoginActivity.this, "Firebase Authentication failed.", Toast.LENGTH_SHORT).show();
@@ -145,10 +140,9 @@ public class LoginActivity extends AppCompatActivity {
                 });
     }
 
-    // --- Navigation ---
     private void goToHome() {
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); // Clear back stack
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }

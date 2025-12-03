@@ -18,6 +18,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".SigninandSignup.ForgotPasswordActivity"
+            android:exported="false" />
+        <activity
             android:name=".ProductListActivity.ProductListActivity"
             android:exported="false" />
         <activity
