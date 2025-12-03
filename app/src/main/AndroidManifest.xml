@@ -37,7 +37,7 @@
             android:name=".MyOrdersActivity.MyOrdersActivity"
             android:exported="false" />
         <activity
-            android:name=".PaymentMethodsActivity"
+            android:name=".PaymentMethodesActivity.PaymentMethodsActivity"
             android:exported="false" />
         <activity
             android:name=".AddressBookActivity.AddressBookActivity"
