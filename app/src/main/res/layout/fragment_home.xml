@@ -1,62 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="?attr/colorSurface"
+    android:fitsSystemWindows="true"
     tools:context=".HomeFragment.HomeFragment">
 
-    <!-- Top App Bar & Search Header -->
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainer"
-        app:liftOnScroll="true">
+        android:background="?attr/colorSurface"
+        android:fitsSystemWindows="true">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbarHome"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:title="DeempleDot"
-            app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge"
-            app:titleTextColor="?attr/colorPrimary"
-            app:menu="@menu/home_toolbar_menu">
-
-            <!-- Default menu item placeholders for Like (Wishlist) and Cart -->
-            <!-- @menu/home_toolbar_menu should contain items like:
-                 <item android:id="@+id/action_wishlist" android:icon="@drawable/ic_favorite_outline" android:title="Wishlist" app:showAsAction="ifRoom" />
-                 <item android:id="@+id/action_cart" android:icon="@drawable/ic_shopping_cart" android:title="Cart" app:showAsAction="ifRoom" />
-            -->
-        </com.google.android.material.appbar.MaterialToolbar>
-
-        <!-- Search Bar -->
-        <com.google.android.material.card.MaterialCardView
+        <com.google.android.material.appbar.CollapsingToolbarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="16dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant">
+            app:contentScrim="?attr/colorSurface"
+            app:layout_scrollFlags="scroll|enterAlways|snap">
 
-            <EditText
-                android:id="@+id/etSearchBar"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@android:color/transparent"
-                android:drawablePadding="12dp"
-                android:hint="Search for products, brands, and more..."
-                android:imeOptions="actionSearch"
-                android:inputType="textCapWords"
-                android:paddingHorizontal="16dp"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant"
-                android:textSize="14sp"
-                app:drawableStartCompat="@android:drawable/ic_menu_search" />
-        </com.google.android.material.card.MaterialCardView>
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp">
 
+                <com.google.android.material.appbar.MaterialToolbar
+                    android:id="@+id/toolbarHome"
+                    android:layout_width="match_parent"
+                    android:layout_height="?attr/actionBarSize"
+                    app:title="DeempleDot"
+                    app:titleCentered="false"
+                    app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge"
+                    app:titleTextColor="?attr/colorPrimary"
+                    app:menu="@menu/home_toolbar_menu"
+                    android:background="@android:color/transparent"/>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="4dp"
+                    app:cardCornerRadius="25dp"
+                    app:cardElevation="2dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="16dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@android:drawable/ic_menu_search"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:text="Search products, brands..."
+                            android:textSize="14sp"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+        </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
     <!-- Scrollable Content Area -->
@@ -306,7 +324,6 @@
 
                 </LinearLayout>
             </HorizontalScrollView>
-
 
 
 
