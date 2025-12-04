@@ -5,7 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="12dp"
+    android:fitsSystemWindows="true"> <!-- Added fitsSystemWindows to help content avoid overlapping system bars -->
 
     <!-- Banner slider card -->
     <com.google.android.material.card.MaterialCardView
@@ -29,20 +30,11 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <com.google.android.material.tabs.TabLayout
-                android:id="@+id/tabIndicator"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:tabIndicatorHeight="0dp"
-                app:tabRippleColor="@null"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                android:layout_marginBottom="8dp" />
+            <!-- The TabLayout (tabIndicator) has been removed as requested -->
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Other home UI here -->
+    <!-- Other home UI content should go here -->
 
 </LinearLayout>

@@ -18,8 +18,8 @@ import com.example.deempledot.Banner.BannerAdapter;
 
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
-import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.tabs.TabLayoutMediator;
+// Removed unused imports: import com.google.android.material.tabs.TabLayout;
+// Removed unused imports: import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -34,7 +34,7 @@ public class HomeFragment extends Fragment {
     private static final String TAG = "HomeFragment";
 
     private ViewPager2 viewPagerBanner;
-    private TabLayout tabIndicator;
+    // Removed: private TabLayout tabIndicator;
 
     private BannerAdapter bannerAdapter;
     private final List<Banner> bannerList = new ArrayList<>();
@@ -53,7 +53,7 @@ public class HomeFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_home, container, false);
 
         viewPagerBanner = root.findViewById(R.id.viewPagerBanner);
-        tabIndicator = root.findViewById(R.id.tabIndicator);
+        // Removed: tabIndicator = root.findViewById(R.id.tabIndicator); // No longer in XML
 
         // Adapter
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, banner -> {
@@ -65,10 +65,12 @@ public class HomeFragment extends Fragment {
         viewPagerBanner.setAdapter(bannerAdapter);
         viewPagerBanner.setOffscreenPageLimit(1);
 
-        // Indicator
+        // Indicator logic is removed as the TabLayout has been removed.
+        /*
         new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {
             // just dots, no text
         }).attach();
+        */
 
         // Firebase reference: root -> "banners"
         bannersRef = FirebaseDatabase.getInstance()
