@@ -13,6 +13,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.deempledot.MainActivity;
@@ -27,6 +28,11 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -48,6 +54,8 @@ public class LoginActivity extends AppCompatActivity {
 
         // Check if user is already logged in
         if (mAuth.getCurrentUser() != null) {
+            // NOTE: If they are logged in but skipped phone auth previously,
+            // you might want to send them there anyway. For now, we go home.
             goToHome();
         }
 
@@ -57,11 +65,11 @@ public class LoginActivity extends AppCompatActivity {
         btnLogin = findViewById(R.id.btn_login);
         btnGoogleSignIn = findViewById(R.id.btn_google_sign_in);
         tvRegisterLink = findViewById(R.id.tv_register_link);
-        tvForgotPassword = findViewById(R.id.tv_forgot_password); // New ID
+        tvForgotPassword = findViewById(R.id.tv_forgot_password);
 
         // Configure Google Sign In
         GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestIdToken(getString(R.string.default_web_client_id)) // Use resource string for safety
+                .requestIdToken(getString(R.string.default_web_client_id))
                 .requestEmail()
                 .build();
 
@@ -71,10 +79,8 @@ public class LoginActivity extends AppCompatActivity {
         btnLogin.setOnClickListener(v -> loginWithEmailPassword());
         btnGoogleSignIn.setOnClickListener(v -> signInWithGoogle());
 
-        // Navigate to Register Page
         tvRegisterLink.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
 
-        // Navigate to Forgot Password Page
         tvForgotPassword.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, ForgotPasswordActivity.class)));
     }
 
@@ -91,14 +97,37 @@ public class LoginActivity extends AppCompatActivity {
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
                         Log.d(TAG, "signInWithEmail:success");
-                        Toast.makeText(LoginActivity.this, "Login successful!", Toast.LENGTH_SHORT).show();
-                        goToHome();
+                        Toast.makeText(LoginActivity.this, "Login successful! verifying phone...", Toast.LENGTH_SHORT).show();
+
+                        // Fetch phone from DB and go to OTP
+                        fetchPhoneAndGoToAuth(mAuth.getCurrentUser().getUid());
+
                     } else {
                         Log.w(TAG, "signInWithEmail:failure", task.getException());
                         Toast.makeText(LoginActivity.this, "Authentication failed: " + task.getException().getMessage(),
                                 Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    private void fetchPhoneAndGoToAuth(String uid) {
+        DatabaseReference ref = FirebaseDatabase.getInstance().getReference("Users").child(uid);
+        ref.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                String phone = "";
+                if (snapshot.exists() && snapshot.hasChild("phone")) {
+                    phone = snapshot.child("phone").getValue(String.class);
+                }
+                goToPhoneAuth(phone);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // If DB fetch fails, just go to auth without pre-filled phone
+                goToPhoneAuth("");
+            }
+        });
     }
 
     private void signInWithGoogle() {
@@ -132,12 +161,21 @@ public class LoginActivity extends AppCompatActivity {
         mAuth.signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        Toast.makeText(LoginActivity.this, "Google Login Successful!", Toast.LENGTH_SHORT).show();
-                        goToHome();
+                        // Google login also needs to verify phone if required
+                        fetchPhoneAndGoToAuth(mAuth.getCurrentUser().getUid());
                     } else {
                         Toast.makeText(LoginActivity.this, "Firebase Authentication failed.", Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    private void goToPhoneAuth(String phoneNumber) {
+        Intent intent = new Intent(LoginActivity.this, PhoneAuthActivity.class);
+        if (phoneNumber != null) {
+            intent.putExtra("PHONE_NUMBER", phoneNumber);
+        }
+        startActivity(intent);
+        finish();
     }
 
     private void goToHome() {

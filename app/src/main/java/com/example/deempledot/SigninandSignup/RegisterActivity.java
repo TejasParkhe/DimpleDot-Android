@@ -137,18 +137,18 @@ public class RegisterActivity extends AppCompatActivity {
         userDetails.put("email", mAuth.getCurrentUser().getEmail());
 
         // Store data under the user's unique Firebase ID (UID)
-        // FIXED: Added listeners to ensure DB write succeeds before navigating
         mDatabase.child(userId).setValue(userDetails)
                 .addOnSuccessListener(aVoid -> {
                     Log.d(TAG, "User data saved to Realtime DB");
                     Toast.makeText(RegisterActivity.this, "Registration successful!", Toast.LENGTH_SHORT).show();
-                    goToHome();
+
+                    // FIXED: Go to Phone Auth instead of Home
+                    goToPhoneAuth(phone);
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Failed to save user data: " + e.getMessage());
-                    Toast.makeText(RegisterActivity.this, "Account created, but failed to save details. Check internet.", Toast.LENGTH_LONG).show();
-                    // Even if DB fails, Auth succeeded, so we usually still let them in:
-                    goToHome();
+                    // If DB save fails, we still have the phone number locally, so we can try to verify it
+                    goToPhoneAuth(phone);
                 });
     }
 
@@ -177,9 +177,9 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     // --- Navigation ---
-    private void goToHome() {
-        Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); // Clear back stack
+    private void goToPhoneAuth(String phoneNumber) {
+        Intent intent = new Intent(RegisterActivity.this, PhoneAuthActivity.class);
+        intent.putExtra("PHONE_NUMBER", phoneNumber);
         startActivity(intent);
         finish();
     }
