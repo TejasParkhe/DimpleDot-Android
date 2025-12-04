@@ -2,10 +2,14 @@ package com.example.deempledot.AddressBookActivity;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
+import android.location.LocationManager;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -49,7 +53,7 @@ public class AddressBookActivity extends AppCompatActivity {
     private MaterialToolbar toolbar;
     private LinearLayout btnUseCurrentLocation;
     private TextView tvLocationStatus;
-    private TextView tvDisplayAddress; // Top bar address display
+    private TextView tvDisplayAddress;
 
     private TextInputEditText etPincode, etCity, etHouse, etRoad;
     private ChipGroup chipGroupType;
@@ -72,7 +76,8 @@ public class AddressBookActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> requestPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
                 if (isGranted) {
-                    getCurrentLocation();
+                    // Permission granted, now check if GPS is actually on
+                    checkGpsAndGetLocation();
                 } else {
                     updateStatus("Permission denied");
                     Toast.makeText(this, "Permission required to fetch location", Toast.LENGTH_SHORT).show();
@@ -98,7 +103,6 @@ public class AddressBookActivity extends AppCompatActivity {
             currentUserId = mAuth.getCurrentUser().getUid();
             mDatabase = FirebaseDatabase.getInstance().getReference("Users").child(currentUserId).child("Addresses");
         } else {
-            // Optional: Handle guest user or redirect
             Toast.makeText(this, "Not Logged In", Toast.LENGTH_SHORT).show();
         }
 
@@ -111,26 +115,20 @@ public class AddressBookActivity extends AppCompatActivity {
 
     private void initViews() {
         toolbar = findViewById(R.id.toolbarAddress);
-
-        // New Components
         btnUseCurrentLocation = findViewById(R.id.btnUseCurrentLocation);
         tvLocationStatus = findViewById(R.id.tvLocationStatus);
         tvDisplayAddress = findViewById(R.id.tvDisplayAddress);
-
         etPincode = findViewById(R.id.etPincode);
         etCity = findViewById(R.id.etCity);
         etHouse = findViewById(R.id.etHouse);
         etRoad = findViewById(R.id.etRoad);
-
         chipGroupType = findViewById(R.id.chipGroupType);
         btnSaveAddress = findViewById(R.id.btnSaveAddress);
     }
 
     private void setupListeners() {
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
-
         btnUseCurrentLocation.setOnClickListener(v -> checkPermissionAndGetLocation());
-
         btnSaveAddress.setOnClickListener(v -> validateAndSaveAddress());
     }
 
@@ -138,9 +136,24 @@ public class AddressBookActivity extends AppCompatActivity {
 
     private void checkPermissionAndGetLocation() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            getCurrentLocation();
+            checkGpsAndGetLocation();
         } else {
             requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+    }
+
+    // FIXED: Added GPS Check
+    private void checkGpsAndGetLocation() {
+        LocationManager locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        boolean isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+
+        if (isGpsEnabled) {
+            getCurrentLocation();
+        } else {
+            // Ask user to enable GPS
+            Toast.makeText(this, "Please enable GPS/Location", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
         }
     }
 
@@ -149,21 +162,24 @@ public class AddressBookActivity extends AppCompatActivity {
         updateStatus("Fetching location...");
         tvDisplayAddress.setText("Locating...");
 
+        // Using Priority High Accuracy for better results
         fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                 .addOnSuccessListener(this, location -> {
                     if (location != null) {
                         currentLatitude = location.getLatitude();
                         currentLongitude = location.getLongitude();
                         updateStatus("Location found!");
+
+                        // Decode Lat/Lng to Address
                         decodeLocation(location.getLatitude(), location.getLongitude());
                     } else {
-                        updateStatus("GPS unavailable");
-                        tvDisplayAddress.setText("Could not determine location");
+                        updateStatus("GPS signal weak");
+                        tvDisplayAddress.setText("Could not determine location. Try again outside.");
                     }
                 })
                 .addOnFailureListener(e -> {
                     updateStatus("Error fetching location");
-                    tvDisplayAddress.setText("Error");
+                    tvDisplayAddress.setText("Error: " + e.getMessage());
                 });
     }
 
@@ -174,12 +190,14 @@ public class AddressBookActivity extends AppCompatActivity {
                 List<Address> addresses = geocoder.getFromLocation(latitude, longitude, 1);
                 if (addresses != null && !addresses.isEmpty()) {
                     Address address = addresses.get(0);
+
+                    // Switch back to UI thread to update text boxes
                     runOnUiThread(() -> populateAddressFields(address));
                 }
             } catch (IOException e) {
                 runOnUiThread(() -> {
                     updateStatus("Network error");
-                    Toast.makeText(this, "Check internet connection", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Could not fetch address text. Check Internet.", Toast.LENGTH_SHORT).show();
                 });
             }
         });
@@ -188,30 +206,28 @@ public class AddressBookActivity extends AppCompatActivity {
     private void populateAddressFields(Address address) {
         updateStatus("Address Detected");
 
-        // 1. Update Top Address Bar (The "Professional" display)
+        // 1. Fill the Top Display (Read-only view)
         StringBuilder fullAddress = new StringBuilder();
         if (address.getMaxAddressLineIndex() >= 0) {
             fullAddress.append(address.getAddressLine(0));
-        } else {
-            // Fallback if full line is empty
-            if (address.getSubThoroughfare() != null) fullAddress.append(address.getSubThoroughfare()).append(", ");
-            if (address.getThoroughfare() != null) fullAddress.append(address.getThoroughfare()).append(", ");
-            if (address.getLocality() != null) fullAddress.append(address.getLocality());
         }
         tvDisplayAddress.setText(fullAddress.toString());
 
-        // 2. Auto-fill Form Fields
+        // 2. AUTO-FILL THE TEXT EDITORS
         if (address.getPostalCode() != null) etPincode.setText(address.getPostalCode());
         if (address.getLocality() != null) etCity.setText(address.getLocality());
 
-        // Smart fill for Road/Area
         String road = "";
         if (address.getSubLocality() != null) road = address.getSubLocality();
         else if (address.getThoroughfare() != null) road = address.getThoroughfare();
         etRoad.setText(road);
 
-        // Smart fill for House (Often null, but try)
-        if (address.getSubThoroughfare() != null) etHouse.setText(address.getSubThoroughfare());
+        if (address.getSubThoroughfare() != null) {
+            etHouse.setText(address.getSubThoroughfare());
+        } else {
+            etHouse.setText("");
+            etHouse.requestFocus();
+        }
     }
 
     private void updateStatus(String status) {
@@ -249,24 +265,25 @@ public class AddressBookActivity extends AppCompatActivity {
         addressMap.put("latitude", currentLatitude);
         addressMap.put("longitude", currentLongitude);
         addressMap.put("timestamp", System.currentTimeMillis());
-        addressMap.put("fullAddress", tvDisplayAddress.getText().toString()); // Store the formatted string too
+        addressMap.put("fullAddress", tvDisplayAddress.getText().toString());
 
         if (mDatabase != null) {
             saveToFirebase(addressMap);
         } else {
-            Toast.makeText(this, "Database not initialized (Login required)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please login to save address", Toast.LENGTH_SHORT).show();
         }
     }
 
     private void saveToFirebase(Map<String, Object> addressMap) {
         String addressId = mDatabase.push().getKey();
+
         if (addressId != null) {
-            btnSaveAddress.setEnabled(false); // Prevent double click
+            btnSaveAddress.setEnabled(false);
             btnSaveAddress.setText("Saving...");
 
             mDatabase.child(addressId).setValue(addressMap)
                     .addOnSuccessListener(aVoid -> {
-                        Toast.makeText(AddressBookActivity.this, "Address Saved Successfully", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(AddressBookActivity.this, "Address Saved!", Toast.LENGTH_SHORT).show();
                         finish();
                     })
                     .addOnFailureListener(e -> {
