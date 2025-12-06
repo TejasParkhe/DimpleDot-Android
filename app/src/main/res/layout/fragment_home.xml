@@ -178,25 +178,28 @@
                         app:cardCornerRadius="12dp"
                         app:contentPadding="12dp"
                         app:cardBackgroundColor="?attr/colorSecondaryContainer">
+
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="59dp"
                             android:layout_height="match_parent"
-                            android:orientation="vertical"
-                            android:gravity="center">
+                            android:gravity="center"
+                            android:orientation="vertical">
+
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
+                                android:contentDescription="Skin Care"
                                 android:src="@android:drawable/ic_menu_gallery"
-                                app:tint="?attr/colorOnSecondaryContainer"
-                                android:contentDescription="Skin Care" />
+                                app:tint="?attr/colorOnSecondaryContainer" />
+
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Skin Care"
-                                android:textSize="10sp"
-                                android:textStyle="bold"
                                 android:maxLines="1"
-                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                                android:text="Skin Care"
+                                android:textColor="?attr/colorOnSecondaryContainer"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
