@@ -41,7 +41,6 @@
                     app:menu="@menu/home_toolbar_menu"
                     android:background="@android:color/transparent" />
 
-                <!-- Search Bar Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/searchCard"
                     android:layout_width="match_parent"
@@ -85,7 +84,6 @@
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Scrollable Content Area -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -97,7 +95,6 @@
             android:orientation="vertical"
             android:paddingBottom="20dp">
 
-            <!-- 1. Banner slider card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/bannerCard"
                 android:layout_width="match_parent"
@@ -122,10 +119,24 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
+                    <com.google.android.material.tabs.TabLayout
+                        android:id="@+id/tabIndicator"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:background="@android:color/transparent"
+                        app:tabGravity="center"
+                        app:tabIndicatorHeight="0dp"
+                        app:tabBackground="@drawable/tab_indicator_selector"
+                        app:tabSelectedTextColor="@android:color/transparent"
+                        app:tabTextColor="@android:color/transparent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"/>
+
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2. Category Section Header -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -136,7 +147,6 @@
                 android:textSize="18sp"
                 android:textColor="?attr/colorOnSurface"/>
 
-            <!-- Horizontal Categories RecyclerView -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvCategories"
                 android:layout_width="match_parent"
@@ -145,10 +155,9 @@
                 android:paddingVertical="8dp"
                 android:clipToPadding="false"
                 android:paddingStart="8dp"
-                tools:itemCount="5"
+                tools:itemCount="1"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"/>
 
-            <!-- Category Chips Placeholder (for visual reference) -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -161,7 +170,6 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <!-- Skin Care -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Material3.CardView.Elevated"
                         android:layout_width="80dp"
@@ -178,6 +186,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
+                                android:src="@android:drawable/ic_menu_gallery"
                                 app:tint="?attr/colorOnSecondaryContainer"
                                 android:contentDescription="Skin Care" />
                             <TextView
@@ -191,7 +200,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Hair Care -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Material3.CardView.Elevated"
                         android:layout_width="80dp"
@@ -208,6 +216,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
+                                android:src="@android:drawable/ic_menu_gallery"
                                 app:tint="?attr/colorOnTertiaryContainer"
                                 android:contentDescription="Hair Care" />
                             <TextView
@@ -221,7 +230,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Makeup -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Material3.CardView.Elevated"
                         android:layout_width="80dp"
@@ -238,6 +246,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
+                                android:src="@android:drawable/ic_menu_gallery"
                                 app:tint="?attr/colorOnErrorContainer"
                                 android:contentDescription="Makeup" />
                             <TextView
@@ -251,7 +260,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Fragrance -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Material3.CardView.Elevated"
                         android:layout_width="80dp"
@@ -268,6 +276,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
+                                android:src="@android:drawable/ic_menu_gallery"
                                 app:tint="?attr/colorOnSecondaryContainer"
                                 android:contentDescription="Fragrance" />
                             <TextView
@@ -281,7 +290,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Other / Tools -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Material3.CardView.Elevated"
                         android:layout_width="80dp"

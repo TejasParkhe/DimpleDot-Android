@@ -7,6 +7,13 @@
     <string name="second_fragment_label">Second Fragment</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="my_account_header">My Account</string>
+    <string name="settings_header">Settings</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="log_out">Log Out</string>
+    <string name="alert_logout_title">Log Out</string>
+    <string name="alert_logout_message">Are you sure you want to log out?</string>
 
 
 </resources>

@@ -18,10 +18,11 @@ import com.example.deempledot.Banner.BannerAdapter;
 
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
-// Removed unused imports: import com.google.android.material.tabs.TabLayout;
-// Removed unused imports: import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.android.material.tabs.TabLayout; // RE-ADDED FOR INDICATOR
+import com.google.android.material.tabs.TabLayoutMediator; // RE-ADDED FOR INDICATOR
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseException; // ADDED FOR EXCEPTION HANDLING
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
@@ -34,7 +35,7 @@ public class HomeFragment extends Fragment {
     private static final String TAG = "HomeFragment";
 
     private ViewPager2 viewPagerBanner;
-    // Removed: private TabLayout tabIndicator;
+    private TabLayout tabIndicator; // RE-DECLARED
 
     private BannerAdapter bannerAdapter;
     private final List<Banner> bannerList = new ArrayList<>();
@@ -53,7 +54,7 @@ public class HomeFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_home, container, false);
 
         viewPagerBanner = root.findViewById(R.id.viewPagerBanner);
-        // Removed: tabIndicator = root.findViewById(R.id.tabIndicator); // No longer in XML
+        tabIndicator = root.findViewById(R.id.tabIndicator); // RE-INITIALIZED
 
         // Adapter
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, banner -> {
@@ -65,12 +66,10 @@ public class HomeFragment extends Fragment {
         viewPagerBanner.setAdapter(bannerAdapter);
         viewPagerBanner.setOffscreenPageLimit(1);
 
-        // Indicator logic is removed as the TabLayout has been removed.
-        /*
+        // Indicator logic RE-ADDED:
         new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {
-            // just dots, no text
+            // No text needed, just the dots
         }).attach();
-        */
 
         // Firebase reference: root -> "banners"
         bannersRef = FirebaseDatabase.getInstance()
@@ -100,10 +99,20 @@ public class HomeFragment extends Fragment {
                 bannerList.clear();
 
                 for (DataSnapshot child : snapshot.getChildren()) {
-                    Banner banner = child.getValue(Banner.class);
-                    Log.d(TAG, "onDataChange: child = " + child.getKey() + ", value = " + child);
-                    if (banner != null) {
-                        bannerList.add(banner);
+                    try {
+                        // FIX: Attempt to map the object. If it's a string, the catch block will handle the crash.
+                        Banner banner = child.getValue(Banner.class);
+                        Log.d(TAG, "onDataChange: child = " + child.getKey() + ", value = " + child);
+                        if (banner != null) {
+                            // Optionally set the ID from the Firebase key if it wasn't set in the object itself
+                            if (banner.getId() == null) {
+                                banner.setId(child.getKey());
+                            }
+                            bannerList.add(banner);
+                        }
+                    } catch (DatabaseException e) {
+                        // THIS CATCH BLOCK PREVENTS THE CRASH
+                        Log.e(TAG, "Skipping malformed banner entry (Data type mismatch - likely String instead of object). Path: " + child.getRef().toString(), e);
                     }
                 }
 
