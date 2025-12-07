@@ -34,7 +34,7 @@
                 android:id="@+id/subcategoryIcon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                app:tint="?attr/colorOnSurfaceVariant"
+
                 android:contentDescription="Subcategory Icon" />
         </LinearLayout>
 

@@ -33,7 +33,7 @@
                 android:id="@+id/categoryIcon"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:tint="?attr/colorOnSecondaryContainer"
+
                 android:contentDescription="Category Icon" />
         </LinearLayout>
 

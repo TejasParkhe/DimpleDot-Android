@@ -34,7 +34,7 @@
                 android:id="@+id/productIcon"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
-                app:tint="?attr/colorOnSurfaceVariant"
+
                 android:contentDescription="Product Icon" />
         </LinearLayout>
 
