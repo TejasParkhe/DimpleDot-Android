@@ -62,7 +62,7 @@ dependencies {
 
 // Circular Image View (optional, if you want better image handling)
     implementation("de.hdodenhof:circleimageview:3.1.0")
-
+    implementation("com.google.android.flexbox:flexbox:3.0.0")
     // Check for latest version
     implementation("com.github.bumptech.glide:glide:5.0.5")
     annotationProcessor("com.github.bumptech.glide:compiler:5.0.5")
