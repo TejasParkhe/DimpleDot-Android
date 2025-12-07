@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Patterns;
 import android.widget.ImageView;
 import android.widget.Toast;
 
@@ -50,31 +51,25 @@ public class EditProfileActivity extends AppCompatActivity {
     private FloatingActionButton fabChangePhoto;
 
     // Firebase
-    private DatabaseReference mDatabase;
-    private StorageReference mStorageRef;
+    private DatabaseReference userDbRef;
+    private StorageReference profileImageStorageRef;
     private String currentUserId;
 
     // Image Selection
-    private Uri imageUri;
+    private Uri newImageUri = null; // Use a more descriptive name for the new image URI
 
     // Permission Launcher
     private final ActivityResultLauncher<String> requestPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                if (isGranted) {
-                    openGallery();
-                } else {
-                    Toast.makeText(this, "Permission required to access photos", Toast.LENGTH_SHORT).show();
-                }
-            });
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::handlePermissionResult);
 
     // Image Picker Launcher
     private final ActivityResultLauncher<Intent> pickImageLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    imageUri = result.getData().getData();
+                    newImageUri = result.getData().getData();
                     // Show the selected image immediately in the view
-                    imgProfile.setImageURI(imageUri);
+                    imgProfile.setImageURI(newImageUri);
                 }
             }
     );
@@ -92,27 +87,24 @@ public class EditProfileActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Initialize Firebase
+        // Initialize Firebase Auth and check user
         FirebaseAuth mAuth = FirebaseAuth.getInstance();
-        mDatabase = FirebaseDatabase.getInstance().getReference("Users");
-        mStorageRef = FirebaseStorage.getInstance().getReference("ProfileImages");
-
         FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser != null) {
-            currentUserId = currentUser.getUid();
-        } else {
+        if (currentUser == null) {
             Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
 
-        initViews();
-        fetchUserData();
+        currentUserId = currentUser.getUid();
 
-        // Listeners
-        btnUpdateProfile.setOnClickListener(v -> validateAndSave());
-        fabChangePhoto.setOnClickListener(v -> checkPermissionAndOpenGallery());
-        toolbar.setNavigationOnClickListener(v -> onBackPressed());
+        // Initialize Firebase Database and Storage References
+        userDbRef = FirebaseDatabase.getInstance().getReference("Users").child(currentUserId);
+        profileImageStorageRef = FirebaseStorage.getInstance().getReference("ProfileImages");
+
+        initViews();
+        setupListeners();
+        fetchUserData();
     }
 
     private void initViews() {
@@ -126,91 +118,115 @@ public class EditProfileActivity extends AppCompatActivity {
         fabChangePhoto = findViewById(R.id.fabChangePhoto);
     }
 
+    private void setupListeners() {
+        btnUpdateProfile.setOnClickListener(v -> validateAndSave());
+        fabChangePhoto.setOnClickListener(v -> checkPermissionAndOpenGallery());
+        toolbar.setNavigationOnClickListener(v -> onBackPressed());
+    }
+
+    private void handlePermissionResult(boolean isGranted) {
+        if (isGranted) {
+            openGallery();
+        } else {
+            Toast.makeText(this, "Permission required to access photos", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void checkPermissionAndOpenGallery() {
-        // Determine which permission is needed based on Android version
         String permission;
+        // Determine which permission is needed based on Android version (TIRAMISU is API 33)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permission = Manifest.permission.READ_MEDIA_IMAGES;
         } else {
             permission = Manifest.permission.READ_EXTERNAL_STORAGE;
         }
 
-        // Check if permission is granted
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
             openGallery();
         } else {
-            // Request permission
             requestPermissionLauncher.launch(permission);
         }
     }
 
     private void openGallery() {
-        Intent intent = new Intent();
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("image/*");
-        intent.setAction(Intent.ACTION_GET_CONTENT);
         pickImageLauncher.launch(Intent.createChooser(intent, "Select Profile Image"));
     }
 
     private void fetchUserData() {
-        mDatabase.child(currentUserId).addListenerForSingleValueEvent(new ValueEventListener() {
+        // Reads data only for the current user ID, respecting the Firebase rules.
+        userDbRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Use R.drawable.ic_default_profile (assuming you created this drawable)
+                int defaultImageRes = R.drawable.ic_person;
+
                 if (snapshot.exists()) {
                     String firstName = snapshot.child("firstName").getValue(String.class);
                     String lastName = snapshot.child("lastName").getValue(String.class);
+                    // Handle phone number as String or Long from the database
                     Object phoneObj = snapshot.child("phone").getValue();
-                    String phone = String.valueOf(phoneObj);
+                    String phone = phoneObj != null ? String.valueOf(phoneObj) : "";
                     String email = snapshot.child("email").getValue(String.class);
                     String profileImageUrl = snapshot.child("profileImage").getValue(String.class);
 
                     etFirstName.setText(firstName);
                     etLastName.setText(lastName);
-                    if (phoneObj != null) etPhone.setText(phone);
-                    etEmail.setText(email);
+                    etPhone.setText(phone); // Phone is set, but field is disabled in XML
+                    etEmail.setText(email); // Email is set and is editable
 
-                    // Load image using Glide if URL exists
-                    if (profileImageUrl != null && !profileImageUrl.isEmpty()) {
+                    // Load image using Glide
+                    if (!TextUtils.isEmpty(profileImageUrl)) {
                         Glide.with(EditProfileActivity.this)
                                 .load(profileImageUrl)
-                                .placeholder(android.R.drawable.sym_def_app_icon)
+                                .placeholder(defaultImageRes)
+                                .error(defaultImageRes) // Show default if loading fails
                                 .into(imgProfile);
+                    } else {
+                        imgProfile.setImageResource(defaultImageRes);
                     }
+                } else {
+                    // If no profile exists, set the default image
+                    imgProfile.setImageResource(defaultImageRes);
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(EditProfileActivity.this, "Failed to load data", Toast.LENGTH_SHORT).show();
+                Toast.makeText(EditProfileActivity.this, "Failed to load data: " + error.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     private void validateAndSave() {
+        // Read new values
         String newFirstName = Objects.requireNonNull(etFirstName.getText()).toString().trim();
         String newLastName = Objects.requireNonNull(etLastName.getText()).toString().trim();
-        String newPhone = Objects.requireNonNull(etPhone.getText()).toString().trim();
+        String newEmail = Objects.requireNonNull(etEmail.getText()).toString().trim();
 
+        // Validation (Email is now validated as it is editable)
         if (TextUtils.isEmpty(newFirstName)) {
-            etFirstName.setError("Required");
+            etFirstName.setError("First Name is required");
             return;
         }
         if (TextUtils.isEmpty(newLastName)) {
-            etLastName.setError("Required");
+            etLastName.setError("Last Name is required");
             return;
         }
-        if (TextUtils.isEmpty(newPhone)) {
-            etPhone.setError("Required");
+        if (TextUtils.isEmpty(newEmail) || !Patterns.EMAIL_ADDRESS.matcher(newEmail).matches()) {
+            etEmail.setError("Enter a valid Email Address");
             return;
         }
 
-        // Prepare text data
+        // Prepare text data update map
         Map<String, Object> updates = new HashMap<>();
         updates.put("firstName", newFirstName);
         updates.put("lastName", newLastName);
-        updates.put("phone", newPhone);
+        updates.put("email", newEmail);
+        // Phone number is not added to updates as it is intended to be unchangeable (disabled in XML)
 
-        // Check if a new image was selected
-        if (imageUri != null) {
+        if (newImageUri != null) {
             uploadImageAndData(updates);
         } else {
             updateDatabase(updates);
@@ -220,12 +236,13 @@ public class EditProfileActivity extends AppCompatActivity {
     private void uploadImageAndData(Map<String, Object> updates) {
         ProgressDialog progressDialog = new ProgressDialog(this);
         progressDialog.setMessage("Uploading Profile...");
+        progressDialog.setCancelable(false);
         progressDialog.show();
 
-        // Create a reference for the image: ProfileImages/userId.jpg
-        StorageReference fileRef = mStorageRef.child(currentUserId + ".jpg");
+        // Storage path: ProfileImages/userId.jpg
+        StorageReference fileRef = profileImageStorageRef.child(currentUserId + ".jpg");
 
-        fileRef.putFile(imageUri)
+        fileRef.putFile(newImageUri)
                 .addOnSuccessListener(taskSnapshot -> fileRef.getDownloadUrl().addOnSuccessListener(uri -> {
                     String downloadUrl = uri.toString();
                     updates.put("profileImage", downloadUrl);
@@ -235,18 +252,18 @@ public class EditProfileActivity extends AppCompatActivity {
                 }))
                 .addOnFailureListener(e -> {
                     progressDialog.dismiss();
-                    // Handle specific errors
-                    if (e.getMessage() != null && e.getMessage().contains("User does not have permission")) {
-                        Toast.makeText(EditProfileActivity.this, "Upload Failed: Permission denied. Check Firebase Console Rules.", Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(EditProfileActivity.this, "Image Upload Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                    }
+                    Toast.makeText(EditProfileActivity.this, "Image Upload Failed: " + e.getLocalizedMessage(), Toast.LENGTH_LONG).show();
                 });
     }
 
     private void updateDatabase(Map<String, Object> updates) {
-        mDatabase.child(currentUserId).updateChildren(updates)
-                .addOnSuccessListener(aVoid -> Toast.makeText(EditProfileActivity.this, "Profile Updated Successfully", Toast.LENGTH_SHORT).show())
-                .addOnFailureListener(e -> Toast.makeText(EditProfileActivity.this, "Update Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+        // Update children only for the current user, respecting the Firebase rules.
+        userDbRef.updateChildren(updates)
+                .addOnSuccessListener(aVoid -> {
+                    // Reset the newImageUri after successful save
+                    newImageUri = null;
+                    Toast.makeText(EditProfileActivity.this, "Profile Updated Successfully", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(EditProfileActivity.this, "Update Failed: " + e.getLocalizedMessage(), Toast.LENGTH_SHORT).show());
     }
 }
