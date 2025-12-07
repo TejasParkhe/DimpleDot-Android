@@ -1,8 +1,5 @@
 package com.example.deempledot.CategoryFragment;
 
-
-
-import java.util.List;
 import java.util.Map;
 
 public class Category {
@@ -14,14 +11,6 @@ public class Category {
 
     public Category() {
         // Required for Firebase
-    }
-
-    public Category(String id, String name, String icon, String color, Map<String, SubCategory> subcategories) {
-        this.id = id;
-        this.name = name;
-        this.icon = icon;
-        this.color = color;
-        this.subcategories = subcategories;
     }
 
     // Getters and Setters

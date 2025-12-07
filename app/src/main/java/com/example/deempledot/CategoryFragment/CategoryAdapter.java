@@ -1,7 +1,5 @@
 package com.example.deempledot.CategoryFragment;
 
-
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,7 +9,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.example.deempledot.R;
+import com.google.android.material.imageview.ShapeableImageView;
 
 import java.util.List;
 
@@ -48,15 +48,16 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
         int subCount = category.getSubcategories() != null ? category.getSubcategories().size() : 0;
         holder.categorySubtitle.setText(subCount + " Subcategories");
 
-        // Load icon (you can use Glide for network images or set local drawable)
-        int iconResId = context.getResources().getIdentifier(
-                category.getIcon(),
-                "drawable",
-                context.getPackageName()
-        );
-
-        if (iconResId != 0) {
-            holder.categoryIcon.setImageResource(iconResId);
+        // Load icon with Glide
+        if (category.getIcon() != null && !category.getIcon().isEmpty()) {
+            Glide.with(context)
+                    .load(category.getIcon())
+                    .transition(DrawableTransitionOptions.withCrossFade())
+                    .placeholder(R.drawable.ic_category_default)
+                    .error(R.drawable.ic_category_default)
+                    .into(holder.categoryIcon);
+        } else {
+            holder.categoryIcon.setImageResource(R.drawable.ic_category_default);
         }
 
         // Set click listener
@@ -64,12 +65,6 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
             if (listener != null) {
                 listener.onCategoryClick(category);
             }
-        });
-
-        // Add Material Ripple effect
-        holder.itemView.setOnTouchListener((v, event) -> {
-            v.setPressed(true);
-            return false;
         });
     }
 

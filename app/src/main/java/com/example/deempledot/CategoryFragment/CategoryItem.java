@@ -1,7 +1,5 @@
 package com.example.deempledot.CategoryFragment;
 
-
-
 public class CategoryItem {
     private String id;
     private String name;
@@ -9,12 +7,6 @@ public class CategoryItem {
 
     public CategoryItem() {
         // Required for Firebase
-    }
-
-    public CategoryItem(String id, String name, String icon) {
-        this.id = id;
-        this.name = name;
-        this.icon = icon;
     }
 
     // Getters and Setters

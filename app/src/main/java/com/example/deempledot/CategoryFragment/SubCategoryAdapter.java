@@ -1,18 +1,18 @@
 package com.example.deempledot.CategoryFragment;
 
-
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.example.deempledot.R;
 
 import java.util.List;
-import java.util.Map;
 
 public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.ViewHolder> {
 
@@ -47,6 +47,18 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
         int itemCount = subCategory.getItems() != null ? subCategory.getItems().size() : 0;
         holder.itemCount.setText(itemCount + " items");
 
+        // Load icon with Glide
+        if (subCategory.getIcon() != null && !subCategory.getIcon().isEmpty()) {
+            Glide.with(context)
+                    .load(subCategory.getIcon())
+                    .transition(DrawableTransitionOptions.withCrossFade())
+                    .placeholder(R.drawable.ic_subcategory_default)
+                    .error(R.drawable.ic_subcategory_default)
+                    .into(holder.subcategoryIcon);
+        } else {
+            holder.subcategoryIcon.setImageResource(R.drawable.ic_subcategory_default);
+        }
+
         // Set click listener
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
@@ -61,11 +73,13 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
+        ImageView subcategoryIcon;
         TextView subcategoryName;
         TextView itemCount;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
+            subcategoryIcon = itemView.findViewById(R.id.subcategoryIcon);
             subcategoryName = itemView.findViewById(R.id.subcategoryName);
             itemCount = itemView.findViewById(R.id.itemCount);
         }
