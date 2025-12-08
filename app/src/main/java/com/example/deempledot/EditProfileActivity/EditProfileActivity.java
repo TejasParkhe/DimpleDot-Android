@@ -1,4 +1,4 @@
-package com.example.deempledot;
+package com.example.deempledot.EditProfileActivity;
 
 import android.Manifest;
 import android.app.ProgressDialog;
@@ -23,6 +23,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
+import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;

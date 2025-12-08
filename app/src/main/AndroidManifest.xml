@@ -54,7 +54,7 @@
             android:name=".AddressBookActivity.AddressBookActivity"
             android:exported="false" />
         <activity
-            android:name=".EditProfileActivity"
+            android:name=".EditProfileActivity.EditProfileActivity"
             android:exported="false" />
         <activity
             android:name=".SigninandSignup.RegisterActivity"
