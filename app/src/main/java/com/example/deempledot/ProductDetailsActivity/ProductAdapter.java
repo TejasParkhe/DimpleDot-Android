@@ -69,11 +69,11 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         // Calculate and set prices
         DecimalFormat df = new DecimalFormat("#.##");
         double discountedPrice = product.getDiscountedPrice();
-        holder.tvProductPrice.setText("$" + df.format(discountedPrice));
+        holder.tvProductPrice.setText("₹" + df.format(discountedPrice));
 
         // Show original price if there's a discount
         if (product.getDiscount() > 0) {
-            holder.tvOriginalPrice.setText("$" + df.format(product.getPrice()));
+            holder.tvOriginalPrice.setText("₹" + df.format(product.getPrice()));
             holder.tvOriginalPrice.setVisibility(View.VISIBLE);
             holder.tvOriginalPrice.setPaintFlags(holder.tvOriginalPrice.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
 

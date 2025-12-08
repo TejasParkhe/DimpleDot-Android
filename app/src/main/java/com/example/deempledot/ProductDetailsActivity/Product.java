@@ -113,10 +113,10 @@ public class Product {
     }
 
     public String getFormattedPrice() {
-        return String.format("$%.2f", getDiscountedPrice());
+        return String.format("₹%.2f", getDiscountedPrice());
     }
 
     public String getFormattedOriginalPrice() {
-        return String.format("$%.2f", price);
+        return String.format("₹%.2f", price);
     }
 }

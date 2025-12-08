@@ -175,10 +175,10 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         // Calculate and display prices
         DecimalFormat df = new DecimalFormat("#.##");
         double discountedPrice = product.getDiscountedPrice();
-        tvPrice.setText("$" + df.format(discountedPrice));
+        tvPrice.setText("₹" + df.format(discountedPrice));
 
         if (product.getDiscount() > 0) {
-            tvOriginalPrice.setText("$" + df.format(product.getPrice()));
+            tvOriginalPrice.setText("₹" + df.format(product.getPrice()));
             tvOriginalPrice.setVisibility(View.VISIBLE);
             tvOriginalPrice.setPaintFlags(tvOriginalPrice.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
 
