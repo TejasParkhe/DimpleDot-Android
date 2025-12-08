@@ -2,6 +2,8 @@ package com.example.deempledot.ProductListActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -13,11 +15,13 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+
+import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
 import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.R;
-
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -33,12 +37,14 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
     private ProductAdapter productAdapter;
     private List<Product> productList;
     private DatabaseReference databaseReference;
+    private FirebaseAuth auth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_product_list); // We'll create this layout
+        setContentView(R.layout.activity_product_list);
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -47,6 +53,7 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
 
         // Initialize Firebase
         databaseReference = FirebaseDatabase.getInstance().getReference("Products");
+        auth = FirebaseAuth.getInstance();
 
         // Initialize views
         recyclerView = findViewById(R.id.recyclerView);
@@ -60,6 +67,9 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         loadProducts();
     }
 
+
+
+
     private void loadProducts() {
         databaseReference.addValueEventListener(new ValueEventListener() {
             @Override
@@ -68,6 +78,7 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
                 for (DataSnapshot dataSnapshot : snapshot.getChildren()) {
                     Product product = dataSnapshot.getValue(Product.class);
                     if (product != null) {
+                        product.setId(dataSnapshot.getKey()); // Set the product ID
                         productList.add(product);
                     }
                 }

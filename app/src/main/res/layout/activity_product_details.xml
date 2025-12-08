@@ -46,6 +46,17 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
 
+        <!-- Cart Button -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_cart"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="16dp"
+            android:src="@drawable/ic_shopping_cart"
+            app:backgroundTint="?attr/colorSurface"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
         <!-- Product Info Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_info"
@@ -103,7 +114,6 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent" />
 
-
                 <!-- Size -->
                 <TextView
                     android:id="@+id/tv_size"
@@ -160,24 +170,50 @@
                     app:layout_constraintStart_toEndOf="@id/tv_original_price"
                     app:layout_constraintTop_toTopOf="@id/tv_original_price" />
 
-                <!-- Add to Cart Button -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_add_to_cart"
+                <!-- Button Row -->
+                <LinearLayout
+                    android:id="@+id/button_row"
                     android:layout_width="0dp"
-                    android:layout_height="56dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Add to Cart"
-                    style="@style/Widget.Material3.Button"
-                    app:icon="@drawable/ic_shopping_cart"
-                    app:iconTint="?attr/colorOnPrimary"
-                    app:cornerRadius="12dp"
+                    android:orientation="horizontal"
+                    android:gravity="center"
                     app:layout_constraintTop_toBottomOf="@id/tv_price"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent" />
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <!-- Add to Cart Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_add_to_cart"
+                        android:layout_width="0dp"
+                        android:layout_height="56dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="8dp"
+                        android:text="Add to Cart"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        app:icon="@drawable/ic_shopping_cart_outline"
+                        app:iconTint="?attr/colorPrimary"
+                        app:cornerRadius="12dp" />
+
+                    <!-- Buy Now Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_buy_now"
+                        android:layout_width="0dp"
+                        android:layout_height="56dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="Buy Now"
+                        style="@style/Widget.Material3.Button"
+                        app:icon="@drawable/ic_person"
+                        app:iconTint="?attr/colorOnPrimary"
+                        app:cornerRadius="12dp" />
+
+                </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Rest of the layout remains the same -->
         <!-- Description Section -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_description"

@@ -53,5 +53,6 @@
     <color name="red_700">#FFD32F2F</color>
     <color name="purple_200">#F8CCC9</color>
     <color name="design_default_color_on_secondary">#9051FF</color>
+    <color name="green_500">#493939</color>
 
 </resources>

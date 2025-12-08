@@ -1,5 +1,4 @@
-package com.example.deempledot.ProductDetailsActivity;// Product.java
-
+package com.example.deempledot.ProductDetailsActivity;
 
 import java.util.Map;
 
@@ -17,10 +16,10 @@ public class Product {
     private String description;
     private String howToUse;
     private String ingredients;
+    private int quantity = 1; // Added for cart functionality
 
     // Nested class for images
     private Images images;
-
     private Map<String, String> relatedProducts;
     private Map<String, String> tags;
 
@@ -34,21 +33,11 @@ public class Product {
 
         public Images() {}
 
-        public String getMain() {
-            return main;
-        }
+        public String getMain() { return main; }
+        public void setMain(String main) { this.main = main; }
 
-        public void setMain(String main) {
-            this.main = main;
-        }
-
-        public Map<String, String> getGallery() {
-            return gallery;
-        }
-
-        public void setGallery(Map<String, String> gallery) {
-            this.gallery = gallery;
-        }
+        public Map<String, String> getGallery() { return gallery; }
+        public void setGallery(Map<String, String> gallery) { this.gallery = gallery; }
     }
 
     // Getters and Setters
@@ -100,9 +89,16 @@ public class Product {
     public Map<String, String> getTags() { return tags; }
     public void setTags(Map<String, String> tags) { this.tags = tags; }
 
+    public int getQuantity() { return quantity; }
+    public void setQuantity(int quantity) { this.quantity = quantity; }
+
     // Helper methods
     public double getDiscountedPrice() {
         return price - (price * discount / 100);
+    }
+
+    public double getTotalPrice() {
+        return getDiscountedPrice() * quantity;
     }
 
     public String getMainImage() {
@@ -118,5 +114,19 @@ public class Product {
 
     public String getFormattedOriginalPrice() {
         return String.format("₹%.2f", price);
+    }
+
+    public String getFormattedTotalPrice() {
+        return String.format("₹%.2f", getTotalPrice());
+    }
+
+    public void incrementQuantity() {
+        this.quantity++;
+    }
+
+    public void decrementQuantity() {
+        if (this.quantity > 1) {
+            this.quantity--;
+        }
     }
 }

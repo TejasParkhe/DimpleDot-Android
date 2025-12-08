@@ -12,9 +12,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
-    <uses-permission android:name="android.permission.READ_SMS"/>
-    <uses-permission android:name="android.permission.SEND_SMS"/>
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
 
     <application
         android:allowBackup="true"
@@ -25,6 +25,16 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
+        <activity
+            android:name=".CardItemsActivity.OrderSuccessActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CardItemsActivity.PaymentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CardItemsActivity.CartActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DeempleDot" />
         <activity
             android:name=".SigninandSignup.PhoneAuthActivity"
             android:exported="false" />

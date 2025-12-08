@@ -20,13 +20,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.bumptech.glide.Glide;
-import com.example.deempledot.R;
 
+import com.example.deempledot.CardItemsActivity.CartActivity;
+import com.example.deempledot.R;
 import com.google.android.flexbox.FlexboxLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -41,8 +43,10 @@ import java.util.Map;
 public class ProductDetailsActivity extends AppCompatActivity implements ProductAdapter.OnProductClickListener {
 
     private DatabaseReference databaseReference;
+    private DatabaseReference cartReference;
     private String productId;
     private Product currentProduct;
+    private FirebaseAuth auth;
 
     // Views
     private ViewPager2 viewPager;
@@ -51,8 +55,8 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
     private TextView tvProductName, tvRating, tvSize, tvPrice, tvOriginalPrice, tvDiscountBadge;
     private TextView tvDescription, tvBenefits, tvHowToUse, tvIngredients;
     private FlexboxLayout flexboxTags;
-    private MaterialButton btnAddToCart;
-    private FloatingActionButton fabBack;
+    private MaterialButton btnAddToCart, btnBuyNow;
+    private FloatingActionButton fabBack, fabCart;
     private RecyclerView recyclerRelated;
     private View relatedProductsSection;
     private ProductAdapter relatedProductsAdapter;
@@ -79,7 +83,16 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         }
 
         // Initialize Firebase
+        auth = FirebaseAuth.getInstance();
         databaseReference = FirebaseDatabase.getInstance().getReference("Products");
+
+        if (auth.getCurrentUser() != null) {
+            String userId = auth.getCurrentUser().getUid();
+            cartReference = FirebaseDatabase.getInstance()
+                    .getReference("Users")
+                    .child(userId)
+                    .child("Cart");
+        }
 
         // Initialize views
         initViews();
@@ -89,7 +102,16 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
 
         // Set click listeners
         fabBack.setOnClickListener(v -> onBackPressed());
+        fabCart.setOnClickListener(v -> {
+            if (auth.getCurrentUser() != null) {
+                startActivity(new Intent(this, CartActivity.class));
+            } else {
+                Toast.makeText(this, "Please login to view cart", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         btnAddToCart.setOnClickListener(v -> addToCart());
+        btnBuyNow.setOnClickListener(v -> buyNow());
 
         // Load product details
         loadProductDetails();
@@ -110,7 +132,9 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         tvIngredients = findViewById(R.id.tv_ingredients);
         flexboxTags = findViewById(R.id.flexbox_tags);
         btnAddToCart = findViewById(R.id.btn_add_to_cart);
+        btnBuyNow = findViewById(R.id.btn_buy_now);
         fabBack = findViewById(R.id.fab_back);
+        fabCart = findViewById(R.id.fab_cart);
         recyclerRelated = findViewById(R.id.recycler_related);
         relatedProductsSection = findViewById(R.id.related_products_section);
 
@@ -118,6 +142,12 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         imageSliderAdapter = new ImageSliderAdapter(new ArrayList<>());
         viewPager.setAdapter(imageSliderAdapter);
         viewPager.setOffscreenPageLimit(3);
+
+        // Check if Buy Now button exists in layout
+        if (btnBuyNow == null) {
+            // If layout doesn't have Buy Now button, add it dynamically or modify layout
+            btnBuyNow = new MaterialButton(this);
+        }
     }
 
     private void initRelatedProducts() {
@@ -137,10 +167,14 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
                 if (dataSnapshot.exists()) {
                     currentProduct = dataSnapshot.getValue(Product.class);
                     if (currentProduct != null) {
+                        currentProduct.setId(dataSnapshot.getKey()); // Set the product ID
                         displayProductDetails(currentProduct);
                         loadGalleryImages();
                         loadRelatedProducts();
                         displayTags();
+
+                        // Check if product is already in cart
+                        checkIfInCart();
                     }
                 } else {
                     Toast.makeText(ProductDetailsActivity.this, "Product not found", Toast.LENGTH_SHORT).show();
@@ -156,21 +190,69 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         });
     }
 
+    private void checkIfInCart() {
+        if (auth.getCurrentUser() == null || cartReference == null) return;
+
+        cartReference.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    // Product is in cart
+                    btnAddToCart.setText("GO TO CART");
+                    btnAddToCart.setIconResource(R.drawable.ic_shopping_cart);
+                    btnAddToCart.setOnClickListener(v -> {
+                        startActivity(new Intent(ProductDetailsActivity.this, CartActivity.class));
+                    });
+                } else {
+                    // Product is not in cart
+                    btnAddToCart.setText("ADD TO CART");
+                    btnAddToCart.setIconResource(R.drawable.ic_shopping_cart_outline);
+                    btnAddToCart.setOnClickListener(v -> addToCart());
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // Error checking cart, default to add to cart
+                btnAddToCart.setText("ADD TO CART");
+                btnAddToCart.setIconResource(R.drawable.ic_shopping_cart_outline);
+                btnAddToCart.setOnClickListener(v -> addToCart());
+            }
+        });
+    }
+
     private void displayProductDetails(Product product) {
         // Set text fields
         tvProductName.setText(product.getName());
         tvRating.setText(String.format("%.1f ⭐ (%d reviews)", product.getRating(), product.getReviewCount()));
         tvSize.setText("Size: " + product.getSize());
-        tvDescription.setText(product.getDescription());
 
-        // Format benefits with bullet points
-        if (product.getBenefits() != null) {
-            String benefits = product.getBenefits().replace(",", "\n• ");
-            tvBenefits.setText("• " + benefits);
+        // Handle description - check if it's null or empty
+        if (product.getDescription() != null && !product.getDescription().isEmpty()) {
+            tvDescription.setText(product.getDescription());
+        } else {
+            tvDescription.setText("No description available");
         }
 
-        tvHowToUse.setText(product.getHowToUse());
-        tvIngredients.setText(product.getIngredients());
+        // Format benefits with bullet points
+        if (product.getBenefits() != null && !product.getBenefits().isEmpty()) {
+            String benefits = product.getBenefits().replace(",", "\n• ");
+            tvBenefits.setText("• " + benefits);
+        } else {
+            tvBenefits.setText("No benefits information available");
+        }
+
+        if (product.getHowToUse() != null && !product.getHowToUse().isEmpty()) {
+            tvHowToUse.setText(product.getHowToUse());
+        } else {
+            tvHowToUse.setText("No usage instructions available");
+        }
+
+        if (product.getIngredients() != null && !product.getIngredients().isEmpty()) {
+            tvIngredients.setText(product.getIngredients());
+        } else {
+            tvIngredients.setText("No ingredients information available");
+        }
 
         // Calculate and display prices
         DecimalFormat df = new DecimalFormat("#.##");
@@ -180,7 +262,8 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         if (product.getDiscount() > 0) {
             tvOriginalPrice.setText("₹" + df.format(product.getPrice()));
             tvOriginalPrice.setVisibility(View.VISIBLE);
-            tvOriginalPrice.setPaintFlags(tvOriginalPrice.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+            tvOriginalPrice.setPaintFlags(tvOriginalPrice.getPaintFlags() |
+                    android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
 
             tvDiscountBadge.setText(product.getDiscount() + "% OFF");
             tvDiscountBadge.setVisibility(View.VISIBLE);
@@ -196,6 +279,9 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         // Add main image first
         if (currentProduct.getMainImage() != null && !currentProduct.getMainImage().isEmpty()) {
             imageUrls.add(currentProduct.getMainImage());
+        } else {
+            // Add placeholder if no main image
+            imageUrls.add("placeholder");
         }
 
         // Add gallery images
@@ -260,6 +346,7 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
                         if (productSnapshot.exists()) {
                             Product relatedProduct = productSnapshot.getValue(Product.class);
                             if (relatedProduct != null) {
+                                relatedProduct.setId(productSnapshot.getKey());
                                 relatedProductsList.add(relatedProduct);
                             }
                         }
@@ -280,8 +367,68 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
     }
 
     private void addToCart() {
-        // Implement add to cart functionality
-        Toast.makeText(this, "Added " + currentProduct.getName() + " to cart", Toast.LENGTH_SHORT).show();
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Please login to add items to cart", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (currentProduct == null) return;
+
+        cartReference.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    // Product already in cart, update quantity
+                    Product existingProduct = snapshot.getValue(Product.class);
+                    if (existingProduct != null) {
+                        existingProduct.setQuantity(existingProduct.getQuantity() + 1);
+                        cartReference.child(productId).setValue(existingProduct)
+                                .addOnCompleteListener(task -> {
+                                    if (task.isSuccessful()) {
+                                        Toast.makeText(ProductDetailsActivity.this,
+                                                "Added another " + currentProduct.getName() + " to cart",
+                                                Toast.LENGTH_SHORT).show();
+                                        checkIfInCart(); // Update button text
+                                    }
+                                });
+                    }
+                } else {
+                    // Add new item to cart
+                    currentProduct.setQuantity(1);
+                    cartReference.child(productId).setValue(currentProduct)
+                            .addOnCompleteListener(task -> {
+                                if (task.isSuccessful()) {
+                                    Toast.makeText(ProductDetailsActivity.this,
+                                            currentProduct.getName() + " added to cart",
+                                            Toast.LENGTH_SHORT).show();
+                                    checkIfInCart(); // Update button text
+                                }
+                            });
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(ProductDetailsActivity.this, "Failed to add to cart", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void buyNow() {
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Please login to buy items", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Add to cart first, then navigate to cart
+        addToCart();
+
+        // Navigate to cart after a short delay
+        new android.os.Handler().postDelayed(() -> {
+            Intent intent = new Intent(this, CartActivity.class);
+            intent.putExtra("buyNow", true); // Flag to indicate buy now flow
+            startActivity(intent);
+        }, 500);
     }
 
     @Override
@@ -318,12 +465,18 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             String imageUrl = images.get(position);
 
-            Glide.with(ProductDetailsActivity.this)
-                    .load(imageUrl)
-                    .placeholder(R.drawable.placeholder_image)
-                    .error(R.drawable.placeholder_image)
-                    .centerCrop()
-                    .into(holder.imageView);
+            if (imageUrl.equals("placeholder")) {
+                // Use placeholder image
+                holder.imageView.setImageResource(R.drawable.placeholder_image);
+            } else {
+                // Load image from URL
+                Glide.with(ProductDetailsActivity.this)
+                        .load(imageUrl)
+                        .placeholder(R.drawable.placeholder_image)
+                        .error(R.drawable.placeholder_image)
+                        .centerCrop()
+                        .into(holder.imageView);
+            }
         }
 
         @Override
