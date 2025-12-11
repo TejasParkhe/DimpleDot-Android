@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/ic_deemple_logo.xml -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Circle background -->
+    <path
+        android:fillColor="#D4A95F"
+        android:pathData="M50,2.5
+                          A47.5,47.5 0 1,1 49.99,2.5z" />
+
+    <!-- Stylized D (cutout look) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35,25
+                          L35,75
+                          C35,77 37,79 39,79
+                          L55,79
+                          C68,79 77,70 77,55
+                          C77,40 68,31 55,31
+                          L39,31
+                          C37,31 35,32.5 35,35z" />
+
+    <!-- small accent dot -->
+    <path
+        android:fillColor="#4B3F31"
+        android:pathData="M75,20
+                          A4,4 0 1,1 74.99,20z" />
+</vector>

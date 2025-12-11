@@ -27,6 +27,12 @@
     <color name="colorAccent">#E6B7A3</color>
     <color name="backgroundLight">#FFF8F9</color>
     <color name="textDark">#3E2C23</color>
+    <color name="deemple_primary">#4B3F31</color> <!-- rich brown (brand) -->
+    <color name="deemple_accent">#D4A95F</color>  <!-- gold accent -->
+    <color name="deemple_secondary">#6D5C4A</color>
+    <color name="deemple_text_primary">#2E2620</color>
+    <color name="deemple_text_secondary">#7C6B5A</color>
+    <color name="deemple_bg">#F5F5EC</color>
     <color name="textLight">#BFAF9E</color>
     <color name="nav_icon_unselected">#B3B3B3</color>
     <color name="nav_text_unselected">#B3B3B3</color>
