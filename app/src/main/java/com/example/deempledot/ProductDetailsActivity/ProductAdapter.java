@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.deempledot.R;
+import com.example.deempledot.WishlistActivity.Wishlist;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
@@ -127,15 +128,72 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 holder.tvDiscount.setVisibility(View.GONE);
             }
 
+            // Add to cart button listener
             holder.btnAddToCart.setOnClickListener(v -> {
                 addToCart(product);
             });
+
+            // Wishlist button listener
+            if (holder.btnWishlist != null) {
+                holder.btnWishlist.setOnClickListener(v -> {
+                    toggleWishlist(product);
+                });
+            }
         }
 
         // Item click listener
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onProductClick(product);
+            }
+        });
+    }
+
+    private void toggleWishlist(Product product) {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(context, "Please login to add to wishlist", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        DatabaseReference wishlistRef = FirebaseDatabase.getInstance()
+                .getReference("Users")
+                .child(userId)
+                .child("Wishlist")
+                .child(product.getId());
+
+        // Check if already in wishlist
+        wishlistRef.addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    // Remove from wishlist
+                    wishlistRef.removeValue().addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(context, "Removed from wishlist", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                } else {
+                    // Add to wishlist
+                    Wishlist wishlistItem = new Wishlist(
+                            product.getId(),
+                            product.getName(),
+                            product.getMainImage(),
+                            product.getPrice(),
+                            product.getDiscount()
+                    );
+                    wishlistRef.setValue(wishlistItem).addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(context, "Added to wishlist", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
+                Toast.makeText(context, "Failed to update wishlist", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -230,6 +288,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         TextView tvQuantity, tvItemTotal; // For cart view
         com.google.android.material.button.MaterialButton btnAddToCart;
         com.google.android.material.button.MaterialButton btnIncrease, btnDecrease, btnRemove;
+        com.google.android.material.button.MaterialButton btnWishlist;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -250,6 +309,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 tvOriginalPrice = itemView.findViewById(R.id.tv_original_price);
                 tvDiscount = itemView.findViewById(R.id.tv_discount);
                 btnAddToCart = itemView.findViewById(R.id.btn_add_to_cart);
+                btnWishlist = itemView.findViewById(R.id.btn_wishlist); // Initialize wishlist button
             }
         }
     }

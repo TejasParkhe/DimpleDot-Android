@@ -20,9 +20,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.bumptech.glide.Glide;
-
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.R;
+import com.example.deempledot.WishlistActivity.Wishlist;
+import com.example.deempledot.WishlistActivity.WishlistActivity;
 import com.google.android.flexbox.FlexboxLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -44,6 +45,7 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
 
     private DatabaseReference databaseReference;
     private DatabaseReference cartReference;
+    private DatabaseReference wishlistReference;
     private String productId;
     private Product currentProduct;
     private FirebaseAuth auth;
@@ -56,11 +58,14 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
     private TextView tvDescription, tvBenefits, tvHowToUse, tvIngredients;
     private FlexboxLayout flexboxTags;
     private MaterialButton btnAddToCart, btnBuyNow;
-    private FloatingActionButton fabBack, fabCart;
+    private FloatingActionButton fabBack, fabCart, fabWishlist;
     private RecyclerView recyclerRelated;
     private View relatedProductsSection;
-    private ProductAdapter relatedProductsAdapter;
+    public ProductAdapter relatedProductsAdapter;
     private List<Product> relatedProductsList;
+
+    // Wishlist state
+    private boolean isInWishlist = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,6 +97,10 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
                     .getReference("Users")
                     .child(userId)
                     .child("Cart");
+            wishlistReference = FirebaseDatabase.getInstance()
+                    .getReference("Users")
+                    .child(userId)
+                    .child("Wishlist");
         }
 
         // Initialize views
@@ -109,6 +118,8 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
                 Toast.makeText(this, "Please login to view cart", Toast.LENGTH_SHORT).show();
             }
         });
+
+        fabWishlist.setOnClickListener(v -> toggleWishlist());
 
         btnAddToCart.setOnClickListener(v -> addToCart());
         btnBuyNow.setOnClickListener(v -> buyNow());
@@ -135,6 +146,7 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         btnBuyNow = findViewById(R.id.btn_buy_now);
         fabBack = findViewById(R.id.fab_back);
         fabCart = findViewById(R.id.fab_cart);
+        fabWishlist = findViewById(R.id.fab_wishlist);
         recyclerRelated = findViewById(R.id.recycler_related);
         relatedProductsSection = findViewById(R.id.related_products_section);
 
@@ -142,12 +154,6 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         imageSliderAdapter = new ImageSliderAdapter(new ArrayList<>());
         viewPager.setAdapter(imageSliderAdapter);
         viewPager.setOffscreenPageLimit(3);
-
-        // Check if Buy Now button exists in layout
-        if (btnBuyNow == null) {
-            // If layout doesn't have Buy Now button, add it dynamically or modify layout
-            btnBuyNow = new MaterialButton(this);
-        }
     }
 
     private void initRelatedProducts() {
@@ -173,8 +179,9 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
                         loadRelatedProducts();
                         displayTags();
 
-                        // Check if product is already in cart
+                        // Check if product is already in cart and wishlist
                         checkIfInCart();
+                        checkWishlistStatus();
                     }
                 } else {
                     Toast.makeText(ProductDetailsActivity.this, "Product not found", Toast.LENGTH_SHORT).show();
@@ -221,9 +228,71 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
         });
     }
 
+    private void checkWishlistStatus() {
+        if (auth.getCurrentUser() == null || wishlistReference == null) return;
+
+        wishlistReference.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                isInWishlist = snapshot.exists();
+                updateWishlistButton();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // Handle error silently
+            }
+        });
+    }
+
+    private void updateWishlistButton() {
+        if (isInWishlist) {
+            fabWishlist.setImageResource(R.drawable.ic_favorite_filled);
+            fabWishlist.setContentDescription("Remove from wishlist");
+        } else {
+            fabWishlist.setImageResource(R.drawable.ic_favorite_outline);
+            fabWishlist.setContentDescription("Add to wishlist");
+        }
+    }
+
+    private void toggleWishlist() {
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Please login to manage wishlist", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (currentProduct == null) return;
+
+        if (isInWishlist) {
+            // Remove from wishlist
+            wishlistReference.child(productId).removeValue().addOnCompleteListener(task -> {
+                if (task.isSuccessful()) {
+                    isInWishlist = false;
+                    updateWishlistButton();
+                    Toast.makeText(this, "Removed from wishlist", Toast.LENGTH_SHORT).show();
+                }
+            });
+        } else {
+            // Add to wishlist
+            Wishlist wishlistItem = new Wishlist(
+                    productId,
+                    currentProduct.getName(),
+                    currentProduct.getMainImage(),
+                    currentProduct.getPrice(),
+                    currentProduct.getDiscount()
+            );
+            wishlistReference.child(productId).setValue(wishlistItem).addOnCompleteListener(task -> {
+                if (task.isSuccessful()) {
+                    isInWishlist = true;
+                    updateWishlistButton();
+                    Toast.makeText(this, "Added to wishlist", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
     private void displayProductDetails(Product product) {
         // Set text fields
-
         TextView tvShortDesc = findViewById(R.id.tv_short_desc);
 
         if (product.getShortDescription() == null || product.getShortDescription().trim().isEmpty()) {

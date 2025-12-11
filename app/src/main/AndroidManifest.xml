@@ -26,6 +26,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".WishlistActivity.WishlistActivity"
+            android:exported="false" />
+        <activity
             android:name=".CardItemsActivity.OrderSuccessActivity"
             android:exported="false" />
         <activity

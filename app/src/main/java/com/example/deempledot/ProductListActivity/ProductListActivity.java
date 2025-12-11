@@ -15,12 +15,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
 import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.R;
+import com.example.deempledot.WishlistActivity.WishlistActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -67,8 +67,36 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         loadProducts();
     }
 
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_wishlist, menu);
+        return true;
+    }
 
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
 
+        if (id == R.id.action_wishlist) {
+            // Check if user is logged in
+            if (auth.getCurrentUser() != null) {
+                startActivity(new Intent(this, WishlistActivity.class));
+            } else {
+                Toast.makeText(this, "Please login to view wishlist", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        } else if (id == R.id.action_cart) {
+            // Check if user is logged in
+            if (auth.getCurrentUser() != null) {
+                startActivity(new Intent(this, CartActivity.class));
+            } else {
+                Toast.makeText(this, "Please login to view cart", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
 
     private void loadProducts() {
         databaseReference.addValueEventListener(new ValueEventListener() {
