@@ -123,16 +123,20 @@
                         android:id="@+id/tabIndicator"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
+                        android:layout_marginBottom="4dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
                         android:background="@android:color/transparent"
-                        app:tabGravity="center"
+                        app:tabIndicator="@null"
                         app:tabIndicatorHeight="0dp"
+                        app:tabGravity="center"
                         app:tabBackground="@drawable/tab_indicator_selector"
-                        app:tabSelectedTextColor="@android:color/transparent"
-                        app:tabTextColor="@android:color/transparent"
+                        app:tabRippleColor="@android:color/transparent"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"/>
+
+
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
