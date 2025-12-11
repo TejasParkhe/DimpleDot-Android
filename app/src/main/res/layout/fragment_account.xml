@@ -129,6 +129,15 @@
                             android:layout_marginStart="16dp"
                             app:dividerColor="?attr/colorOutlineVariant"/>
 
+                        <!-- Add Wishlist option here -->
+                        <include layout="@layout/item_account_option" android:id="@+id/btnWishlist"/>
+
+                        <com.google.android.material.divider.MaterialDivider
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            app:dividerColor="?attr/colorOutlineVariant"/>
+
                         <include layout="@layout/item_account_option" android:id="@+id/btnAddressBook"/>
                         <com.google.android.material.divider.MaterialDivider
                             android:layout_width="match_parent"

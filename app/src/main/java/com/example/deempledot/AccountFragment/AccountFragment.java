@@ -28,6 +28,7 @@ import com.example.deempledot.NotificationPrefActivity;
 import com.example.deempledot.PaymentMethodesActivity.PaymentMethodsActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.SigninandSignup.LoginActivity;
+import com.example.deempledot.WishlistActivity.WishlistActivity; // Add this import
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -90,8 +91,9 @@ public class AccountFragment extends Fragment {
         // Setup Pull-to-Refresh
         swipeRefreshLayout.setOnRefreshListener(this::loadUserData);
 
-        // Setup Menu Options (using placeholders for ic_orders, ic_address, etc.)
+        // Setup Menu Options
         setupMenuOption(view.findViewById(R.id.btnMyOrders), "My Orders", R.drawable.ic_orders, MyOrdersActivity.class);
+        setupMenuOption(view.findViewById(R.id.btnWishlist), "My Wishlist", R.drawable.ic_favorite_outline, WishlistActivity.class); // Wishlist option added
         setupMenuOption(view.findViewById(R.id.btnAddressBook), "Address Book", R.drawable.ic_address, AddressBookActivity.class);
         setupMenuOption(view.findViewById(R.id.btnPaymentMethods), "Payment Methods", R.drawable.ic_payment, PaymentMethodsActivity.class);
         setupMenuOption(view.findViewById(R.id.btnNotificationPref), "Notifications", R.drawable.ic_notifications, NotificationPrefActivity.class);
@@ -121,11 +123,9 @@ public class AccountFragment extends Fragment {
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     stopLoading();
 
-                    // --- FIX FOR DATA RETRIEVAL ERROR ---
                     // Safely retrieve first name and last name
                     String firstName = snapshot.child("firstName").getValue(String.class);
                     String lastName = snapshot.child("lastName").getValue(String.class);
-                    // Safely retrieve phone, handling it as an Object first to account for potential long/string mismatch
                     Object phoneObj = snapshot.child("phone").getValue();
                     String phone = (phoneObj != null) ? String.valueOf(phoneObj) : null;
 
@@ -134,7 +134,6 @@ public class AccountFragment extends Fragment {
 
                     // Set UI Text
                     txtName.setText(fullName.isEmpty() ? "User Account" : fullName);
-                    // Prioritize phone, fall back to email
                     txtContactInfo.setText(phone != null && !phone.isEmpty() ? phone : firebaseUser.getEmail());
 
                     Log.d(TAG, "User data loaded: " + fullName + " / " + txtContactInfo.getText());
@@ -143,7 +142,6 @@ public class AccountFragment extends Fragment {
                 @Override
                 public void onCancelled(@NonNull DatabaseError error) {
                     stopLoading();
-                    // Use requireContext() for safer Toast call
                     if (isAdded()) {
                         Log.e(TAG, "Failed to load profile: " + error.getMessage());
                         Toast.makeText(requireContext(), "Failed to load profile.", Toast.LENGTH_LONG).show();
@@ -159,18 +157,13 @@ public class AccountFragment extends Fragment {
     }
 
     private void stopLoading() {
-        // Ensure fragment is still attached before manipulating views
         if (isAdded()) {
             if (progressBar != null) progressBar.setVisibility(View.GONE);
             if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
         }
     }
 
-    /**
-     * Helper to set up the title, icon, and default click listener for menu rows.
-     */
     private void setupMenuOption(View rowView, String title, int iconResId, Class<?> targetActivity) {
-        // Safety check on included view structure
         if (rowView == null) return;
 
         TextView titleView = rowView.findViewById(R.id.title);
@@ -179,7 +172,6 @@ public class AccountFragment extends Fragment {
         if (titleView != null) titleView.setText(title);
         if (iconView != null) iconView.setImageResource(iconResId);
 
-        // Only set the click listener if a target activity is provided
         if (targetActivity != null) {
             rowView.setOnClickListener(v -> navigateToActivity(targetActivity));
         }
@@ -189,14 +181,9 @@ public class AccountFragment extends Fragment {
         int savedMode = getSavedThemeMode();
         themeSwitch.setChecked(savedMode == AppCompatDelegate.MODE_NIGHT_YES);
 
-        // Listener on the Switch handles the theme change
         themeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> toggleAppTheme(isChecked));
-
-        // Listener on the entire row for better UX
         view.findViewById(R.id.btnThemeToggle).setOnClickListener(v -> themeSwitch.setChecked(!themeSwitch.isChecked()));
     }
-
-    // --- SharedPreferences Logic (Using requireActivity() for context safety) ---
 
     private int getSavedThemeMode() {
         SharedPreferences preferences = requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -212,15 +199,11 @@ public class AccountFragment extends Fragment {
         int newMode = isDark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO;
         if (newMode != getSavedThemeMode()) {
             saveThemeMode(newMode);
-            // Apply the theme immediately
             AppCompatDelegate.setDefaultNightMode(newMode);
         }
     }
 
-    // --- Navigation & Actions (Using requireContext() for safety) ---
-
     private void navigateToActivity(Class<?> activityClass) {
-        // Uses requireContext() for guaranteed non-null context
         startActivity(new Intent(requireContext(), activityClass));
     }
 
@@ -233,14 +216,12 @@ public class AccountFragment extends Fragment {
     }
 
     private void logout() {
-        // Uses requireContext() for safer AlertDialog
         new AlertDialog.Builder(requireContext())
                 .setTitle("Log Out")
                 .setMessage("Are you sure you want to log out?")
                 .setPositiveButton("Yes", (dialog, which) -> {
                     FirebaseAuth.getInstance().signOut();
                     Log.i(TAG, "User logged out. Navigating to LoginActivity.");
-                    // Use requireActivity() and Fragment's startActivity method
                     Intent intent = new Intent(requireActivity(), LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
