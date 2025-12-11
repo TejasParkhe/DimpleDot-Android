@@ -1,7 +1,5 @@
 package com.example.deempledot.WishlistActivity;
 
-
-
 public class Wishlist {
     private String id;
     private String productId;
