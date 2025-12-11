@@ -26,6 +26,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".FlashScreenActivity.SplashActivity"
+            android:exported="false" />
+        <activity
             android:name=".WishlistActivity.WishlistActivity"
             android:exported="false" />
         <activity
