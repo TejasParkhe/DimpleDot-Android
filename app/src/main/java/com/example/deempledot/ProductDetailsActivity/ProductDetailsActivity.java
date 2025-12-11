@@ -223,6 +223,15 @@ public class ProductDetailsActivity extends AppCompatActivity implements Product
 
     private void displayProductDetails(Product product) {
         // Set text fields
+
+        TextView tvShortDesc = findViewById(R.id.tv_short_desc);
+
+        if (product.getShortDescription() == null || product.getShortDescription().trim().isEmpty()) {
+            tvShortDesc.setText("No short description available");
+        } else {
+            tvShortDesc.setText(product.getShortDescription());
+        }
+
         tvProductName.setText(product.getName());
         tvRating.setText(String.format("%.1f ⭐ (%d reviews)", product.getRating(), product.getReviewCount()));
         tvSize.setText("Size: " + product.getSize());
