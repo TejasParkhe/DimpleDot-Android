@@ -6,12 +6,6 @@
     android:background="?attr/colorSurface"
     tools:context=".OrderTrackingFragment.OrderTrackingFragment">
 
-   <Button
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:text="wishlist"
-       android:id="@+id/btn_wishlist"
-       android:layout_gravity="center"/>
 
 </FrameLayout>
 
