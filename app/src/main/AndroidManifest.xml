@@ -26,6 +26,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".OrderTrackingFragment.TrackOrderActivity"
+            android:exported="false" />
+
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="2390414735f69404678f9a72455c5996" />
+
+        <activity
             android:name=".FlashScreenActivity.SplashActivity"
             android:exported="false" />
         <activity
