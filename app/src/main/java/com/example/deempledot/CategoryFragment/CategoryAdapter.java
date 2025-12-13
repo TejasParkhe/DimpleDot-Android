@@ -57,7 +57,7 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
                     .error(R.drawable.logoo)
                     .into(holder.categoryIcon);
         } else {
-            holder.categoryIcon.setImageResource(R.drawable.ic_category_default);
+            holder.categoryIcon.setImageResource(R.drawable.logoo);
         }
 
         // Set click listener
