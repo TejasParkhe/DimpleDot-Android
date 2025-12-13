@@ -53,8 +53,8 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
             Glide.with(context)
                     .load(category.getIcon())
                     .transition(DrawableTransitionOptions.withCrossFade())
-                    .placeholder(R.drawable.ic_category_default)
-                    .error(R.drawable.ic_category_default)
+                    .placeholder(R.drawable.logoo)
+                    .error(R.drawable.logoo)
                     .into(holder.categoryIcon);
         } else {
             holder.categoryIcon.setImageResource(R.drawable.ic_category_default);
