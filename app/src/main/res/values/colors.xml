@@ -60,5 +60,9 @@
     <color name="purple_200">#F8CCC9</color>
     <color name="design_default_color_on_secondary">#9051FF</color>
     <color name="green_500">#493939</color>
+    <color name="discount_red">#FF5252</color>
+    <color name="discount_green">#4CAF50</color>
+    <color name="rating_yellow">#FFC107</color>
+    <color name="saved_amount_bg">#E8F5E9</color>
 
 </resources>
