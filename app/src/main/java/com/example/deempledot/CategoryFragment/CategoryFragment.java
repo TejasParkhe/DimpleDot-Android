@@ -35,7 +35,6 @@ public class CategoryFragment extends Fragment {
     private View errorStateLayout;
     private TextView txtErrorMessage;
     private View contentScrollView;
-
     private DatabaseReference categoriesRef;
     private CategoryAdapter categoryAdapter;
     private SubCategoryAdapter subCategoryAdapter;
