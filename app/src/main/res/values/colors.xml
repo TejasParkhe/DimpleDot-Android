@@ -72,5 +72,6 @@
 
     <color name="star_yellow">#FFC107</color>
     <color name="material_on_surface_stroke">#E0E0E0</color>
+    <color name="green_600">#43A047</color>
 
 </resources>

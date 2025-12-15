@@ -1,4 +1,5 @@
 package com.example.deempledot.CardItemsActivity;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -6,15 +7,17 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.core.widget.NestedScrollView; // IMPORT ADDED
+import androidx.recyclerview.widget.LinearLayoutManager; // IMPORT ADDED
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
-
 import com.example.deempledot.R;
+import com.google.android.material.appbar.MaterialToolbar; // IMPORT ADDED
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -36,15 +39,28 @@ public class CartActivity extends AppCompatActivity implements
     private DatabaseReference cartRef;
     private String userId;
 
-    // Billing views
-    private TextView tvSubtotal, tvDiscount, tvShipping, tvTax, tvTotal;
-    private LinearLayout layoutEmptyCart;
+    // UI Views
+    private NestedScrollView scrollViewContent; // Content wrapper
+    private View layoutBottomBar;               // Bottom Checkout Bar
+    private View layoutEmptyCart;               // Empty State Layout
+
+    // Billing Text Views
+    private TextView tvSubtotal, tvDiscount, tvShipping, tvTax;
+    private TextView tvTotalSummary; // Total inside the billing card
+    private TextView tvTotalBottom;  // Total inside the bottom bar
+
     private Button btnCheckout;
+    private Button btnContinueShopping;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_cart);
+
+        // Setup Toolbar
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(v -> finish()); // Handle Back Arrow
 
         // Initialize Firebase
         FirebaseAuth auth = FirebaseAuth.getInstance();
@@ -60,13 +76,10 @@ public class CartActivity extends AppCompatActivity implements
                 .child(userId)
                 .child("Cart");
 
-        // Initialize views
         initViews();
 
         // Setup RecyclerView
-        recyclerView = findViewById(R.id.recycler_cart);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
         cartItems = new ArrayList<>();
         productAdapter = new ProductAdapter(cartItems, this, true, this);
         recyclerView.setAdapter(productAdapter);
@@ -74,7 +87,7 @@ public class CartActivity extends AppCompatActivity implements
         // Load cart items
         loadCartItems();
 
-        // Setup checkout button
+        // Check Out Button Logic
         btnCheckout.setOnClickListener(v -> {
             if (cartItems.isEmpty()) {
                 Toast.makeText(this, "Your cart is empty", Toast.LENGTH_SHORT).show();
@@ -82,20 +95,30 @@ public class CartActivity extends AppCompatActivity implements
                 proceedToCheckout();
             }
         });
+
+        // Continue Shopping Button Logic
+        if (btnContinueShopping != null) {
+            btnContinueShopping.setOnClickListener(v -> finish());
+        }
     }
 
     private void initViews() {
+        scrollViewContent = findViewById(R.id.scrollViewContent);
+        layoutBottomBar = findViewById(R.id.layout_bottom_bar);
+        layoutEmptyCart = findViewById(R.id.layout_empty_cart);
+
         recyclerView = findViewById(R.id.recycler_cart);
+
         tvSubtotal = findViewById(R.id.tv_subtotal);
         tvDiscount = findViewById(R.id.tv_discount);
         tvShipping = findViewById(R.id.tv_shipping);
         tvTax = findViewById(R.id.tv_tax);
-        tvTotal = findViewById(R.id.tv_total);
-        layoutEmptyCart = findViewById(R.id.layout_empty_cart);
-        btnCheckout = findViewById(R.id.btn_checkout);
 
-        // Back button
-        findViewById(R.id.fab_back).setOnClickListener(v -> onBackPressed());
+        tvTotalSummary = findViewById(R.id.tv_total_summary); // In Card
+        tvTotalBottom = findViewById(R.id.tv_total_bottom);   // In Bottom Bar
+
+        btnCheckout = findViewById(R.id.btn_checkout);
+        btnContinueShopping = findViewById(R.id.btn_continue_shopping);
     }
 
     private void loadCartItems() {
@@ -116,12 +139,14 @@ public class CartActivity extends AppCompatActivity implements
                 productAdapter.notifyDataSetChanged();
                 updateBillingSummary(subtotal);
 
-                // Show/hide empty cart message
+                // Show/Hide Logic
                 if (cartItems.isEmpty()) {
-                    recyclerView.setVisibility(View.GONE);
+                    scrollViewContent.setVisibility(View.GONE);
+                    layoutBottomBar.setVisibility(View.GONE); // Hide checkout bar
                     layoutEmptyCart.setVisibility(View.VISIBLE);
                 } else {
-                    recyclerView.setVisibility(View.VISIBLE);
+                    scrollViewContent.setVisibility(View.VISIBLE);
+                    layoutBottomBar.setVisibility(View.VISIBLE);
                     layoutEmptyCart.setVisibility(View.GONE);
                 }
             }
@@ -134,26 +159,28 @@ public class CartActivity extends AppCompatActivity implements
     }
 
     private void updateBillingSummary(double subtotal) {
-        DecimalFormat df = new DecimalFormat("#.##");
+        DecimalFormat df = new DecimalFormat("#,##0.00");
 
-        // Calculate values
-        double discount = subtotal * 0.1; // 10% discount
-        double shipping = cartItems.isEmpty() ? 0 : 50.0; // ₹50 shipping
-        double tax = subtotal * 0.18; // 18% tax
+        double discount = subtotal * 0.1; // 10%
+        double shipping = cartItems.isEmpty() ? 0 : 50.0;
+        double tax = subtotal * 0.18; // 18%
         double total = subtotal - discount + shipping + tax;
 
-        // Update UI
+        // Set Texts
         tvSubtotal.setText("₹" + df.format(subtotal));
         tvDiscount.setText("-₹" + df.format(discount));
         tvShipping.setText("₹" + df.format(shipping));
         tvTax.setText("₹" + df.format(tax));
-        tvTotal.setText("₹" + df.format(total));
+
+        // Update both Total displays
+        String totalFormatted = "₹" + df.format(total);
+        tvTotalSummary.setText(totalFormatted);
+        tvTotalBottom.setText(totalFormatted);
     }
 
     private void proceedToCheckout() {
         Intent intent = new Intent(this, PaymentActivity.class);
 
-        // Calculate order summary
         double subtotal = 0.0;
         for (Product item : cartItems) {
             subtotal += item.getTotalPrice();
@@ -176,12 +203,12 @@ public class CartActivity extends AppCompatActivity implements
 
     @Override
     public void onProductClick(Product product) {
-        // Handle product click if needed
+        // Optional: Open Product Details
     }
 
     @Override
     public void onCartUpdated() {
-        // Recalculate billing when cart is updated
-        loadCartItems();
+        // If triggered manually, reload (though listener usually handles it)
+        // loadCartItems(); // Not needed if addValueEventListener is active
     }
 }

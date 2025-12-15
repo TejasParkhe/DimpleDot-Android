@@ -43,6 +43,10 @@
         <item name="android:layout_height">24dp</item>
         <item name="android:src">@drawable/ic_arrow_forward</item> <item name="android:tint">?attr/colorOutline</item>
     </style>
+    <style name="ShapeAppearance.Material3.Corner.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
 
     <style name="DividerStyle">
         <item name="android:layout_width">match_parent</item>
