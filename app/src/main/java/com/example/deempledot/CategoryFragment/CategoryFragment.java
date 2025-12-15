@@ -1,5 +1,6 @@
 package com.example.deempledot.CategoryFragment;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.card.MaterialCardView;
@@ -50,6 +52,8 @@ public class CategoryFragment extends Fragment {
     private ViewState currentViewState = ViewState.CATEGORIES;
     private String currentCategoryName = "";
     private String currentSubCategoryName = "";
+    private String currentCategoryId = ""; // Add this to store category ID
+    private String currentSubCategoryId = ""; // Add this to store subcategory ID
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -185,7 +189,9 @@ public class CategoryFragment extends Fragment {
     private void showSubCategories(Category category) {
         currentViewState = ViewState.SUBCATEGORIES;
         currentCategoryName = category.getName();
+        currentCategoryId = category.getId(); // Store category ID
         currentSubCategoryName = ""; // Reset subcategory name
+        currentSubCategoryId = ""; // Reset subcategory ID
 
         // Update toolbar
         toolbar.setTitle(category.getName());
@@ -223,6 +229,7 @@ public class CategoryFragment extends Fragment {
     private void showProducts(SubCategory subCategory) {
         currentViewState = ViewState.PRODUCTS;
         currentSubCategoryName = subCategory.getName();
+        currentSubCategoryId = subCategory.getId(); // Store subcategory ID
 
         // Update toolbar
         toolbar.setTitle(subCategory.getName());
@@ -244,25 +251,34 @@ public class CategoryFragment extends Fragment {
             showContent();
             productAdapter = new ProductAdapter(getContext(), productList,
                     product -> {
-                        showProductDetails(product);
+                        showProductList(product); // Changed to showProductList
                     });
 
             rvMainCategories.setAdapter(productAdapter);
         }
     }
 
-    private void showProductDetails(CategoryItem product) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(product.getName())
-                .setMessage("Product details will be shown here")
-                .setPositiveButton("OK", null)
-                .show();
+    private void showProductList(CategoryItem product) {
+        // Navigate to ProductListActivity
+        Intent intent = new Intent(getActivity(), ProductListActivity.class);
+
+        // Pass the product information to filter products in ProductListActivity
+        // You can pass category and subcategory information to filter products
+        intent.putExtra("categoryName", currentCategoryName);
+        intent.putExtra("subCategoryName", currentSubCategoryName);
+        intent.putExtra("productName", product.getName());
+        intent.putExtra("categoryId", currentCategoryId);
+        intent.putExtra("subCategoryId", currentSubCategoryId);
+
+        startActivity(intent);
     }
 
     private void showCategories() {
         currentViewState = ViewState.CATEGORIES;
         currentCategoryName = "";
+        currentCategoryId = "";
         currentSubCategoryName = "";
+        currentSubCategoryId = "";
 
         toolbar.setTitle("Categories");
         toolbar.setNavigationIcon(null);

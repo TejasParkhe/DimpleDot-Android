@@ -36,8 +36,16 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
     private RecyclerView recyclerView;
     private ProductAdapter productAdapter;
     private List<Product> productList;
+    private List<Product> allProducts; // Store all products for filtering
     private DatabaseReference databaseReference;
     private FirebaseAuth auth;
+
+    // Filter variables
+    private String categoryName = "";
+    private String subCategoryName = "";
+    private String productName = "";
+    private String categoryId = "";
+    private String subCategoryId = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +59,29 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
             return insets;
         });
 
+        // Get filter parameters from intent
+        Intent intent = getIntent();
+        if (intent != null) {
+            categoryName = intent.getStringExtra("categoryName");
+            subCategoryName = intent.getStringExtra("subCategoryName");
+            productName = intent.getStringExtra("productName");
+            categoryId = intent.getStringExtra("categoryId");
+            subCategoryId = intent.getStringExtra("subCategoryId");
+
+            // Set toolbar title based on what was clicked
+            if (getSupportActionBar() != null) {
+                if (productName != null && !productName.isEmpty()) {
+                    getSupportActionBar().setTitle(productName);
+                } else if (subCategoryName != null && !subCategoryName.isEmpty()) {
+                    getSupportActionBar().setTitle(subCategoryName);
+                } else if (categoryName != null && !categoryName.isEmpty()) {
+                    getSupportActionBar().setTitle(categoryName);
+                } else {
+                    getSupportActionBar().setTitle("All Products");
+                }
+            }
+        }
+
         // Initialize Firebase
         databaseReference = FirebaseDatabase.getInstance().getReference("Products");
         auth = FirebaseAuth.getInstance();
@@ -60,6 +91,7 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         recyclerView.setLayoutManager(new GridLayoutManager(this, 2));
 
         productList = new ArrayList<>();
+        allProducts = new ArrayList<>();
         productAdapter = new ProductAdapter(productList, this);
         recyclerView.setAdapter(productAdapter);
 
@@ -102,15 +134,16 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         databaseReference.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                productList.clear();
+                allProducts.clear();
                 for (DataSnapshot dataSnapshot : snapshot.getChildren()) {
                     Product product = dataSnapshot.getValue(Product.class);
                     if (product != null) {
                         product.setId(dataSnapshot.getKey()); // Set the product ID
-                        productList.add(product);
+                        allProducts.add(product);
                     }
                 }
-                productAdapter.notifyDataSetChanged();
+                // Apply filtering
+                filterProducts();
             }
 
             @Override
@@ -120,8 +153,49 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         });
     }
 
+    private void filterProducts() {
+        productList.clear();
+
+        if ((categoryName == null || categoryName.isEmpty()) &&
+                (subCategoryName == null || subCategoryName.isEmpty()) &&
+                (productName == null || productName.isEmpty())) {
+            // No filter, show all products
+            productList.addAll(allProducts);
+        } else {
+            // Apply filters
+            for (Product product : allProducts) {
+                boolean matchesFilter = true;
+
+                // You can implement your own filtering logic here
+                // For example, filter by product name, category, etc.
+                // This depends on how your product data is structured in Firebase
+
+                // Simple example: filter by product name containing the search term
+                if (productName != null && !productName.isEmpty()) {
+                    if (!product.getName().toLowerCase().contains(productName.toLowerCase())) {
+                        matchesFilter = false;
+                    }
+                }
+
+                // Add more filtering conditions based on your database structure
+
+                if (matchesFilter) {
+                    productList.add(product);
+                }
+            }
+        }
+
+        productAdapter.notifyDataSetChanged();
+
+        // Show empty state if no products found
+        if (productList.isEmpty()) {
+            Toast.makeText(this, "No products found", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override
     public void onProductClick(Product product) {
+        // Navigate to ProductDetailsActivity when a product is clicked
         Intent intent = new Intent(this, ProductDetailsActivity.class);
         intent.putExtra("productId", product.getId());
         startActivity(intent);
