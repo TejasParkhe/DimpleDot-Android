@@ -79,15 +79,26 @@ public class CategoryFragment extends Fragment {
 
     private void setupToolbar() {
         toolbar.setNavigationOnClickListener(v -> {
-            if (currentViewState == ViewState.SUBCATEGORIES) {
-                showCategories();
-            } else if (currentViewState == ViewState.PRODUCTS) {
-                showSubCategories(currentCategoryName);
-            }
+            handleBackNavigation();
         });
 
         // Hide back button initially
         toolbar.setNavigationIcon(null);
+    }
+
+    private void handleBackNavigation() {
+        if (currentViewState == ViewState.SUBCATEGORIES) {
+            showCategories();
+        } else if (currentViewState == ViewState.PRODUCTS) {
+            // Go back to subcategories
+            for (Category category : categoryList) {
+                if (category.getName().equals(currentCategoryName)) {
+                    showSubCategories(category);
+                    break;
+                }
+            }
+        }
+        // If we're in CATEGORIES state, do nothing - let the system handle back press
     }
 
     private void setupSearch() {
@@ -174,11 +185,12 @@ public class CategoryFragment extends Fragment {
     private void showSubCategories(Category category) {
         currentViewState = ViewState.SUBCATEGORIES;
         currentCategoryName = category.getName();
+        currentSubCategoryName = ""; // Reset subcategory name
 
         // Update toolbar
         toolbar.setTitle(category.getName());
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
-        toolbar.setNavigationContentDescription("Back");
+        toolbar.setNavigationContentDescription("Back to Categories");
 
         // Change layout to list view
         rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -215,7 +227,7 @@ public class CategoryFragment extends Fragment {
         // Update toolbar
         toolbar.setTitle(subCategory.getName());
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
-        toolbar.setNavigationContentDescription("Back");
+        toolbar.setNavigationContentDescription("Back to " + currentCategoryName);
 
         // Change layout to list view
         rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -249,6 +261,8 @@ public class CategoryFragment extends Fragment {
 
     private void showCategories() {
         currentViewState = ViewState.CATEGORIES;
+        currentCategoryName = "";
+        currentSubCategoryName = "";
 
         toolbar.setTitle("Categories");
         toolbar.setNavigationIcon(null);
@@ -258,15 +272,6 @@ public class CategoryFragment extends Fragment {
         rvMainCategories.setLayoutManager(layoutManager);
         rvMainCategories.setAdapter(categoryAdapter);
         showContent();
-    }
-
-    private void showSubCategories(String categoryName) {
-        for (Category category : categoryList) {
-            if (category.getName().equals(categoryName)) {
-                showSubCategories(category);
-                break;
-            }
-        }
     }
 
     // State management methods
@@ -290,8 +295,9 @@ public class CategoryFragment extends Fragment {
         emptyStateLayout.setVisibility(View.VISIBLE);
         errorStateLayout.setVisibility(View.GONE);
 
-        if (txtErrorMessage != null) {
-            txtErrorMessage.setText(message);
+        TextView emptyMessage = emptyStateLayout.findViewById(R.id.txtErrorMessage);
+        if (emptyMessage != null) {
+            emptyMessage.setText(message);
         }
     }
 
@@ -304,5 +310,33 @@ public class CategoryFragment extends Fragment {
         if (txtErrorMessage != null) {
             txtErrorMessage.setText(error);
         }
+    }
+
+    // Handle device back button press
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Enable back press handling
+        requireView().setFocusableInTouchMode(true);
+        requireView().requestFocus();
+        requireView().setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode == android.view.KeyEvent.KEYCODE_BACK && event.getAction() == android.view.KeyEvent.ACTION_UP) {
+                if (currentViewState == ViewState.SUBCATEGORIES) {
+                    showCategories();
+                    return true;
+                } else if (currentViewState == ViewState.PRODUCTS) {
+                    // Go back to subcategories
+                    for (Category category : categoryList) {
+                        if (category.getName().equals(currentCategoryName)) {
+                            showSubCategories(category);
+                            break;
+                        }
+                    }
+                    return true;
+                }
+                // If in categories view, let system handle back press (will go to previous fragment or exit)
+            }
+            return false;
+        });
     }
 }
