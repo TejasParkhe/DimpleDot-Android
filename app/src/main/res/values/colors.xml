@@ -65,4 +65,11 @@
     <color name="rating_yellow">#FFC107</color>
     <color name="saved_amount_bg">#E8F5E9</color>
 
+
+    <color name="material_on_surface_variant">#49454F</color>
+
+    <color name="gold_active">#FFD700</color>
+
+    <color name="star_yellow">#FFC107</color>
+
 </resources>
