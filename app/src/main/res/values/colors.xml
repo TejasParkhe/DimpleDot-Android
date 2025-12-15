@@ -74,4 +74,8 @@
     <color name="material_on_surface_stroke">#E0E0E0</color>
     <color name="green_600">#43A047</color>
 
+    <color name="colorSurfaceContainerHigh">#ECE6F0</color>
+
+    <color name="colorOutlineVariant">#CAC4D0</color>
+
 </resources>
