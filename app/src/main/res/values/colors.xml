@@ -71,5 +71,6 @@
     <color name="gold_active">#FFD700</color>
 
     <color name="star_yellow">#FFC107</color>
+    <color name="material_on_surface_stroke">#E0E0E0</color>
 
 </resources>
