@@ -5,8 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    android:foreground="?attr/selectableItemBackground">
+    app:cardElevation="0dp"
+    android:background="@android:color/transparent">
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -18,17 +18,29 @@
             android:layout_height="match_parent"
             android:scaleType="centerCrop" />
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="80dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/gradient_black_transparent" />
+
         <TextView
             android:id="@+id/tv_banner_title"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:layout_margin="8dp"
-            android:padding="6dp"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="24dp"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#000000"
+            android:shadowDx="1"
+            android:shadowDy="1"
+            android:shadowRadius="2"
             android:textColor="@android:color/white"
-            android:textSize="14sp"
-            android:background="#80000000" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
     </FrameLayout>
-
 </com.google.android.material.card.MaterialCardView>

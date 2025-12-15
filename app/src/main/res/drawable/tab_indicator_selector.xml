@@ -1,18 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Selected Dot -->
-    <item android:state_selected="true">
-        <shape android:shape="oval">
-            <solid android:color="?attr/colorPrimary"/>
-            <size android:width="2dp" android:height="2dp"/>
-        </shape>
-    </item>
-
-    <!-- Unselected Dot -->
-    <item>
-        <shape android:shape="oval">
-            <solid android:color="?attr/colorOnSurfaceVariant"/>
-            <size android:width="1dp" android:height="1dp"/>
-        </shape>
-    </item>
+    <item android:drawable="@drawable/indicator_active_gold" android:state_selected="true" />
+    <item android:drawable="@drawable/indicator_inactive" />
 </selector>

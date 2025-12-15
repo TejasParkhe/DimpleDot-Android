@@ -101,10 +101,10 @@
                 android:layout_height="200dp"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="8dp"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="10dp"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="16dp"
                 app:cardElevation="4dp"
-                android:backgroundTint="?attr/colorSurfaceContainer">
+                app:cardBackgroundColor="?attr/colorSurfaceContainer">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
@@ -122,21 +122,19 @@
                     <com.google.android.material.tabs.TabLayout
                         android:id="@+id/tabIndicator"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:paddingTop="4dp"
-                        android:paddingBottom="4dp"
+                        android:layout_height="30dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@android:color/transparent"
-                        app:tabIndicator="@null"
-                        app:tabIndicatorHeight="0dp"
-                        app:tabGravity="center"
                         app:tabBackground="@drawable/tab_indicator_selector"
-                        app:tabRippleColor="@android:color/transparent"
+                        app:tabGravity="center"
+                        app:tabIndicatorHeight="0dp"
+                        app:tabMinWidth="10dp"
+                        app:tabPaddingStart="6dp"
+                        app:tabPaddingEnd="6dp"
+                        app:tabRippleColor="@null"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"/>
-
-
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
