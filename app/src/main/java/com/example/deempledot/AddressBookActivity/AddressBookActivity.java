@@ -1,296 +1,163 @@
 package com.example.deempledot.AddressBookActivity;
 
-import android.Manifest;
-import android.annotation.SuppressLint;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.location.Address;
-import android.location.Geocoder;
-import android.location.LocationManager;
 import android.os.Bundle;
-import android.provider.Settings;
-import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.LinearLayout;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.deempledot.R;
-import com.google.android.gms.location.FusedLocationProviderClient;
-import com.google.android.gms.location.LocationServices;
-import com.google.android.gms.location.Priority;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
-import java.io.IOException;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class AddressBookActivity extends AppCompatActivity {
 
-    // UI Components
-    private MaterialToolbar toolbar;
-    private LinearLayout btnUseCurrentLocation;
-    private TextView tvLocationStatus;
-    private TextView tvDisplayAddress;
-
-    private TextInputEditText etPincode, etCity, etHouse, etRoad;
-    private ChipGroup chipGroupType;
-    private MaterialButton btnSaveAddress;
-
-    // Firebase
-    private FirebaseAuth mAuth;
-    private DatabaseReference mDatabase;
-    private String currentUserId;
-
-    // Location
-    private FusedLocationProviderClient fusedLocationClient;
-    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
-
-    // Store coordinates
-    private double currentLatitude = 0.0;
-    private double currentLongitude = 0.0;
-
-    // Permission Launcher
-    private final ActivityResultLauncher<String> requestPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                if (isGranted) {
-                    // Permission granted, now check if GPS is actually on
-                    checkGpsAndGetLocation();
-                } else {
-                    updateStatus("Permission denied");
-                    Toast.makeText(this, "Permission required to fetch location", Toast.LENGTH_SHORT).show();
-                }
-            });
+    private RecyclerView recyclerView;
+    private View layoutEmpty;
+    private AddressAdapter adapter;
+    private List<AddressModel> list;
+    private DatabaseReference ref;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_address_book);
 
-        // Adjust for system bars
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setNavigationOnClickListener(v -> finish());
 
-        // Initialize Firebase
-        mAuth = FirebaseAuth.getInstance();
-        if (mAuth.getCurrentUser() != null) {
-            currentUserId = mAuth.getCurrentUser().getUid();
-            mDatabase = FirebaseDatabase.getInstance().getReference("Users").child(currentUserId).child("Addresses");
-        } else {
-            Toast.makeText(this, "Not Logged In", Toast.LENGTH_SHORT).show();
-        }
+        recyclerView = findViewById(R.id.rvAddresses);
+        layoutEmpty = findViewById(R.id.layoutEmpty);
 
-        // Initialize Location Client
-        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
+        findViewById(R.id.fabAddAddress).setOnClickListener(v ->
+                startActivity(new Intent(this, AddAddressActivity.class))
+        );
 
-        initViews();
-        setupListeners();
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        list = new ArrayList<>();
+        adapter = new AddressAdapter(list);
+        recyclerView.setAdapter(adapter);
+
+        loadAddresses();
     }
 
-    private void initViews() {
-        toolbar = findViewById(R.id.toolbarAddress);
-        btnUseCurrentLocation = findViewById(R.id.btnUseCurrentLocation);
-        tvLocationStatus = findViewById(R.id.tvLocationStatus);
-        tvDisplayAddress = findViewById(R.id.tvDisplayAddress);
-        etPincode = findViewById(R.id.etPincode);
-        etCity = findViewById(R.id.etCity);
-        etHouse = findViewById(R.id.etHouse);
-        etRoad = findViewById(R.id.etRoad);
-        chipGroupType = findViewById(R.id.chipGroupType);
-        btnSaveAddress = findViewById(R.id.btnSaveAddress);
-    }
+    private void loadAddresses() {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) return;
 
-    private void setupListeners() {
-        toolbar.setNavigationOnClickListener(v -> onBackPressed());
-        btnUseCurrentLocation.setOnClickListener(v -> checkPermissionAndGetLocation());
-        btnSaveAddress.setOnClickListener(v -> validateAndSaveAddress());
-    }
+        ref = FirebaseDatabase.getInstance().getReference("Users")
+                .child(auth.getCurrentUser().getUid()).child("Addresses");
 
-    // --- LOCATION LOGIC ---
-
-    private void checkPermissionAndGetLocation() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            checkGpsAndGetLocation();
-        } else {
-            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-    }
-
-    // FIXED: Added GPS Check
-    private void checkGpsAndGetLocation() {
-        LocationManager locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        boolean isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
-
-        if (isGpsEnabled) {
-            getCurrentLocation();
-        } else {
-            // Ask user to enable GPS
-            Toast.makeText(this, "Please enable GPS/Location", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private void getCurrentLocation() {
-        updateStatus("Fetching location...");
-        tvDisplayAddress.setText("Locating...");
-
-        // Using Priority High Accuracy for better results
-        fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-                .addOnSuccessListener(this, location -> {
-                    if (location != null) {
-                        currentLatitude = location.getLatitude();
-                        currentLongitude = location.getLongitude();
-                        updateStatus("Location found!");
-
-                        // Decode Lat/Lng to Address
-                        decodeLocation(location.getLatitude(), location.getLongitude());
-                    } else {
-                        updateStatus("GPS signal weak");
-                        tvDisplayAddress.setText("Could not determine location. Try again outside.");
-                    }
-                })
-                .addOnFailureListener(e -> {
-                    updateStatus("Error fetching location");
-                    tvDisplayAddress.setText("Error: " + e.getMessage());
-                });
-    }
-
-    private void decodeLocation(double latitude, double longitude) {
-        executorService.execute(() -> {
-            Geocoder geocoder = new Geocoder(AddressBookActivity.this, Locale.getDefault());
-            try {
-                List<Address> addresses = geocoder.getFromLocation(latitude, longitude, 1);
-                if (addresses != null && !addresses.isEmpty()) {
-                    Address address = addresses.get(0);
-
-                    // Switch back to UI thread to update text boxes
-                    runOnUiThread(() -> populateAddressFields(address));
+        ref.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                list.clear();
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    AddressModel model = ds.getValue(AddressModel.class);
+                    if (model != null) list.add(model);
                 }
-            } catch (IOException e) {
-                runOnUiThread(() -> {
-                    updateStatus("Network error");
-                    Toast.makeText(this, "Could not fetch address text. Check Internet.", Toast.LENGTH_SHORT).show();
-                });
+                adapter.notifyDataSetChanged();
+
+                layoutEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                recyclerView.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
             }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
-    private void populateAddressFields(Address address) {
-        updateStatus("Address Detected");
+    // --- Inner Adapter ---
+    private class AddressAdapter extends RecyclerView.Adapter<AddressAdapter.Holder> {
+        List<AddressModel> data;
+        AddressAdapter(List<AddressModel> data) { this.data = data; }
 
-        // 1. Fill the Top Display (Read-only view)
-        StringBuilder fullAddress = new StringBuilder();
-        if (address.getMaxAddressLineIndex() >= 0) {
-            fullAddress.append(address.getAddressLine(0));
-        }
-        tvDisplayAddress.setText(fullAddress.toString());
-
-        // 2. AUTO-FILL THE TEXT EDITORS
-        if (address.getPostalCode() != null) etPincode.setText(address.getPostalCode());
-        if (address.getLocality() != null) etCity.setText(address.getLocality());
-
-        String road = "";
-        if (address.getSubLocality() != null) road = address.getSubLocality();
-        else if (address.getThoroughfare() != null) road = address.getThoroughfare();
-        etRoad.setText(road);
-
-        if (address.getSubThoroughfare() != null) {
-            etHouse.setText(address.getSubThoroughfare());
-        } else {
-            etHouse.setText("");
-            etHouse.requestFocus();
-        }
-    }
-
-    private void updateStatus(String status) {
-        if (tvLocationStatus != null) {
-            tvLocationStatus.setText(status);
-        }
-    }
-
-    // --- SAVE LOGIC ---
-
-    private void validateAndSaveAddress() {
-        String pincode = Objects.requireNonNull(etPincode.getText()).toString().trim();
-        String city = Objects.requireNonNull(etCity.getText()).toString().trim();
-        String house = Objects.requireNonNull(etHouse.getText()).toString().trim();
-        String road = Objects.requireNonNull(etRoad.getText()).toString().trim();
-
-        if (TextUtils.isEmpty(house)) { etHouse.setError("Required"); return; }
-        if (TextUtils.isEmpty(road)) { etRoad.setError("Required"); return; }
-        if (TextUtils.isEmpty(city)) { etCity.setError("Required"); return; }
-        if (TextUtils.isEmpty(pincode)) { etPincode.setError("Required"); return; }
-
-        String type = "Home"; // Default
-        int selectedChipId = chipGroupType.getCheckedChipId();
-        if (selectedChipId != View.NO_ID) {
-            Chip chip = findViewById(selectedChipId);
-            type = chip.getText().toString();
+        @NonNull @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_address_card, parent, false);
+            return new Holder(v);
         }
 
-        Map<String, Object> addressMap = new HashMap<>();
-        addressMap.put("pincode", pincode);
-        addressMap.put("city", city);
-        addressMap.put("houseNo", house);
-        addressMap.put("roadName", road);
-        addressMap.put("type", type);
-        addressMap.put("latitude", currentLatitude);
-        addressMap.put("longitude", currentLongitude);
-        addressMap.put("timestamp", System.currentTimeMillis());
-        addressMap.put("fullAddress", tvDisplayAddress.getText().toString());
+        @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position) {
+            AddressModel item = data.get(position);
+            holder.tvType.setText(item.getType());
+            holder.tvDetails.setText(item.getHouseNo() + ", " + item.getRoadName());
+            holder.tvCity.setText(item.getCity() + " - " + item.getPincode());
 
-        if (mDatabase != null) {
-            saveToFirebase(addressMap);
-        } else {
-            Toast.makeText(this, "Please login to save address", Toast.LENGTH_SHORT).show();
+            // Icon logic
+            int icon = R.drawable.ic_address;
+            if ("Work".equalsIgnoreCase(item.getType())) icon = R.drawable.ic_orders; // Or work icon if you have one
+            // Add more icons as needed
+
+            holder.imgIcon.setImageResource(icon);
+
+            // --- EDIT CLICK LISTENER ---
+            holder.btnEdit.setOnClickListener(v -> {
+                Intent intent = new Intent(AddressBookActivity.this, AddAddressActivity.class);
+                // Pass all current details to the edit screen
+                intent.putExtra("addressId", item.getId());
+                intent.putExtra("house", item.getHouseNo());
+                intent.putExtra("road", item.getRoadName());
+                intent.putExtra("city", item.getCity());
+                intent.putExtra("pincode", item.getPincode());
+                intent.putExtra("type", item.getType());
+                intent.putExtra("fullAddress", item.getFullAddress());
+                // Pass coordinates if strictly needed, otherwise 0.0 is fine
+                // intent.putExtra("lat", item.getLatitude());
+                // intent.putExtra("lng", item.getLongitude());
+
+                startActivity(intent);
+            });
+
+            // --- DELETE CLICK LISTENER ---
+            holder.btnDelete.setOnClickListener(v -> {
+                new AlertDialog.Builder(AddressBookActivity.this)
+                        .setTitle("Delete Address")
+                        .setMessage("Are you sure you want to delete this address?")
+                        .setPositiveButton("Delete", (dialog, which) -> {
+                            ref.child(item.getId()).removeValue();
+                            Toast.makeText(AddressBookActivity.this, "Address Deleted", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
         }
-    }
 
-    private void saveToFirebase(Map<String, Object> addressMap) {
-        String addressId = mDatabase.push().getKey();
+        @Override public int getItemCount() { return data.size(); }
 
-        if (addressId != null) {
-            btnSaveAddress.setEnabled(false);
-            btnSaveAddress.setText("Saving...");
+        class Holder extends RecyclerView.ViewHolder {
+            TextView tvType, tvDetails, tvCity, btnEdit, btnDelete;
+            ImageView imgIcon;
 
-            mDatabase.child(addressId).setValue(addressMap)
-                    .addOnSuccessListener(aVoid -> {
-                        Toast.makeText(AddressBookActivity.this, "Address Saved!", Toast.LENGTH_SHORT).show();
-                        finish();
-                    })
-                    .addOnFailureListener(e -> {
-                        btnSaveAddress.setEnabled(true);
-                        btnSaveAddress.setText("Save Address");
-                        Toast.makeText(AddressBookActivity.this, "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                    });
+            Holder(View v) {
+                super(v);
+                tvType = v.findViewById(R.id.tv_type);
+                tvDetails = v.findViewById(R.id.tv_address_details);
+                tvCity = v.findViewById(R.id.tv_city_pin);
+
+                // FIX: Initialize edit button
+                btnEdit = v.findViewById(R.id.btn_edit);
+                btnDelete = v.findViewById(R.id.btn_delete);
+                imgIcon = v.findViewById(R.id.img_type_icon);
+            }
         }
     }
 }

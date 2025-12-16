@@ -26,6 +26,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".AddressBookActivity.AddAddressActivity"
+            android:exported="false" />
+        <activity
             android:name=".OrderTrackingFragment.TrackOrderActivity"
             android:exported="false" />
 
