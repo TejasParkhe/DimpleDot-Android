@@ -1,12 +1,15 @@
 package com.example.deempledot.CardItemsActivity;
+
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.deempledot.MainActivity;
+import com.example.deempledot.OrderTrackingFragment.TrackOrderActivity; // Import Tracking Activity
 import com.example.deempledot.R;
+import com.google.android.material.button.MaterialButton;
 
 import java.text.DecimalFormat;
 
@@ -17,33 +20,35 @@ public class OrderSuccessActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_order_success);
 
-        // Get order details
+        // 1. Get Data from previous activity
         Intent intent = getIntent();
         String orderId = intent.getStringExtra("orderId");
         double total = intent.getDoubleExtra("total", 0);
 
-        // Display order details
-        TextView tvOrderId = findViewById(R.id.tv_order_id);
-        TextView tvTotal = findViewById(R.id.tv_order_total);
+        // 2. Initialize Views
+        TextView tvOrderId = findViewById(R.id.tvOrderId);
+        TextView tvTotal = findViewById(R.id.tvOrderTotal);
+        MaterialButton btnTrack = findViewById(R.id.btnTrackOrder);
+        MaterialButton btnHome = findViewById(R.id.btnHome);
 
-        tvOrderId.setText("Order #" + orderId.substring(0, 8));
-        tvTotal.setText("₹" + new DecimalFormat("#.##").format(total));
+        // 3. Set Data
+        if (orderId != null) {
+            tvOrderId.setText("#" + orderId.substring(0, Math.min(orderId.length(), 8)).toUpperCase());
+        }
+        tvTotal.setText("₹" + new DecimalFormat("#,##0.00").format(total));
 
-        // Setup buttons
-        Button btnViewOrders = findViewById(R.id.btn_view_orders);
-        Button btnContinueShopping = findViewById(R.id.btn_continue_shopping);
-
-        btnViewOrders.setOnClickListener(v -> {
-            // Navigate to orders activity
-            Intent ordersIntent = new Intent(this, OrderSuccessActivity.class);
-            startActivity(ordersIntent);
-            finish();
+        // 4. Track Order Button -> Goes to Live Map
+        btnTrack.setOnClickListener(v -> {
+            Intent trackIntent = new Intent(OrderSuccessActivity.this, TrackOrderActivity.class);
+            trackIntent.putExtra("orderId", orderId); // Pass ID if tracking needs it
+            startActivity(trackIntent);
+            finish(); // Close success screen
         });
 
-        btnContinueShopping.setOnClickListener(v -> {
-            // Navigate to home/product list
-            Intent homeIntent = new Intent(this, com.example.deempledot.ProductListActivity.ProductListActivity.class);
-            homeIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        // 5. Continue Shopping -> Goes Home
+        btnHome.setOnClickListener(v -> {
+            Intent homeIntent = new Intent(OrderSuccessActivity.this, MainActivity.class);
+            homeIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(homeIntent);
             finish();
         });
