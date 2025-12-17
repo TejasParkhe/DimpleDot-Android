@@ -1,8 +1,10 @@
 package com.example.deempledot.ProductDetailsActivity;
 
+import java.io.Serializable;
 import java.util.Map;
 
-public class Product {
+// 1. Implemented Serializable to allow passing via Intent
+public class Product implements Serializable {
     private String id;
     private String name;
     private String brandId;
@@ -16,7 +18,7 @@ public class Product {
     private String description;
     private String howToUse;
     private String ingredients;
-    private int quantity = 1; // Added for cart functionality
+    private int quantity = 1;
 
     // Nested class for images
     private Images images;
@@ -26,8 +28,8 @@ public class Product {
     // Default constructor for Firebase
     public Product() {}
 
-    // Inner class for Images
-    public static class Images {
+    // 2. Inner class must also implement Serializable
+    public static class Images implements Serializable {
         private String main;
         private Map<String, String> gallery;
 
@@ -40,7 +42,7 @@ public class Product {
         public void setGallery(Map<String, String> gallery) { this.gallery = gallery; }
     }
 
-    // Getters and Setters
+    // --- EXISTING GETTERS AND SETTERS (Unchanged) ---
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -92,7 +94,7 @@ public class Product {
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    // Helper methods
+    // --- HELPER METHODS ---
     public double getDiscountedPrice() {
         return price - (price * discount / 100);
     }
@@ -128,5 +130,30 @@ public class Product {
         if (this.quantity > 1) {
             this.quantity--;
         }
+    }
+
+    // =========================================================
+    // 3. NEW BRIDGE METHODS FOR PAYMENT ACTIVITY
+    // These link the names used in PaymentActivity to your existing data
+    // =========================================================
+
+    public String getProductId() {
+        return id; // Returns the existing 'id' field
+    }
+
+    public String getProductName() {
+        return name; // Returns the existing 'name' field
+    }
+
+    public double getProductPrice() {
+        return getDiscountedPrice(); // Returns the calculated discounted price
+    }
+
+    public String getProductImageUrl() {
+        return getMainImage(); // Returns the main image URL
+    }
+
+    public int getProductQuantity() {
+        return quantity; // Returns the existing 'quantity' field
     }
 }

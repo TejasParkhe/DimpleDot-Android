@@ -5,16 +5,10 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
-
-import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.auth.FirebaseAuth;
@@ -23,7 +17,6 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,20 +32,8 @@ public class MyOrdersActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_my_orders);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(0, 0, 0, systemBars.bottom);
-            return insets;
-        });
-
-        initViews();
-        loadOrders();
-    }
-
-    private void initViews() {
         MaterialToolbar toolbar = findViewById(R.id.toolbarOrders);
         toolbar.setNavigationOnClickListener(v -> finish());
 
@@ -64,14 +45,13 @@ public class MyOrdersActivity extends AppCompatActivity {
         orderList = new ArrayList<>();
         adapter = new MyOrdersAdapter(this, orderList);
         recyclerView.setAdapter(adapter);
+
+        loadOrders();
     }
 
     private void loadOrders() {
         FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) {
-            Toast.makeText(this, "Please login", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (auth.getCurrentUser() == null) return;
 
         String uid = auth.getCurrentUser().getUid();
         DatabaseReference ref = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Orders");
@@ -83,14 +63,16 @@ public class MyOrdersActivity extends AppCompatActivity {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 orderList.clear();
                 for (DataSnapshot ds : snapshot.getChildren()) {
-                    Order order = ds.getValue(Order.class);
-                    if (order != null) {
-                        orderList.add(order);
+                    try {
+                        Order order = ds.getValue(Order.class);
+                        if (order != null) {
+                            orderList.add(order);
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace(); // Handle parsing errors
                     }
                 }
-                // Reverse to show newest first
-                Collections.reverse(orderList);
-
+                Collections.reverse(orderList); // Newest top
                 adapter.notifyDataSetChanged();
                 progressBar.setVisibility(View.GONE);
 

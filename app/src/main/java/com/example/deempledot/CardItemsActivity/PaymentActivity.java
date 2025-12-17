@@ -7,9 +7,9 @@ import android.widget.ImageView;
 import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -20,8 +20,10 @@ import com.google.firebase.database.FirebaseDatabase;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -29,13 +31,14 @@ public class PaymentActivity extends AppCompatActivity {
 
     private TextView tvTotalTop, tvTotalBottom, tvItemCount;
     private MaterialButton btnPlaceOrder;
-
-    // Payment Option Views
     private View optionGpay, optionPhonePe, optionCard, optionCod;
 
-    private double subtotal, discount, shipping, tax, total;
+    private double total;
     private int itemCount;
     private String selectedPaymentMethod = "";
+
+    // Store the products passed from Cart
+    private List<Product> cartProducts;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,14 +49,12 @@ public class PaymentActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // Get Data from Intent
         Intent intent = getIntent();
-        subtotal = intent.getDoubleExtra("subtotal", 0);
-        discount = intent.getDoubleExtra("discount", 0);
-        shipping = intent.getDoubleExtra("shipping", 0);
-        tax = intent.getDoubleExtra("tax", 0);
         total = intent.getDoubleExtra("total", 0);
         itemCount = intent.getIntExtra("itemCount", 0);
+
+        // NEW: Retrieve the list
+        cartProducts = (List<Product>) intent.getSerializableExtra("cartItemsList");
 
         initViews();
         setupPaymentOptions();
@@ -73,8 +74,6 @@ public class PaymentActivity extends AppCompatActivity {
         tvTotalBottom = findViewById(R.id.tv_total_bottom);
         tvItemCount = findViewById(R.id.tv_item_count);
         btnPlaceOrder = findViewById(R.id.btn_place_order);
-
-        // Find Includes (These are the CardViews themselves)
         optionGpay = findViewById(R.id.option_gpay);
         optionPhonePe = findViewById(R.id.option_phonepe);
         optionCard = findViewById(R.id.option_card);
@@ -82,10 +81,9 @@ public class PaymentActivity extends AppCompatActivity {
     }
 
     private void setupPaymentOptions() {
-        // Configure each card
         setupOption(optionGpay, "Google Pay", "UPI", R.drawable.ic_google_pay);
         setupOption(optionPhonePe, "PhonePe", "UPI", R.drawable.ic_payment);
-        setupOption(optionCard, "Credit / Debit Card", "Visa, MasterCard, Rupay", R.drawable.ic_account);
+        setupOption(optionCard, "Credit / Debit Card", "Visa, MasterCard", R.drawable.ic_account);
         setupOption(optionCod, "Cash on Delivery", "Pay when you receive", R.drawable.ic_category);
     }
 
@@ -93,40 +91,29 @@ public class PaymentActivity extends AppCompatActivity {
         TextView tvName = view.findViewById(R.id.tv_payment_name);
         TextView tvDesc = view.findViewById(R.id.tv_payment_desc);
         ImageView imgIcon = view.findViewById(R.id.img_payment_icon);
-
         tvName.setText(name);
         tvDesc.setText(desc);
         imgIcon.setImageResource(iconRes);
-
         view.setOnClickListener(v -> selectPaymentMethod(view, name));
     }
 
     private void selectPaymentMethod(View selectedView, String methodName) {
         selectedPaymentMethod = methodName;
-
-        // Deselect all
         resetOption(optionGpay);
         resetOption(optionPhonePe);
         resetOption(optionCard);
         resetOption(optionCod);
-
-        // Select clicked (FIX: Cast directly, do not use findViewById for the card)
         MaterialCardView card = (MaterialCardView) selectedView;
         RadioButton rb = selectedView.findViewById(R.id.radio_btn);
-
-        // Use standard colors or define these in colors.xml
-        card.setStrokeColor(getResources().getColor(android.R.color.holo_blue_dark)); // Highlight Color
+        card.setStrokeColor(getResources().getColor(android.R.color.holo_blue_dark));
         card.setStrokeWidth(6);
-        // card.setCardBackgroundColor(...); // Optional: Change background
         rb.setChecked(true);
     }
 
     private void resetOption(View view) {
-        // FIX: Cast directly, do not use findViewById for the card
         MaterialCardView card = (MaterialCardView) view;
         RadioButton rb = view.findViewById(R.id.radio_btn);
-
-        card.setStrokeColor(getResources().getColor(android.R.color.darker_gray)); // Default Border
+        card.setStrokeColor(getResources().getColor(android.R.color.darker_gray));
         card.setStrokeWidth(2);
         rb.setChecked(false);
     }
@@ -134,7 +121,6 @@ public class PaymentActivity extends AppCompatActivity {
     private void updateUI() {
         DecimalFormat df = new DecimalFormat("#,##0.00");
         String formattedTotal = "₹" + df.format(total);
-
         tvTotalTop.setText(formattedTotal);
         tvTotalBottom.setText(formattedTotal);
         tvItemCount.setText(itemCount + " Items in Cart");
@@ -151,25 +137,43 @@ public class PaymentActivity extends AppCompatActivity {
         DatabaseReference ordersRef = FirebaseDatabase.getInstance().getReference("Users").child(userId).child("Orders");
         String orderId = ordersRef.push().getKey();
 
-        Map<String, Object> order = new HashMap<>();
-        order.put("orderId", orderId);
-        order.put("userId", userId);
-        order.put("orderDate", new SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(new Date()));
-        order.put("total", total);
-        order.put("paymentMethod", selectedPaymentMethod);
-        order.put("status", "Processing");
-        order.put("itemCount", itemCount);
+        // 1. Prepare Main Order Data
+        Map<String, Object> orderMap = new HashMap<>();
+        orderMap.put("orderId", orderId);
+        orderMap.put("userId", userId);
+        orderMap.put("orderDate", new SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(new Date()));
+        orderMap.put("total", total);
+        orderMap.put("paymentMethod", selectedPaymentMethod);
+        orderMap.put("status", "Processing");
+        orderMap.put("itemCount", itemCount);
 
-        ordersRef.child(orderId).setValue(order).addOnCompleteListener(task -> {
+        // 2. Prepare Items List (This matches your requested JSON structure)
+        // Firebase will save a List as indexed keys: "0": {..}, "1": {..}
+        List<Map<String, Object>> itemsList = new ArrayList<>();
+
+        if (cartProducts != null) {
+            for (Product p : cartProducts) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("productId", p.getProductId()); // Ensure your Product class has this getter
+                item.put("name", p.getProductName());    // Ensure your Product class has this getter
+                item.put("price", p.getProductPrice());  // Ensure your Product class has this getter
+                item.put("quantity", p.getProductQuantity()); // Ensure your Product class has this getter
+                item.put("imageUrl", p.getProductImageUrl()); // Ensure your Product class has this getter
+                itemsList.add(item);
+            }
+        }
+        orderMap.put("items", itemsList);
+
+        // 3. Save to Firebase
+        ordersRef.child(orderId).setValue(orderMap).addOnCompleteListener(task -> {
             if (task.isSuccessful()) {
                 clearCart();
                 Toast.makeText(this, "Order Placed Successfully!", Toast.LENGTH_SHORT).show();
-
-                // Navigate to Success Screen
                 Intent successIntent = new Intent(PaymentActivity.this, OrderSuccessActivity.class);
                 successIntent.putExtra("orderId", orderId);
+                successIntent.putExtra("total", total);
                 startActivity(successIntent);
-                finishAffinity(); // Clear back stack so they can't go back to payment
+                finishAffinity();
             } else {
                 Toast.makeText(this, "Failed to place order.", Toast.LENGTH_SHORT).show();
             }

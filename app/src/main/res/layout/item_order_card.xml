@@ -6,10 +6,10 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="16dp"
     android:layout_marginVertical="8dp"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="12dp"
     app:cardElevation="2dp"
+    app:strokeColor="#E0E0E0"
     app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
     app:cardBackgroundColor="?attr/colorSurface">
 
     <LinearLayout
@@ -43,10 +43,9 @@
                     android:id="@+id/tvOrderDate"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Oct 24, 2024"
+                    android:text="17-12-2025"
                     android:textSize="12sp"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:layout_marginTop="2dp"/>
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
             </LinearLayout>
 
             <TextView
@@ -58,85 +57,56 @@
                 android:textStyle="bold"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:background="@drawable/bg_status_chip"
-                android:textColor="#FF9800"/>
+                android:background="@drawable/bg_status_chip_orange"
+                android:textColor="#E65100"/>
         </LinearLayout>
 
-        <com.google.android.material.divider.MaterialDivider
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="12dp"
-            app:dividerColor="?attr/colorOutlineVariant"/>
+            android:layout_height="1dp"
+            android:background="#EEEEEE"
+            android:layout_marginVertical="12dp"/>
 
         <LinearLayout
+            android:id="@+id/layoutSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <FrameLayout
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_circle_translucent">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_shopping_cart"
-                    android:layout_gravity="center"
-                    app:tint="?attr/colorPrimary"/>
-            </FrameLayout>
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvItemCount"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="16dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvItemCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="3 Items"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurface"/>
-
-                <TextView
-                    android:id="@+id/tvPaymentMethod"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Via UPI"
-                    android:textSize="12sp"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-            </LinearLayout>
+                android:text="3 Items"
+                android:textColor="?attr/colorOnSurfaceVariant"/>
 
             <TextView
                 android:id="@+id/tvOrderTotal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="₹1,299"
-                android:textSize="18sp"
+                android:text="₹1,391.00"
+                android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorPrimary"/>
+                android:textColor="?attr/colorPrimary"
+                android:layout_marginEnd="12dp"/>
+
+            <ImageView
+                android:id="@+id/btnExpand"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_keyboard_arrow_down"
+                app:tint="?attr/colorOnSurfaceVariant"/>
         </LinearLayout>
 
-        <LinearLayout
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvOrderItems"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="16dp"
-            android:gravity="end">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTrackOrder"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Track Order"
-                android:textSize="12sp"
-                app:strokeColor="?attr/colorOutline"
-                android:textColor="?attr/colorOnSurface"/>
-        </LinearLayout>
+            android:layout_marginTop="12dp"
+            android:visibility="gone"
+            android:nestedScrollingEnabled="false"/>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
