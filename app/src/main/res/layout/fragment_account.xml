@@ -231,18 +231,21 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogOut"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="24dp"
+                    android:layout_height="60dp"
                     android:layout_marginTop="32dp"
-                    android:text="Log Out"
-                    android:textColor="?attr/colorError"
-                    app:strokeColor="?attr/colorError"
-                    app:icon="@drawable/ic_logout"
-                    app:iconTint="?attr/colorError"/>
+                    android:text="Logout"
+                    android:textColor="#C62828"
+                    app:icon="@android:drawable/ic_lock_power_off"
+                    app:iconTint="#C62828"
+                    app:cornerRadius="16dp"/>
+
+
 
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
