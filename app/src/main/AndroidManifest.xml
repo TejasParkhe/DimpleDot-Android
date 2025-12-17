@@ -34,7 +34,7 @@
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="2390414735f69404678f9a72455c5996" />
+            android:value="df0e3d5151a68ad0bef0823348134e08" />
 
         <activity
             android:name=".FlashScreenActivity.SplashActivity"
