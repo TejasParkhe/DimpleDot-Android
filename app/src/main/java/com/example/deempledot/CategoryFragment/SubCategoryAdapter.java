@@ -11,14 +11,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.example.deempledot.R;
-
 import java.util.List;
 
 public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.ViewHolder> {
 
-    private Context context;
-    private List<SubCategory> subCategories;
-    private OnSubCategoryClickListener listener;
+    private final Context context;
+    private final List<SubCategory> subCategories;
+    private final OnSubCategoryClickListener listener;
 
     public interface OnSubCategoryClickListener {
         void onSubCategoryClick(SubCategory subCategory);
@@ -42,12 +41,9 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
         SubCategory subCategory = subCategories.get(position);
 
         holder.subcategoryName.setText(subCategory.getName());
-
-        // Set item count
         int itemCount = subCategory.getItems() != null ? subCategory.getItems().size() : 0;
-        holder.itemCount.setText(itemCount + " items");
+        holder.itemCount.setText(itemCount + (itemCount == 1 ? " item" : " items"));
 
-        // Load icon with Glide
         if (subCategory.getIcon() != null && !subCategory.getIcon().isEmpty()) {
             Glide.with(context)
                     .load(subCategory.getIcon())
@@ -59,12 +55,7 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
             holder.subcategoryIcon.setImageResource(R.drawable.ic_subcategory_default);
         }
 
-        // Set click listener
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onSubCategoryClick(subCategory);
-            }
-        });
+        holder.itemView.setOnClickListener(v -> listener.onSubCategoryClick(subCategory));
     }
 
     @Override
@@ -74,8 +65,7 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView subcategoryIcon;
-        TextView subcategoryName;
-        TextView itemCount;
+        TextView subcategoryName, itemCount;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);

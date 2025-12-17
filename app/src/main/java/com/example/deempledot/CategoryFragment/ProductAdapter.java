@@ -11,15 +11,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.example.deempledot.R;
-
 import java.util.List;
 import java.util.Map;
 
 public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHolder> {
 
-    private Context context;
-    private List<Map.Entry<String, CategoryItem>> products;
-    private OnProductClickListener listener;
+    private final Context context;
+    private final List<Map.Entry<String, CategoryItem>> products;
+    private final OnProductClickListener listener;
 
     public interface OnProductClickListener {
         void onProductClick(CategoryItem product);
@@ -45,7 +44,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
 
         holder.productName.setText(product.getName());
 
-        // Load icon with Glide
         if (product.getIcon() != null && !product.getIcon().isEmpty()) {
             Glide.with(context)
                     .load(product.getIcon())
@@ -57,12 +55,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             holder.productIcon.setImageResource(R.drawable.ic_product_default);
         }
 
-        // Set click listener
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onProductClick(product);
-            }
-        });
+        holder.itemView.setOnClickListener(v -> listener.onProductClick(product));
     }
 
     @Override

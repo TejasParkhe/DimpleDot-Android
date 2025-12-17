@@ -11,15 +11,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.example.deempledot.R;
-import com.google.android.material.imageview.ShapeableImageView;
-
 import java.util.List;
 
 public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHolder> {
 
-    private Context context;
+    private final Context context;
     private List<Category> categories;
-    private OnCategoryClickListener listener;
+    private final OnCategoryClickListener listener;
 
     public interface OnCategoryClickListener {
         void onCategoryClick(Category category);
@@ -43,12 +41,10 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
         Category category = categories.get(position);
 
         holder.categoryName.setText(category.getName());
-
-        // Set subtitle with subcategory count
         int subCount = category.getSubcategories() != null ? category.getSubcategories().size() : 0;
-        holder.categorySubtitle.setText(subCount + " Subcategories");
+        holder.categorySubtitle.setText(subCount + (subCount == 1 ? " Subcategory" : " Subcategories"));
 
-        // Load icon with Glide
+        // Load Icon
         if (category.getIcon() != null && !category.getIcon().isEmpty()) {
             Glide.with(context)
                     .load(category.getIcon())
@@ -60,12 +56,7 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
             holder.categoryIcon.setImageResource(R.drawable.logoo);
         }
 
-        // Set click listener
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onCategoryClick(category);
-            }
-        });
+        holder.itemView.setOnClickListener(v -> listener.onCategoryClick(category));
     }
 
     @Override
@@ -80,8 +71,7 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView categoryIcon;
-        TextView categoryName;
-        TextView categorySubtitle;
+        TextView categoryName, categorySubtitle;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);

@@ -1,18 +1,24 @@
 package com.example.deempledot.CategoryFragment;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AnimationUtils;
+import android.view.animation.LayoutAnimationController;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -23,6 +29,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,13 +44,16 @@ public class CategoryFragment extends Fragment {
     private View errorStateLayout;
     private TextView txtErrorMessage;
     private View contentScrollView;
+
     private DatabaseReference categoriesRef;
+
     private CategoryAdapter categoryAdapter;
     private SubCategoryAdapter subCategoryAdapter;
     private ProductAdapter productAdapter;
-    private List<Category> categoryList = new ArrayList<>();
-    private List<SubCategory> subCategoryList = new ArrayList<>();
-    private List<Map.Entry<String, CategoryItem>> productList = new ArrayList<>();
+
+    private final List<Category> categoryList = new ArrayList<>();
+    private final List<SubCategory> subCategoryList = new ArrayList<>();
+    private final List<Map.Entry<String, CategoryItem>> productList = new ArrayList<>();
 
     private enum ViewState {
         CATEGORIES, SUBCATEGORIES, PRODUCTS
@@ -52,12 +62,44 @@ public class CategoryFragment extends Fragment {
     private ViewState currentViewState = ViewState.CATEGORIES;
     private String currentCategoryName = "";
     private String currentSubCategoryName = "";
-    private String currentCategoryId = ""; // Add this to store category ID
-    private String currentSubCategoryId = ""; // Add this to store subcategory ID
+    private String currentCategoryId = "";
+    private String currentSubCategoryId = "";
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // Modern back press handling
+        requireActivity().getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (currentViewState == ViewState.SUBCATEGORIES) {
+                    showCategories();
+                } else if (currentViewState == ViewState.PRODUCTS) {
+                    // Navigate back to the parent category's subcategories
+                    Category parentCategory = null;
+                    for (Category cat : categoryList) {
+                        if (cat.getId().equals(currentCategoryId)) {
+                            parentCategory = cat;
+                            break;
+                        }
+                    }
+                    if (parentCategory != null) {
+                        showSubCategories(parentCategory);
+                    } else {
+                        showCategories(); // Fallback
+                    }
+                } else {
+                    setEnabled(false); // Disable this callback to let the default back behavior happen
+                    requireActivity().getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true); // Re-enable for next time
+                }
+            }
+        });
+    }
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_category, container, false);
         initializeViews(view);
         setupToolbar();
@@ -65,8 +107,10 @@ public class CategoryFragment extends Fragment {
         setupRecyclerView();
         setupRetryButtons();
         initializeFirebase();
+
         showLoading(true);
         fetchCategories();
+
         return view;
     }
 
@@ -82,33 +126,24 @@ public class CategoryFragment extends Fragment {
     }
 
     private void setupToolbar() {
+        // Navigation icon click listener
         toolbar.setNavigationOnClickListener(v -> {
-            handleBackNavigation();
+            if (currentViewState == ViewState.SUBCATEGORIES) {
+                showCategories();
+            } else if (currentViewState == ViewState.PRODUCTS) {
+                // Simulate back press to reuse logic
+                requireActivity().getOnBackPressedDispatcher().onBackPressed();
+            }
         });
 
-        // Hide back button initially
+        // Initial state
         toolbar.setNavigationIcon(null);
-    }
-
-    private void handleBackNavigation() {
-        if (currentViewState == ViewState.SUBCATEGORIES) {
-            showCategories();
-        } else if (currentViewState == ViewState.PRODUCTS) {
-            // Go back to subcategories
-            for (Category category : categoryList) {
-                if (category.getName().equals(currentCategoryName)) {
-                    showSubCategories(category);
-                    break;
-                }
-            }
-        }
-        // If we're in CATEGORIES state, do nothing - let the system handle back press
     }
 
     private void setupSearch() {
         searchCard.setOnClickListener(v -> {
             new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Search Categories")
+                    .setTitle("Search")
                     .setMessage("Search functionality coming soon!")
                     .setPositiveButton("OK", null)
                     .show();
@@ -116,12 +151,13 @@ public class CategoryFragment extends Fragment {
     }
 
     private void setupRecyclerView() {
-        GridLayoutManager gridLayoutManager = new GridLayoutManager(getContext(), 2);
-        rvMainCategories.setLayoutManager(gridLayoutManager);
+        // Default to Grid for Categories
+        rvMainCategories.setLayoutManager(new GridLayoutManager(getContext(), 2));
 
-        categoryAdapter = new CategoryAdapter(getContext(), categoryList, category -> {
-            showSubCategories(category);
-        });
+        // Initialize adapters
+        categoryAdapter = new CategoryAdapter(getContext(), categoryList, this::showSubCategories);
+        subCategoryAdapter = new SubCategoryAdapter(getContext(), subCategoryList, this::showProducts);
+        productAdapter = new ProductAdapter(getContext(), productList, this::showProductList);
 
         rvMainCategories.setAdapter(categoryAdapter);
     }
@@ -130,13 +166,8 @@ public class CategoryFragment extends Fragment {
         View btnRetryEmpty = emptyStateLayout.findViewById(R.id.btnRetryEmpty);
         View btnRetryError = errorStateLayout.findViewById(R.id.btnRetryError);
 
-        if (btnRetryEmpty != null) {
-            btnRetryEmpty.setOnClickListener(v -> retryFetchingCategories());
-        }
-
-        if (btnRetryError != null) {
-            btnRetryError.setOnClickListener(v -> retryFetchingCategories());
-        }
+        if (btnRetryEmpty != null) btnRetryEmpty.setOnClickListener(v -> retryFetchingCategories());
+        if (btnRetryError != null) btnRetryError.setOnClickListener(v -> retryFetchingCategories());
     }
 
     private void retryFetchingCategories() {
@@ -145,8 +176,7 @@ public class CategoryFragment extends Fragment {
     }
 
     private void initializeFirebase() {
-        FirebaseDatabase database = FirebaseDatabase.getInstance();
-        categoriesRef = database.getReference("Categories");
+        categoriesRef = FirebaseDatabase.getInstance().getReference("Categories");
         categoriesRef.keepSynced(true);
     }
 
@@ -164,9 +194,7 @@ public class CategoryFragment extends Fragment {
                 for (DataSnapshot categorySnapshot : dataSnapshot.getChildren()) {
                     Category category = categorySnapshot.getValue(Category.class);
                     if (category != null) {
-                        if (category.getId() == null || category.getId().isEmpty()) {
-                            category.setId(categorySnapshot.getKey());
-                        }
+                        if (category.getId() == null) category.setId(categorySnapshot.getKey());
                         categoryList.add(category);
                     }
                 }
@@ -175,13 +203,17 @@ public class CategoryFragment extends Fragment {
                     showEmptyState("No categories found");
                 } else {
                     showContent();
-                    categoryAdapter.updateCategories(categoryList);
+                    // If we are currently viewing categories, refresh the list
+                    if (currentViewState == ViewState.CATEGORIES) {
+                        categoryAdapter.updateCategories(categoryList);
+                        runLayoutAnimation();
+                    }
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError databaseError) {
-                showErrorState("Failed to load categories: " + databaseError.getMessage());
+                showErrorState("Failed to load: " + databaseError.getMessage());
             }
         });
     }
@@ -189,27 +221,19 @@ public class CategoryFragment extends Fragment {
     private void showSubCategories(Category category) {
         currentViewState = ViewState.SUBCATEGORIES;
         currentCategoryName = category.getName();
-        currentCategoryId = category.getId(); // Store category ID
-        currentSubCategoryName = ""; // Reset subcategory name
-        currentSubCategoryId = ""; // Reset subcategory ID
+        currentCategoryId = category.getId();
+        currentSubCategoryName = "";
+        currentSubCategoryId = "";
 
-        // Update toolbar
         toolbar.setTitle(category.getName());
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
-        toolbar.setNavigationContentDescription("Back to Categories");
 
-        // Change layout to list view
-        rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
-
-        // Convert subcategories map to list
         subCategoryList.clear();
         if (category.getSubcategories() != null) {
             for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
-                SubCategory subCategory = entry.getValue();
-                if (subCategory.getId() == null || subCategory.getId().isEmpty()) {
-                    subCategory.setId(entry.getKey());
-                }
-                subCategoryList.add(subCategory);
+                SubCategory sub = entry.getValue();
+                if (sub.getId() == null) sub.setId(entry.getKey());
+                subCategoryList.add(sub);
             }
         }
 
@@ -217,59 +241,44 @@ public class CategoryFragment extends Fragment {
             showEmptyState("No subcategories available");
         } else {
             showContent();
-            subCategoryAdapter = new SubCategoryAdapter(getContext(), subCategoryList,
-                    subCategory -> {
-                        showProducts(subCategory);
-                    });
-
+            rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
             rvMainCategories.setAdapter(subCategoryAdapter);
+            subCategoryAdapter.notifyDataSetChanged();
+            runLayoutAnimation();
         }
     }
 
     private void showProducts(SubCategory subCategory) {
         currentViewState = ViewState.PRODUCTS;
         currentSubCategoryName = subCategory.getName();
-        currentSubCategoryId = subCategory.getId(); // Store subcategory ID
+        currentSubCategoryId = subCategory.getId();
 
-        // Update toolbar
         toolbar.setTitle(subCategory.getName());
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
-        toolbar.setNavigationContentDescription("Back to " + currentCategoryName);
 
-        // Change layout to list view
-        rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
-
-        // Convert products map to list
         productList.clear();
         if (subCategory.getItems() != null) {
             productList.addAll(subCategory.getItems().entrySet());
         }
 
         if (productList.isEmpty()) {
-            showEmptyState("No products available");
+            showEmptyState("No items available");
         } else {
             showContent();
-            productAdapter = new ProductAdapter(getContext(), productList,
-                    product -> {
-                        showProductList(product); // Changed to showProductList
-                    });
-
+            rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
             rvMainCategories.setAdapter(productAdapter);
+            productAdapter.notifyDataSetChanged();
+            runLayoutAnimation();
         }
     }
 
     private void showProductList(CategoryItem product) {
-        // Navigate to ProductListActivity
         Intent intent = new Intent(getActivity(), ProductListActivity.class);
-
-        // Pass the product information to filter products in ProductListActivity
-        // You can pass category and subcategory information to filter products
         intent.putExtra("categoryName", currentCategoryName);
         intent.putExtra("subCategoryName", currentSubCategoryName);
         intent.putExtra("productName", product.getName());
         intent.putExtra("categoryId", currentCategoryId);
         intent.putExtra("subCategoryId", currentSubCategoryId);
-
         startActivity(intent);
     }
 
@@ -277,20 +286,25 @@ public class CategoryFragment extends Fragment {
         currentViewState = ViewState.CATEGORIES;
         currentCategoryName = "";
         currentCategoryId = "";
-        currentSubCategoryName = "";
-        currentSubCategoryId = "";
 
         toolbar.setTitle("Categories");
         toolbar.setNavigationIcon(null);
-        toolbar.setNavigationContentDescription(null);
 
-        GridLayoutManager layoutManager = new GridLayoutManager(getContext(), 2);
-        rvMainCategories.setLayoutManager(layoutManager);
+        rvMainCategories.setLayoutManager(new GridLayoutManager(getContext(), 2));
         rvMainCategories.setAdapter(categoryAdapter);
         showContent();
+        runLayoutAnimation();
     }
 
-    // State management methods
+    private void runLayoutAnimation() {
+        final Context context = rvMainCategories.getContext();
+        final LayoutAnimationController controller =
+                AnimationUtils.loadLayoutAnimation(context, R.anim.layout_animation_fall_down);
+        rvMainCategories.setLayoutAnimation(controller);
+        rvMainCategories.getAdapter().notifyDataSetChanged();
+        rvMainCategories.scheduleLayoutAnimation();
+    }
+
     private void showLoading(boolean show) {
         loadingIndicator.setVisibility(show ? View.VISIBLE : View.GONE);
         contentScrollView.setVisibility(show ? View.GONE : View.VISIBLE);
@@ -310,49 +324,15 @@ public class CategoryFragment extends Fragment {
         contentScrollView.setVisibility(View.GONE);
         emptyStateLayout.setVisibility(View.VISIBLE);
         errorStateLayout.setVisibility(View.GONE);
-
-        TextView emptyMessage = emptyStateLayout.findViewById(R.id.txtErrorMessage);
-        if (emptyMessage != null) {
-            emptyMessage.setText(message);
-        }
+        TextView msgView = emptyStateLayout.findViewById(R.id.txtErrorMessage);
+        if (msgView != null) msgView.setText(message);
     }
 
-    private void showErrorState(String error) {
+    private void showErrorState(String message) {
         loadingIndicator.setVisibility(View.GONE);
         contentScrollView.setVisibility(View.GONE);
         emptyStateLayout.setVisibility(View.GONE);
         errorStateLayout.setVisibility(View.VISIBLE);
-
-        if (txtErrorMessage != null) {
-            txtErrorMessage.setText(error);
-        }
-    }
-
-    // Handle device back button press
-    @Override
-    public void onResume() {
-        super.onResume();
-        // Enable back press handling
-        requireView().setFocusableInTouchMode(true);
-        requireView().requestFocus();
-        requireView().setOnKeyListener((v, keyCode, event) -> {
-            if (keyCode == android.view.KeyEvent.KEYCODE_BACK && event.getAction() == android.view.KeyEvent.ACTION_UP) {
-                if (currentViewState == ViewState.SUBCATEGORIES) {
-                    showCategories();
-                    return true;
-                } else if (currentViewState == ViewState.PRODUCTS) {
-                    // Go back to subcategories
-                    for (Category category : categoryList) {
-                        if (category.getName().equals(currentCategoryName)) {
-                            showSubCategories(category);
-                            break;
-                        }
-                    }
-                    return true;
-                }
-                // If in categories view, let system handle back press (will go to previous fragment or exit)
-            }
-            return false;
-        });
+        if (txtErrorMessage != null) txtErrorMessage.setText(message);
     }
 }
