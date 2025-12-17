@@ -14,7 +14,7 @@ import com.example.deempledot.R;
 import java.util.List;
 import java.util.Map;
 
-public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHolder> {
+public class ItemsAdapter extends RecyclerView.Adapter<ItemsAdapter.ViewHolder> {
 
     private final Context context;
     private final List<Map.Entry<String, CategoryItem>> products;
@@ -24,7 +24,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         void onProductClick(CategoryItem product);
     }
 
-    public ProductAdapter(Context context, List<Map.Entry<String, CategoryItem>> products, OnProductClickListener listener) {
+    public ItemsAdapter(Context context, List<Map.Entry<String, CategoryItem>> products, OnProductClickListener listener) {
         this.context = context;
         this.products = products;
         this.listener = listener;
@@ -33,7 +33,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_product, parent, false);
+        View view = LayoutInflater.from(context).inflate(R.layout.item_itemcategory, parent, false);
         return new ViewHolder(view);
     }
 

@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
 import android.view.animation.LayoutAnimationController;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -49,7 +48,7 @@ public class CategoryFragment extends Fragment {
 
     private CategoryAdapter categoryAdapter;
     private SubCategoryAdapter subCategoryAdapter;
-    private ProductAdapter productAdapter;
+    private ItemsAdapter itemsAdapter;
 
     private final List<Category> categoryList = new ArrayList<>();
     private final List<SubCategory> subCategoryList = new ArrayList<>();
@@ -157,7 +156,7 @@ public class CategoryFragment extends Fragment {
         // Initialize adapters
         categoryAdapter = new CategoryAdapter(getContext(), categoryList, this::showSubCategories);
         subCategoryAdapter = new SubCategoryAdapter(getContext(), subCategoryList, this::showProducts);
-        productAdapter = new ProductAdapter(getContext(), productList, this::showProductList);
+        itemsAdapter = new ItemsAdapter(getContext(), productList, this::showProductList);
 
         rvMainCategories.setAdapter(categoryAdapter);
     }
@@ -266,8 +265,8 @@ public class CategoryFragment extends Fragment {
         } else {
             showContent();
             rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
-            rvMainCategories.setAdapter(productAdapter);
-            productAdapter.notifyDataSetChanged();
+            rvMainCategories.setAdapter(itemsAdapter);
+            itemsAdapter.notifyDataSetChanged();
             runLayoutAnimation();
         }
     }
