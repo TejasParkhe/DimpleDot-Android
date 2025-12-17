@@ -1,8 +1,7 @@
 package com.example.deempledot.WishlistActivity;
 
-
-
 import android.content.Context;
+import android.graphics.Paint;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,8 +14,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.deempledot.ProductDetailsActivity.Product;
-import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.R;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
@@ -26,15 +25,16 @@ import java.util.List;
 
 public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHolder> {
 
-    private List<Wishlist> wishlistItems;
     private Context context;
-    private OnWishlistUpdateListener listener;
+    private List<Wishlist> wishlistItems;
+    private OnWishlistActionListener listener;
 
-    public interface OnWishlistUpdateListener {
-        void onWishlistUpdated();
+    public interface OnWishlistActionListener {
+        void onItemRemoved(); // Notify activity to check if list is empty
     }
 
-    public WishlistAdapter(List<Wishlist> wishlistItems, OnWishlistUpdateListener listener) {
+    public WishlistAdapter(Context context, List<Wishlist> wishlistItems, OnWishlistActionListener listener) {
+        this.context = context;
         this.wishlistItems = wishlistItems;
         this.listener = listener;
     }
@@ -42,128 +42,88 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        context = parent.getContext();
         View view = LayoutInflater.from(context).inflate(R.layout.item_wishlist_product, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Wishlist wishlistItem = wishlistItems.get(position);
+        Wishlist item = wishlistItems.get(position);
+        DecimalFormat df = new DecimalFormat("#,##0.00");
 
-        // Load product image
-        if (wishlistItem.getImageUrl() != null && !wishlistItem.getImageUrl().isEmpty()) {
-            Glide.with(context)
-                    .load(wishlistItem.getImageUrl())
-                    .placeholder(R.drawable.placeholder_image)
-                    .error(R.drawable.placeholder_image)
-                    .into(holder.imgProduct);
-        } else {
-            holder.imgProduct.setImageResource(R.drawable.placeholder_image);
-        }
+        // Bind Data
+        holder.tvName.setText(item.getName());
 
-        holder.tvProductTitle.setText(wishlistItem.getName());
+        // Price Logic
+        double originalPrice = item.getPrice();
+        double discount = item.getDiscount();
+        double discountedPrice = originalPrice - (originalPrice * discount / 100);
 
-        DecimalFormat df = new DecimalFormat("#.##");
-        double discountedPrice = wishlistItem.getDiscountedPrice();
         holder.tvPrice.setText("₹" + df.format(discountedPrice));
 
-        if (wishlistItem.getDiscount() > 0) {
-            holder.tvOriginalPrice.setText("₹" + df.format(wishlistItem.getPrice()));
-            holder.tvOriginalPrice.setVisibility(View.VISIBLE);
-            holder.tvOriginalPrice.setPaintFlags(
-                    holder.tvOriginalPrice.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        if (discount > 0) {
+            holder.tvOriginal.setText("₹" + df.format(originalPrice));
+            holder.tvOriginal.setPaintFlags(holder.tvOriginal.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+            holder.tvOriginal.setVisibility(View.VISIBLE);
         } else {
-            holder.tvOriginalPrice.setVisibility(View.GONE);
+            holder.tvOriginal.setVisibility(View.GONE);
         }
 
-        // Remove from wishlist
-        holder.btnRemove.setOnClickListener(v -> {
-            removeFromWishlist(wishlistItem.getProductId());
-        });
+        // Image
+        Glide.with(context)
+                .load(item.getImageUrl())
+                .placeholder(R.drawable.ic_product_default)
+                .into(holder.imgProduct);
 
-        // Add to cart
-        holder.btnAddToCart.setOnClickListener(v -> {
-            addToCartFromWishlist(wishlistItem);
-        });
+        // Move to Cart Logic
+        holder.btnAddToCart.setOnClickListener(v -> moveToCart(item, position));
 
-        // Open product details
-        holder.itemView.setOnClickListener(v -> {
-            openProductDetails(wishlistItem.getProductId());
-        });
+        // Delete Logic (Icon Click)
+        holder.btnDelete.setOnClickListener(v -> removeItem(position));
     }
 
-    private void removeFromWishlist(String productId) {
+    private void moveToCart(Wishlist item, int position) {
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) return;
 
-        String userId = auth.getCurrentUser().getUid();
-        DatabaseReference wishlistRef = FirebaseDatabase.getInstance()
-                .getReference("Users")
-                .child(userId)
-                .child("Wishlist")
-                .child(productId);
+        String uid = auth.getCurrentUser().getUid();
+        DatabaseReference cartRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Cart");
 
-        wishlistRef.removeValue().addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
-                Toast.makeText(context, "Removed from wishlist", Toast.LENGTH_SHORT).show();
-                if (listener != null) {
-                    listener.onWishlistUpdated();
-                }
-            }
+        // Create product object for cart (Assuming simple structure)
+        Product cartProduct = new Product();
+        cartProduct.setId(item.getProductId());
+        cartProduct.setName(item.getName());
+        cartProduct.setPrice(item.getPrice());
+        cartProduct.setDiscount(item.getDiscount());
+        // ... set image structure correctly based on your Product model ...
+
+        cartRef.child(item.getProductId()).setValue(cartProduct).addOnSuccessListener(aVoid -> {
+            Toast.makeText(context, "Moved to Cart", Toast.LENGTH_SHORT).show();
+            removeItem(position); // Remove from wishlist after adding to cart
         });
     }
 
-    private void addToCartFromWishlist(Wishlist wishlistItem) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) {
-            Toast.makeText(context, "Please login to add items to cart", Toast.LENGTH_SHORT).show();
-            return;
+    // Helper to remove item from Firebase and List
+    public void removeItem(int position) {
+        if (position >= 0 && position < wishlistItems.size()) {
+            Wishlist item = wishlistItems.get(position);
+            FirebaseAuth auth = FirebaseAuth.getInstance();
+
+            if(auth.getCurrentUser() != null) {
+                DatabaseReference ref = FirebaseDatabase.getInstance().getReference("Users")
+                        .child(auth.getCurrentUser().getUid())
+                        .child("Wishlist")
+                        .child(item.getProductId());
+
+                ref.removeValue(); // Remove from DB
+            }
+
+            wishlistItems.remove(position);
+            notifyItemRemoved(position);
+            notifyItemRangeChanged(position, wishlistItems.size());
+
+            if (listener != null) listener.onItemRemoved();
         }
-
-        String userId = auth.getCurrentUser().getUid();
-        DatabaseReference cartRef = FirebaseDatabase.getInstance()
-                .getReference("Users")
-                .child(userId)
-                .child("Cart")
-                .child(wishlistItem.getProductId());
-
-        // Create product object from wishlist item
-        Product product = new Product();
-        product.setId(wishlistItem.getProductId());
-        product.setName(wishlistItem.getName());
-        product.setPrice(wishlistItem.getPrice());
-        product.setDiscount(wishlistItem.getDiscount());
-        product.setQuantity(1);
-
-        // Check if item already exists in cart
-        cartRef.addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
-                if (snapshot.exists()) {
-                    Product existingProduct = snapshot.getValue(Product.class);
-                    if (existingProduct != null) {
-                        existingProduct.setQuantity(existingProduct.getQuantity() + 1);
-                        cartRef.setValue(existingProduct);
-                    }
-                } else {
-                    cartRef.setValue(product);
-                }
-                Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show();
-            }
-
-            @Override
-            public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
-                Toast.makeText(context, "Failed to add to cart", Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    private void openProductDetails(String productId) {
-        android.content.Intent intent = new android.content.Intent(context,
-                com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity.class);
-        intent.putExtra("productId", productId);
-        context.startActivity(intent);
     }
 
     @Override
@@ -171,19 +131,19 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
         return wishlistItems.size();
     }
 
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ImageView imgProduct;
-        TextView tvProductTitle, tvPrice, tvOriginalPrice;
-        com.google.android.material.button.MaterialButton btnRemove, btnAddToCart;
+    public static class ViewHolder extends RecyclerView.ViewHolder {
+        ImageView imgProduct, btnDelete;
+        TextView tvName, tvPrice, tvOriginal;
+        MaterialButton btnAddToCart;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
-            imgProduct = itemView.findViewById(R.id.img_product);
-            tvProductTitle = itemView.findViewById(R.id.tv_product_title);
-            tvPrice = itemView.findViewById(R.id.tv_price);
-            tvOriginalPrice = itemView.findViewById(R.id.tv_original_price);
-            btnRemove = itemView.findViewById(R.id.btn_remove);
-            btnAddToCart = itemView.findViewById(R.id.btn_add_to_cart);
+            imgProduct = itemView.findViewById(R.id.imgProduct);
+            tvName = itemView.findViewById(R.id.tvProductName);
+            tvPrice = itemView.findViewById(R.id.tvPrice);
+            tvOriginal = itemView.findViewById(R.id.tvOriginalPrice);
+            btnDelete = itemView.findViewById(R.id.btnDelete);
+            btnAddToCart = itemView.findViewById(R.id.btnAddToCart);
         }
     }
 }

@@ -1,22 +1,21 @@
 package com.example.deempledot.WishlistActivity;
 
 import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
-import android.widget.TextView;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.deempledot.R;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -27,131 +26,122 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 
-public class WishlistActivity extends AppCompatActivity implements WishlistAdapter.OnWishlistUpdateListener {
+public class WishlistActivity extends AppCompatActivity implements WishlistAdapter.OnWishlistActionListener {
 
     private RecyclerView recyclerView;
-    private TextView tvEmpty;
-    private WishlistAdapter wishlistAdapter;
-    private List<Wishlist> wishlistItems;
+    private WishlistAdapter adapter;
+    private List<Wishlist> wishlistList;
+    private LinearLayout layoutEmpty;
+    private ProgressBar progressBar;
     private DatabaseReference wishlistRef;
-    private FirebaseAuth auth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_wishlist);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        // 1. Setup Toolbar
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(v -> finish());
 
-        // Initialize Firebase
-        auth = FirebaseAuth.getInstance();
+        // 2. Initialize Views
+        recyclerView = findViewById(R.id.recyclerView);
+        layoutEmpty = findViewById(R.id.layoutEmpty);
+        progressBar = findViewById(R.id.progressBar);
+        Button btnStartShopping = findViewById(R.id.btnStartShopping);
+
+        // 3. Setup RecyclerView
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        wishlistList = new ArrayList<>();
+        adapter = new WishlistAdapter(this, wishlistList, this);
+        recyclerView.setAdapter(adapter);
+
+        // 4. Add Swipe to Delete Feature
+        setupSwipeToDelete();
+
+        // 5. Firebase Setup
+        FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() != null) {
-            String userId = auth.getCurrentUser().getUid();
             wishlistRef = FirebaseDatabase.getInstance()
                     .getReference("Users")
-                    .child(userId)
+                    .child(auth.getCurrentUser().getUid())
                     .child("Wishlist");
+            loadWishlist();
+        } else {
+            Toast.makeText(this, "Please login", Toast.LENGTH_SHORT).show();
+            finish();
         }
 
-        // Initialize views
-        recyclerView = findViewById(R.id.recyclerView);
-        tvEmpty = findViewById(R.id.tv_empty);
-
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        wishlistItems = new ArrayList<>();
-        wishlistAdapter = new WishlistAdapter(wishlistItems, this);
-        recyclerView.setAdapter(wishlistAdapter);
-
-        // Load wishlist items
-        loadWishlistItems();
+        // Empty State Action
+        btnStartShopping.setOnClickListener(v -> finish());
     }
 
-    private void loadWishlistItems() {
-        if (wishlistRef == null) {
-            Toast.makeText(this, "Please login to view wishlist", Toast.LENGTH_SHORT).show();
-            finish();
-            return;
-        }
+    private void loadWishlist() {
+        progressBar.setVisibility(View.VISIBLE);
 
         wishlistRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                wishlistItems.clear();
-
-                for (DataSnapshot dataSnapshot : snapshot.getChildren()) {
-                    Wishlist wishlistItem = dataSnapshot.getValue(Wishlist.class);
-                    if (wishlistItem != null) {
-                        wishlistItem.setId(dataSnapshot.getKey());
-                        wishlistItems.add(wishlistItem);
+                wishlistList.clear();
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    Wishlist item = ds.getValue(Wishlist.class);
+                    if (item != null) {
+                        item.setProductId(ds.getKey()); // Ensure ID matches key
+                        wishlistList.add(item);
                     }
                 }
 
-                wishlistAdapter.notifyDataSetChanged();
-
-                // Show/hide empty state
-                if (wishlistItems.isEmpty()) {
-                    tvEmpty.setVisibility(View.VISIBLE);
-                    recyclerView.setVisibility(View.GONE);
-                } else {
-                    tvEmpty.setVisibility(View.GONE);
-                    recyclerView.setVisibility(View.VISIBLE);
-                }
+                adapter.notifyDataSetChanged();
+                progressBar.setVisibility(View.GONE);
+                checkEmptyState();
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(WishlistActivity.this, "Failed to load wishlist", Toast.LENGTH_SHORT).show();
+                progressBar.setVisibility(View.GONE);
+                Toast.makeText(WishlistActivity.this, "Failed to load", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    @Override
-    public void onWishlistUpdated() {
-        // Wishlist was updated, adapter will handle the refresh
+    private void setupSwipeToDelete() {
+        new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh, @NonNull RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int position = viewHolder.getAdapterPosition();
+                Wishlist deletedItem = wishlistList.get(position);
+
+                // Call adapter to remove
+                adapter.removeItem(position);
+
+                // Show Undo Snackbar
+                Snackbar.make(recyclerView, "Item removed", Snackbar.LENGTH_LONG)
+                        .setAction("Undo", v -> {
+                            // Restore to Firebase
+                            wishlistRef.child(deletedItem.getProductId()).setValue(deletedItem);
+                        }).show();
+            }
+        }).attachToRecyclerView(recyclerView);
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Option 1: Create menu item programmatically
-        menu.add(0, 1, 0, "Clear All")
-                .setIcon(R.drawable.ic_delete)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-
-        // Option 2: Use resource file (if you create menu_wishlist.xml)
-        // getMenuInflater().inflate(R.menu.menu_wishlist, menu);
-
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        // Option 1: Using programmatic ID
-        if (item.getItemId() == 1) {
-            clearAllWishlistItems();
-            return true;
+    private void checkEmptyState() {
+        if (wishlistList.isEmpty()) {
+            layoutEmpty.setVisibility(View.VISIBLE);
+            recyclerView.setVisibility(View.GONE);
+        } else {
+            layoutEmpty.setVisibility(View.GONE);
+            recyclerView.setVisibility(View.VISIBLE);
         }
-
-        // Option 2: Using resource ID (if using menu_wishlist.xml)
-        // if (item.getItemId() == R.id.action_clear_all) {
-        //     clearAllWishlistItems();
-        //     return true;
-        // }
-
-        return super.onOptionsItemSelected(item);
     }
 
-    private void clearAllWishlistItems() {
-        if (wishlistRef == null) return;
-
-        wishlistRef.removeValue().addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
-                Toast.makeText(this, "Wishlist cleared", Toast.LENGTH_SHORT).show();
-            }
-        });
+    @Override
+    public void onItemRemoved() {
+        checkEmptyState();
     }
 }
