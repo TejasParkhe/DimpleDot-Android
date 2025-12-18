@@ -11,7 +11,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat; // Added for color resources
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -61,7 +61,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         context = parent.getContext();
-        // Use your NEW item layout here
         int layoutRes = isCartView ? R.layout.item_cart_product : R.layout.item_products;
         View view = LayoutInflater.from(context).inflate(layoutRes, parent, false);
         return new ViewHolder(view);
@@ -77,7 +76,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         if (imageUrl != null && !imageUrl.isEmpty()) {
             Glide.with(context)
                     .load(imageUrl)
-                    .placeholder(R.drawable.placeholder_image) // Ensure this drawable exists
+                    .placeholder(R.drawable.placeholder_image)
                     .error(R.drawable.placeholder_image)
                     .centerCrop()
                     .into(holder.imgProduct);
@@ -88,10 +87,9 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         holder.tvProductTitle.setText(product.getName());
 
         if (isCartView) {
-            // ... (Your existing Cart Logic remains the same) ...
             handleCartBinding(holder, product, df);
         } else {
-            // --- NEW CARD DESIGN LOGIC ---
+            // --- PRODUCT LIST VIEW ---
 
             // 1. Short Description
             if (holder.tvShortDesc != null) {
@@ -99,40 +97,37 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 holder.tvShortDesc.setVisibility(View.VISIBLE);
             }
 
-            // 2. Price & Discount Logic
-            double discountedPrice = product.getDiscountedPrice();
-            holder.tvProductPrice.setText("₹" + df.format(discountedPrice));
-
+            // 2. REVERSED: Price & Discount Logic
             if (product.getDiscount() > 0) {
-                holder.tvOriginalPrice.setText("₹" + df.format(product.getPrice()));
+                // Show selling price (which is already discounted)
+                holder.tvProductPrice.setText("₹" + df.format(product.getDiscountedPrice()));
+
+                // Show calculated "original/cut price" with strikethrough
+                holder.tvOriginalPrice.setText("₹" + df.format(product.getOriginalPrice()));
                 holder.tvOriginalPrice.setVisibility(View.VISIBLE);
                 holder.tvOriginalPrice.setPaintFlags(holder.tvOriginalPrice.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
 
+                // Show discount percentage
                 holder.tvDiscount.setText("-" + product.getDiscount() + "%");
                 holder.tvDiscount.setVisibility(View.VISIBLE);
 
                 if (holder.cardDiscount != null) holder.cardDiscount.setVisibility(View.VISIBLE);
             } else {
+                // No discount, show only selling price
+                holder.tvProductPrice.setText("₹" + df.format(product.getPrice()));
                 holder.tvOriginalPrice.setVisibility(View.GONE);
                 holder.tvDiscount.setVisibility(View.GONE);
                 if (holder.cardDiscount != null) holder.cardDiscount.setVisibility(View.GONE);
             }
 
-            // 3. Wishlist Heart Logic (Red vs Outline)
+            // 3. Wishlist Heart Logic
             if (holder.btnWishlistImageView != null) {
-                // Determine icon based on internal state (Optional: check Firebase here if you cache data)
-                // For now, reset to default state to avoid recycling issues
                 updateHeartIcon(holder.btnWishlistImageView, false);
-
-                // You can check Firebase asynchronously to set the initial state if needed
                 checkIfInWishlist(product.getId(), holder.btnWishlistImageView);
 
                 holder.btnWishlistImageView.setOnClickListener(v -> {
-                    // Toggle visually immediately for better UX
                     boolean isCurrentlyLiked = "true".equals(holder.btnWishlistImageView.getTag());
                     updateHeartIcon(holder.btnWishlistImageView, !isCurrentlyLiked);
-
-                    // Perform actual database operation
                     toggleWishlist(product, holder.btnWishlistImageView);
                 });
             }
@@ -148,9 +143,11 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     }
 
     private void handleCartBinding(ViewHolder holder, Product product, DecimalFormat df) {
-        // (Copy your existing Cart binding logic here)
-        double itemTotal = product.getTotalPrice();
-        holder.tvProductPrice.setText("₹" + df.format(product.getDiscountedPrice()));
+        // In cart view, show selling price per item
+        double itemPrice = product.getDiscountedPrice();
+        double itemTotal = itemPrice * product.getQuantity();
+
+        holder.tvProductPrice.setText("₹" + df.format(itemPrice));
         holder.tvItemTotal.setText("₹" + df.format(itemTotal));
         holder.tvQuantity.setText(String.valueOf(product.getQuantity()));
 
@@ -176,12 +173,11 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     // --- Helper: Visual Heart Toggle ---
     private void updateHeartIcon(ImageView view, boolean isLiked) {
         if (isLiked) {
-            view.setImageResource(R.drawable.ic_favorite); // Filled Heart
-            view.setColorFilter(Color.RED); // Make it RED
+            view.setImageResource(R.drawable.ic_favorite);
+            view.setColorFilter(Color.RED);
             view.setTag("true");
         } else {
-            view.setImageResource(R.drawable.ic_favorite_outline); // Outline Heart
-            // Reset color filter to theme default (or Gray)
+            view.setImageResource(R.drawable.ic_favorite_outline);
             view.setColorFilter(ContextCompat.getColor(context, R.color.material_on_surface_variant));
             view.setTag("false");
         }
@@ -199,7 +195,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists()) {
-                    updateHeartIcon(view, true); // Turn Red if found
+                    updateHeartIcon(view, true);
                 }
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
@@ -210,7 +206,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
             Toast.makeText(context, "Login to use Wishlist", Toast.LENGTH_SHORT).show();
-            // Revert icon if login failed
             updateHeartIcon(view, false);
             return;
         }
@@ -223,15 +218,20 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists()) {
-                    // Remove
                     wishlistRef.removeValue();
-                    updateHeartIcon(view, false); // Turn Gray
+                    updateHeartIcon(view, false);
                     Toast.makeText(context, "Removed from Wishlist", Toast.LENGTH_SHORT).show();
                 } else {
-                    // Add
-                    Wishlist wishlistItem = new Wishlist(product.getId(), product.getName(), product.getMainImage(), product.getPrice(), product.getDiscount());
+                    // Pass the original price to Wishlist
+                    Wishlist wishlistItem = new Wishlist(
+                            product.getId(),
+                            product.getName(),
+                            product.getMainImage(),
+                            product.getOriginalPrice(), // Use original price
+                            product.getDiscount()
+                    );
                     wishlistRef.setValue(wishlistItem);
-                    updateHeartIcon(view, true); // Turn Red
+                    updateHeartIcon(view, true);
                     Toast.makeText(context, "Added to Wishlist", Toast.LENGTH_SHORT).show();
                 }
             }
@@ -240,15 +240,13 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         });
     }
 
-    // ... (Your existing addToCart, removeFromCart, updateCartItem methods remain here) ...
     private void addToCart(Product product) {
-        // ... (Keep your existing implementation) ...
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
             Toast.makeText(context, "Please login", Toast.LENGTH_SHORT).show();
             return;
         }
-        // ... rest of logic
+
         String userId = auth.getCurrentUser().getUid();
         DatabaseReference cartRef = FirebaseDatabase.getInstance()
                 .getReference("Users")
@@ -256,19 +254,16 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 .child("Cart")
                 .child(product.getId());
 
-        // Check if item already exists in cart
-        cartRef.addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+        cartRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
-            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists()) {
-                    // Update quantity
                     Product existingProduct = snapshot.getValue(Product.class);
                     if (existingProduct != null) {
                         existingProduct.setQuantity(existingProduct.getQuantity() + 1);
                         cartRef.setValue(existingProduct);
                     }
                 } else {
-                    // Add new item
                     product.setQuantity(1);
                     cartRef.setValue(product);
                 }
@@ -276,7 +271,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             }
 
             @Override
-            public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) { }
+            public void onCancelled(@NonNull DatabaseError error) { }
         });
     }
 
@@ -335,7 +330,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
 
         // Action Buttons
         View btnAddToCart;
-        ImageView btnWishlistImageView; // SPECIFICALLY IMAGE VIEW for the heart
+        ImageView btnWishlistImageView;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -359,8 +354,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 cardDiscount = itemView.findViewById(R.id.card_discount);
 
                 btnAddToCart = itemView.findViewById(R.id.btn_add_to_cart);
-
-                // Use ImageView to support standard click listeners
                 btnWishlistImageView = itemView.findViewById(R.id.btn_wishlist);
             }
         }

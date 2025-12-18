@@ -3,12 +3,11 @@ package com.example.deempledot.ProductDetailsActivity;
 import java.io.Serializable;
 import java.util.Map;
 
-// 1. Implemented Serializable to allow passing via Intent
 public class Product implements Serializable {
     private String id;
     private String name;
     private String brandId;
-    private double price;
+    private double price; // This is the selling price (after discount)
     private double discount;
     private double rating;
     private int reviewCount;
@@ -28,7 +27,6 @@ public class Product implements Serializable {
     // Default constructor for Firebase
     public Product() {}
 
-    // 2. Inner class must also implement Serializable
     public static class Images implements Serializable {
         private String main;
         private Map<String, String> gallery;
@@ -42,7 +40,7 @@ public class Product implements Serializable {
         public void setGallery(Map<String, String> gallery) { this.gallery = gallery; }
     }
 
-    // --- EXISTING GETTERS AND SETTERS (Unchanged) ---
+    // --- EXISTING GETTERS AND SETTERS ---
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -95,8 +93,19 @@ public class Product implements Serializable {
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
     // --- HELPER METHODS ---
+    // NEW: Calculate the "cut price" (original price before discount)
+    public double getOriginalPrice() {
+        if (discount > 0) {
+            // If discount is 20% and selling price is 1000, then:
+            // original price = 1000 / (1 - 0.20) = 1000 / 0.80 = 1250
+            return price / (1 - (discount / 100));
+        }
+        return price;
+    }
+
+    // This returns the selling price (which is already discounted)
     public double getDiscountedPrice() {
-        return price - (price * discount / 100);
+        return price;
     }
 
     public double getTotalPrice() {
@@ -115,7 +124,7 @@ public class Product implements Serializable {
     }
 
     public String getFormattedOriginalPrice() {
-        return String.format("₹%.2f", price);
+        return String.format("₹%.2f", getOriginalPrice());
     }
 
     public String getFormattedTotalPrice() {
@@ -133,27 +142,26 @@ public class Product implements Serializable {
     }
 
     // =========================================================
-    // 3. NEW BRIDGE METHODS FOR PAYMENT ACTIVITY
-    // These link the names used in PaymentActivity to your existing data
+    // BRIDGE METHODS FOR PAYMENT ACTIVITY
     // =========================================================
 
     public String getProductId() {
-        return id; // Returns the existing 'id' field
+        return id;
     }
 
     public String getProductName() {
-        return name; // Returns the existing 'name' field
+        return name;
     }
 
     public double getProductPrice() {
-        return getDiscountedPrice(); // Returns the calculated discounted price
+        return getDiscountedPrice();
     }
 
     public String getProductImageUrl() {
-        return getMainImage(); // Returns the main image URL
+        return getMainImage();
     }
 
     public int getProductQuantity() {
-        return quantity; // Returns the existing 'quantity' field
+        return quantity;
     }
 }

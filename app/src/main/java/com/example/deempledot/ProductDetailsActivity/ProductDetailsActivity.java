@@ -295,13 +295,20 @@ public class ProductDetailsActivity extends AppCompatActivity {
         tvPrice.setText("₹" + df.format(product.getDiscountedPrice()));
 
         if (product.getDiscount() > 0) {
+            // Show selling price (already discounted)
+            tvPrice.setText("₹" + df.format(product.getDiscountedPrice()));
+
+            // Show calculated "original/cut price" with strikethrough
             tvOriginalPrice.setVisibility(View.VISIBLE);
-            tvOriginalPrice.setText("₹" + df.format(product.getPrice()));
+            tvOriginalPrice.setText("₹" + df.format(product.getOriginalPrice()));
             tvOriginalPrice.setPaintFlags(tvOriginalPrice.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
 
+            // Show discount badge
             tvDiscountBadge.setVisibility(View.VISIBLE);
             tvDiscountBadge.setText(product.getDiscount() + "% OFF");
         } else {
+            // No discount, show only selling price
+            tvPrice.setText("₹" + df.format(product.getPrice()));
             tvOriginalPrice.setVisibility(View.GONE);
             tvDiscountBadge.setVisibility(View.GONE);
         }

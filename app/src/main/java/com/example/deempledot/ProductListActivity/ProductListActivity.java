@@ -166,18 +166,17 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
             for (Product product : allProducts) {
                 boolean matchesFilter = true;
 
-                // You can implement your own filtering logic here
-                // For example, filter by product name, category, etc.
-                // This depends on how your product data is structured in Firebase
-
-                // Simple example: filter by product name containing the search term
+                // Filter by product name
                 if (productName != null && !productName.isEmpty()) {
                     if (!product.getName().toLowerCase().contains(productName.toLowerCase())) {
                         matchesFilter = false;
                     }
                 }
 
-                // Add more filtering conditions based on your database structure
+                // Filter by category (if you have category field in Product)
+                // Example: if (categoryId != null && !categoryId.isEmpty() && !product.getCategoryId().equals(categoryId)) {
+                //     matchesFilter = false;
+                // }
 
                 if (matchesFilter) {
                     productList.add(product);
