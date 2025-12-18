@@ -204,7 +204,6 @@ public class ProductDetailsActivity extends AppCompatActivity {
         });
     }
 
-    // ... loadRelatedProducts method (same as before) ...
     private void loadRelatedProducts() {
         databaseReference.limitToFirst(6).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -325,9 +324,14 @@ public class ProductDetailsActivity extends AppCompatActivity {
         if (images.size() <= 1) tabLayout.setVisibility(View.GONE);
     }
 
-    // --- HELPERS (Wishlist/Cart/Adapter) same as previous ---
+    // --- HELPERS (Wishlist/Cart/Adapter) ---
     private void checkIfInWishlist() {
-        if (auth.getCurrentUser() == null) return;
+        if (auth.getCurrentUser() == null) {
+            // User not logged in, show outline heart
+            updateWishlistIcon();
+            return;
+        }
+
         wishlistReference.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -353,15 +357,43 @@ public class ProductDetailsActivity extends AppCompatActivity {
             Toast.makeText(this, "Please login first", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (isInWishlist) {
-            wishlistReference.child(productId).removeValue();
-            isInWishlist = false;
-        } else {
-            Wishlist item = new Wishlist(currentProduct.getId(), currentProduct.getName(), currentProduct.getMainImage(), currentProduct.getPrice(), currentProduct.getDiscount());
-            wishlistReference.child(productId).setValue(item);
-            isInWishlist = true;
+
+        if (currentProduct == null) {
+            Toast.makeText(this, "Product not loaded yet", Toast.LENGTH_SHORT).show();
+            return;
         }
-        updateWishlistIcon();
+
+        if (isInWishlist) {
+            // Remove from wishlist
+            wishlistReference.child(productId).removeValue()
+                    .addOnSuccessListener(aVoid -> {
+                        isInWishlist = false;
+                        updateWishlistIcon();
+                        Toast.makeText(this, "Removed from Wishlist", Toast.LENGTH_SHORT).show();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Failed to remove from wishlist", Toast.LENGTH_SHORT).show();
+                    });
+        } else {
+            // Add to wishlist - FIXED: Use getOriginalPrice() instead of getPrice()
+            Wishlist item = new Wishlist(
+                    currentProduct.getId(),
+                    currentProduct.getName(),
+                    currentProduct.getMainImage(),
+                    currentProduct.getOriginalPrice(), // FIXED: Use original price
+                    currentProduct.getDiscount()
+            );
+
+            wishlistReference.child(productId).setValue(item)
+                    .addOnSuccessListener(aVoid -> {
+                        isInWishlist = true;
+                        updateWishlistIcon();
+                        Toast.makeText(this, "Added to Wishlist", Toast.LENGTH_SHORT).show();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Failed to add to wishlist", Toast.LENGTH_SHORT).show();
+                    });
+        }
     }
 
     private void addToCart(boolean isBuyNow) {
@@ -369,6 +401,12 @@ public class ProductDetailsActivity extends AppCompatActivity {
             Toast.makeText(this, "Please login first", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        if (currentProduct == null) {
+            Toast.makeText(this, "Product not loaded yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         cartReference.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
