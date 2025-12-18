@@ -11,31 +11,32 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
-import androidx.viewpager2.widget.ViewPager2;
+import androidx.viewpager2.widget.ViewPager2; // CORRECT IMPORT
 
 import com.example.deempledot.Banner.Banner;
 import com.example.deempledot.Banner.BannerAdapter;
-
+import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
-import com.google.android.material.tabs.TabLayout; // RE-ADDED FOR INDICATOR
-import com.google.android.material.tabs.TabLayoutMediator; // RE-ADDED FOR INDICATOR
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseException; // ADDED FOR EXCEPTION HANDLING
+import com.google.firebase.database.DatabaseException;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class HomeFragment extends Fragment {
 
     private static final String TAG = "HomeFragment";
 
-    private ViewPager2 viewPagerBanner;
-    private TabLayout tabIndicator; // RE-DECLARED
+    private ViewPager2 viewPagerBanner; // CHANGED: Use AndroidX ViewPager2
+    private TabLayout tabIndicator;
 
     private BannerAdapter bannerAdapter;
     private final List<Banner> bannerList = new ArrayList<>();
@@ -54,26 +55,22 @@ public class HomeFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_home, container, false);
 
         viewPagerBanner = root.findViewById(R.id.viewPagerBanner);
-        tabIndicator = root.findViewById(R.id.tabIndicator); // RE-INITIALIZED
+        tabIndicator = root.findViewById(R.id.tabIndicator);
 
-        // Adapter
+        // Initialize adapter with click listener
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, banner -> {
-            // On click → open ProductListActivity
-            Intent intent = new Intent(getActivity(), ProductListActivity.class);
-            intent.putExtra("productId", banner.getProductId());
-            startActivity(intent);
+            handleBannerClick(banner);
         });
         viewPagerBanner.setAdapter(bannerAdapter);
         viewPagerBanner.setOffscreenPageLimit(1);
 
-        // Indicator logic RE-ADDED:
+        // Set up tab indicator
         new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {
             // No text needed, just the dots
         }).attach();
 
-        // Firebase reference: root -> "banners"
-        bannersRef = FirebaseDatabase.getInstance()
-                .getReference("banners");
+        // Firebase reference
+        bannersRef = FirebaseDatabase.getInstance().getReference("banners");
 
         loadBannersFromFirebase();
         setupAutoSlide();
@@ -91,8 +88,42 @@ public class HomeFragment extends Fragment {
         return root;
     }
 
+    private void handleBannerClick(Banner banner) {
+        if (banner.hasSingleProduct()) {
+            // Case 1: Single product banner - go directly to ProductDetailsActivity
+            Log.d(TAG, "Single product banner clicked: " + banner.getProductId());
+            Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
+            intent.putExtra("productId", banner.getProductId());
+            startActivity(intent);
+        }
+        else if (banner.hasMultipleProducts()) {
+            // Case 2: Multiple products banner - go to ProductListActivity with filtered products
+            Log.d(TAG, "Multiple products banner clicked with " + banner.getProductList().size() + " products");
+            Intent intent = new Intent(getActivity(), ProductListActivity.class);
+
+            // Pass the product IDs as an ArrayList
+            Map<String, String> productListMap = banner.getProductList();
+            ArrayList<String> productIds = new ArrayList<>(productListMap.values());
+            intent.putStringArrayListExtra("productIds", productIds);
+
+            // Pass banner title for the toolbar
+            if (banner.getTitle() != null && !banner.getTitle().isEmpty()) {
+                intent.putExtra("title", banner.getTitle());
+            }
+            startActivity(intent);
+        }
+        else {
+            // Case 3: General banner - show all products
+            Log.d(TAG, "General banner clicked");
+            Intent intent = new Intent(getActivity(), ProductListActivity.class);
+            if (banner.getTitle() != null && !banner.getTitle().isEmpty()) {
+                intent.putExtra("title", banner.getTitle());
+            }
+            startActivity(intent);
+        }
+    }
+
     private void loadBannersFromFirebase() {
-        // This will update automatically when data changes
         bannersRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -100,23 +131,24 @@ public class HomeFragment extends Fragment {
 
                 for (DataSnapshot child : snapshot.getChildren()) {
                     try {
-                        // FIX: Attempt to map the object. If it's a string, the catch block will handle the crash.
                         Banner banner = child.getValue(Banner.class);
-                        Log.d(TAG, "onDataChange: child = " + child.getKey() + ", value = " + child);
                         if (banner != null) {
-                            // Optionally set the ID from the Firebase key if it wasn't set in the object itself
-                            if (banner.getId() == null) {
-                                banner.setId(child.getKey());
-                            }
+                            // Set the ID from Firebase key
+                            banner.setId(child.getKey());
+
+                            // Log for debugging
+                            Log.d(TAG, "Banner loaded: " + banner.getId() +
+                                    ", productId: " + banner.getProductId() +
+                                    ", hasProductList: " + (banner.getProductList() != null));
+
                             bannerList.add(banner);
                         }
                     } catch (DatabaseException e) {
-                        // THIS CATCH BLOCK PREVENTS THE CRASH
-                        Log.e(TAG, "Skipping malformed banner entry (Data type mismatch - likely String instead of object). Path: " + child.getRef().toString(), e);
+                        Log.e(TAG, "Skipping malformed banner entry: " + child.getKey(), e);
                     }
                 }
 
-                Log.d(TAG, "onDataChange: total banners = " + bannerList.size());
+                Log.d(TAG, "Total banners loaded: " + bannerList.size());
                 bannerAdapter.notifyDataSetChanged();
 
                 if (!bannerList.isEmpty()) {
@@ -162,5 +194,11 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         sliderHandler.postDelayed(sliderRunnable, 4000);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        sliderHandler.removeCallbacks(sliderRunnable);
     }
 }

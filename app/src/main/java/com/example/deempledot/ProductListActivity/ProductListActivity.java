@@ -46,6 +46,7 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
     private String productName = "";
     private String categoryId = "";
     private String subCategoryId = "";
+    private ArrayList<String> filteredProductIds; // For banner products
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,14 +69,24 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
             categoryId = intent.getStringExtra("categoryId");
             subCategoryId = intent.getStringExtra("subCategoryId");
 
+            // Get product IDs from banner (if any)
+            filteredProductIds = intent.getStringArrayListExtra("productIds");
+
+            // Get banner title
+            String bannerTitle = intent.getStringExtra("title");
+
             // Set toolbar title based on what was clicked
             if (getSupportActionBar() != null) {
-                if (productName != null && !productName.isEmpty()) {
+                if (bannerTitle != null && !bannerTitle.isEmpty()) {
+                    getSupportActionBar().setTitle(bannerTitle);
+                } else if (productName != null && !productName.isEmpty()) {
                     getSupportActionBar().setTitle(productName);
                 } else if (subCategoryName != null && !subCategoryName.isEmpty()) {
                     getSupportActionBar().setTitle(subCategoryName);
                 } else if (categoryName != null && !categoryName.isEmpty()) {
                     getSupportActionBar().setTitle(categoryName);
+                } else if (filteredProductIds != null && !filteredProductIds.isEmpty()) {
+                    getSupportActionBar().setTitle("Featured Products");
                 } else {
                     getSupportActionBar().setTitle("All Products");
                 }
@@ -156,7 +167,15 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
     private void filterProducts() {
         productList.clear();
 
-        if ((categoryName == null || categoryName.isEmpty()) &&
+        if (filteredProductIds != null && !filteredProductIds.isEmpty()) {
+            // Filter by specific product IDs from banner
+            for (Product product : allProducts) {
+                if (filteredProductIds.contains(product.getId())) {
+                    productList.add(product);
+                }
+            }
+        }
+        else if ((categoryName == null || categoryName.isEmpty()) &&
                 (subCategoryName == null || subCategoryName.isEmpty()) &&
                 (productName == null || productName.isEmpty())) {
             // No filter, show all products

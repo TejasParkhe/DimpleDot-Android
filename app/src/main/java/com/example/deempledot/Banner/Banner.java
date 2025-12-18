@@ -1,20 +1,24 @@
 package com.example.deempledot.Banner;
 
+import java.util.Map;
+
 public class Banner {
     private String id;
     private String imageUrl;
     private String productId;
     private String title;
+    private Map<String, String> ProductList; // Add this field
 
     // Empty constructor required for Firebase
     public Banner() {
     }
 
-    public Banner(String id, String imageUrl, String productId, String title) {
+    public Banner(String id, String imageUrl, String productId, String title, Map<String, String> productList) {
         this.id = id;
         this.imageUrl = imageUrl;
         this.productId = productId;
         this.title = title;
+        this.ProductList = productList;
     }
 
     public String getId() { return id; }
@@ -28,4 +32,18 @@ public class Banner {
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
+
+    // Add getter and setter for ProductList
+    public Map<String, String> getProductList() { return ProductList; }
+    public void setProductList(Map<String, String> productList) { this.ProductList = productList; }
+
+    // Helper method to check if this banner has multiple products
+    public boolean hasMultipleProducts() {
+        return ProductList != null && !ProductList.isEmpty();
+    }
+
+    // Helper method to check if this banner has a single product
+    public boolean hasSingleProduct() {
+        return productId != null && !productId.equals("null") && !productId.isEmpty();
+    }
 }
