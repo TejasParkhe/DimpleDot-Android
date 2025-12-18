@@ -67,8 +67,6 @@ public class OrderTrackingFragment extends Fragment {
                              Bundle savedInstanceState) {
 
 
-        Intent intent = new Intent(getActivity(), TrackOrderActivity.class);
-        startActivity(intent);
 
         // Inflate the layout for this fragment
         return inflater.inflate(R.layout.fragment_order_tracking, container, false);
