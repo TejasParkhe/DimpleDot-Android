@@ -70,7 +70,7 @@ public class HomeFragment extends Fragment {
         }).attach();
 
         // Firebase reference
-        bannersRef = FirebaseDatabase.getInstance().getReference("banners");
+        bannersRef = FirebaseDatabase.getInstance().getReference("Banners");
 
         loadBannersFromFirebase();
         setupAutoSlide();
