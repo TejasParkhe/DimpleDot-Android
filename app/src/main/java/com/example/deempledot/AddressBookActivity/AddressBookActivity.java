@@ -110,6 +110,7 @@ public class AddressBookActivity extends AppCompatActivity {
             holder.imgIcon.setImageResource(icon);
 
             // --- EDIT CLICK LISTENER ---
+            // ... inside AddressAdapter onBindViewHolder ...
             holder.btnEdit.setOnClickListener(v -> {
                 Intent intent = new Intent(AddressBookActivity.this, AddAddressActivity.class);
                 // Pass all current details to the edit screen
@@ -120,9 +121,10 @@ public class AddressBookActivity extends AppCompatActivity {
                 intent.putExtra("pincode", item.getPincode());
                 intent.putExtra("type", item.getType());
                 intent.putExtra("fullAddress", item.getFullAddress());
-                // Pass coordinates if strictly needed, otherwise 0.0 is fine
-                // intent.putExtra("lat", item.getLatitude());
-                // intent.putExtra("lng", item.getLongitude());
+
+                // COORDINATES NOW ACTIVE
+                intent.putExtra("lat", item.getLatitude());
+                intent.putExtra("lng", item.getLongitude());
 
                 startActivity(intent);
             });

@@ -33,4 +33,7 @@ public class AddressModel {
     public String getCity() { return city; }
     public String getPincode() { return pincode; }
     public String getType() { return type; }
+    // Added getters for coordinates
+    public double getLatitude() { return latitude; }
+    public double getLongitude() { return longitude; }
 }

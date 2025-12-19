@@ -49,7 +49,6 @@ public class AddAddressActivity extends AppCompatActivity {
     private double currentLat = 0.0, currentLng = 0.0;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-    // Variable to store ID if we are editing
     private String editingAddressId = null;
 
     private final ActivityResultLauncher<String> requestPermissionLauncher =
@@ -86,25 +85,20 @@ public class AddAddressActivity extends AppCompatActivity {
 
     private void checkForEditMode() {
         if (getIntent().hasExtra("addressId")) {
-            // EDIT MODE ENABLED
             editingAddressId = getIntent().getStringExtra("addressId");
-
-            // Update UI
             toolbar.setTitle("Update Address");
             btnSave.setText("Update Address");
 
-            // Pre-fill Data
             etHouse.setText(getIntent().getStringExtra("house"));
             etRoad.setText(getIntent().getStringExtra("road"));
             etCity.setText(getIntent().getStringExtra("city"));
             etPincode.setText(getIntent().getStringExtra("pincode"));
             tvDetectedAddress.setText(getIntent().getStringExtra("fullAddress"));
 
-            // Set Coordinates if they exist
+            // Retrieve coordinates from intent
             currentLat = getIntent().getDoubleExtra("lat", 0.0);
             currentLng = getIntent().getDoubleExtra("lng", 0.0);
 
-            // Select Chip
             String type = getIntent().getStringExtra("type");
             if (type != null) {
                 if (type.equalsIgnoreCase("Work")) chipGroup.check(R.id.chipWork);
@@ -164,14 +158,11 @@ public class AddAddressActivity extends AppCompatActivity {
 
     private void fillFields(Address addr) {
         tvDetectedAddress.setText(addr.getAddressLine(0));
-
         if (addr.getPostalCode() != null) etPincode.setText(addr.getPostalCode());
         if (addr.getLocality() != null) etCity.setText(addr.getLocality());
         if (addr.getSubLocality() != null) etRoad.setText(addr.getSubLocality());
         else if (addr.getThoroughfare() != null) etRoad.setText(addr.getThoroughfare());
-
         if (addr.getSubThoroughfare() != null) etHouse.setText(addr.getSubThoroughfare());
-
         etHouse.requestFocus();
     }
 
@@ -191,7 +182,6 @@ public class AddAddressActivity extends AppCompatActivity {
         if (chip != null) type = chip.getText().toString();
 
         String fullAddr = tvDetectedAddress.getText().toString();
-        // Fallback if detection failed
         if (fullAddr.contains("Detecting") || fullAddr.contains("Tap")) {
             fullAddr = house + ", " + road + ", " + city;
         }
@@ -202,9 +192,9 @@ public class AddAddressActivity extends AppCompatActivity {
         DatabaseReference ref = FirebaseDatabase.getInstance().getReference("Users")
                 .child(auth.getCurrentUser().getUid()).child("Addresses");
 
-        // Determine ID: Use existing if editing, create new if adding
         String id = (editingAddressId != null) ? editingAddressId : ref.push().getKey();
 
+        // Model created using currentLat and currentLng
         AddressModel model = new AddressModel(id, fullAddr, house, road, city, pin, type, currentLat, currentLng);
 
         btnSave.setEnabled(false);
@@ -216,7 +206,7 @@ public class AddAddressActivity extends AppCompatActivity {
             finish();
         }).addOnFailureListener(e -> {
             btnSave.setEnabled(true);
-            btnSave.setText("Save Address");
+            btnSave.setText(editingAddressId != null ? "Update Address" : "Save Address");
             Toast.makeText(this, "Error saving", Toast.LENGTH_SHORT).show();
         });
     }
