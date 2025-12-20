@@ -77,5 +77,8 @@ dependencies {
 
     implementation("com.google.android.gms:play-services-maps:19.2.0")
 
-
+// Media3 ExoPlayer for high-performance video
+    implementation("androidx.media3:media3-exoplayer:1.9.0")
+    implementation("androidx.media3:media3-ui:1.9.0")
+    implementation("androidx.media3:media3-common:1.9.0")
 }
