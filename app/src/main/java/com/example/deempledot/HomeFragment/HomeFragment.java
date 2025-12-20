@@ -23,6 +23,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -33,6 +34,8 @@ import com.example.deempledot.Banner.BannerAdapter;
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.DiscountBanner.DiscountBanner;
 import com.example.deempledot.DiscountBanner.DiscountBannerAdapter;
+import com.example.deempledot.ProductDetailsActivity.Product;
+import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
 import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
@@ -63,7 +66,7 @@ public class HomeFragment extends Fragment {
     // Views
     private ViewPager2 viewPagerBanner;
     private TabLayout tabIndicator;
-    private RecyclerView rvDiscountBanners;
+    private RecyclerView rvDiscountBanners, rvNewArrivals, rvBestSelling;
     private TextView tvHeaderAddress;
 
     // Adapters & Lists
@@ -71,6 +74,13 @@ public class HomeFragment extends Fragment {
     private final List<Banner> bannerList = new ArrayList<>();
     private DiscountBannerAdapter discountAdapter;
     private final List<DiscountBanner> discountList = new ArrayList<>();
+
+    // New Sections
+    private ProductAdapter adapterNewArrivals, adapterBestSelling;
+    private final List<Product> listNewArrivals = new ArrayList<>();
+    private final List<Product> listBestSelling = new ArrayList<>();
+    private final ArrayList<String> idListNewArrivals = new ArrayList<>();
+    private final ArrayList<String> idListBestSelling = new ArrayList<>();
 
     // Firebase
     private DatabaseReference bannersRef, discountRef, userAddressRef;
@@ -107,22 +117,89 @@ public class HomeFragment extends Fragment {
         rvDiscountBanners = root.findViewById(R.id.rvDiscountBanners);
         tvHeaderAddress = root.findViewById(R.id.tvHeaderAddress);
 
+        // Initialize RecyclerViews for new sections
+        rvNewArrivals = root.findViewById(R.id.rvNewArrivals);
+        rvBestSelling = root.findViewById(R.id.rvBestSelling);
+
+        // Setup Horizontal Adapters for New Arrivals
+        adapterNewArrivals = new ProductAdapter(listNewArrivals, this::onProductClicked);
+        rvNewArrivals.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvNewArrivals.setAdapter(adapterNewArrivals);
+
+        // Setup Horizontal Adapters for Best Selling
+        adapterBestSelling = new ProductAdapter(listBestSelling, this::onProductClicked);
+        rvBestSelling.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvBestSelling.setAdapter(adapterBestSelling);
+
+        // View All Buttons
+        root.findViewById(R.id.btnViewAllNewArrivals).setOnClickListener(v ->
+                openProductList("New Arrivals", idListNewArrivals));
+
+        root.findViewById(R.id.btnViewAllBestSelling).setOnClickListener(v ->
+                openProductList("Best Selling", idListBestSelling));
+
         root.findViewById(R.id.layoutAddressHeader).setOnClickListener(v ->
                 startActivity(new Intent(getActivity(), AddressBookActivity.class)));
 
         root.findViewById(R.id.btnCart).setOnClickListener(v ->
                 startActivity(new Intent(getActivity(), CartActivity.class)));
+
+        // Load New Sections Data
+        fetchSectionData("HomeNewArrivals", listNewArrivals, adapterNewArrivals, idListNewArrivals);
+        fetchSectionData("HomeBestSelling", listBestSelling, adapterBestSelling, idListBestSelling);
+    }
+
+    private void onProductClicked(Product product) {
+        Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
+        intent.putExtra("productId", product.getId());
+        startActivity(intent);
+    }
+
+    private void fetchSectionData(String nodeName, List<Product> targetList, ProductAdapter adapter, ArrayList<String> idStore) {
+        DatabaseReference ref = FirebaseDatabase.getInstance().getReference(nodeName).child("productList");
+        ref.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
+                idStore.clear();
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    String pId = ds.getValue(String.class);
+                    if (pId != null) idStore.add(pId);
+                }
+                loadLimitedProducts(idStore, targetList, adapter);
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+    private void loadLimitedProducts(List<String> ids, List<Product> targetList, ProductAdapter adapter) {
+        DatabaseReference productsRef = FirebaseDatabase.getInstance().getReference("Products");
+        targetList.clear();
+
+        int limit = Math.min(ids.size(), 7); // Only show top 7 on home
+        for (int i = 0; i < limit; i++) {
+            String productId = ids.get(i);
+            productsRef.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    Product p = snapshot.getValue(Product.class);
+                    if (p != null) {
+                        p.setId(snapshot.getKey());
+                        targetList.add(p);
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+                @Override public void onCancelled(@NonNull DatabaseError error) {}
+            });
+        }
     }
 
     // --- CONTINUOUS LOCATION TRACKING LOGIC ---
-
     private void setupLocationLogic() {
         locationCallback = new LocationCallback() {
             @Override
             public void onLocationResult(@NonNull LocationResult locationResult) {
-                // Safety check: ensure fragment is still attached
                 if (!isAdded() || getContext() == null) return;
-
                 for (android.location.Location location : locationResult.getLocations()) {
                     if (location != null) {
                         updateLiveLocation(location.getLatitude(), location.getLongitude());
@@ -134,26 +211,21 @@ public class HomeFragment extends Fragment {
 
     private void checkUserAddressStatus() {
         if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
-
         userAddressRef = FirebaseDatabase.getInstance().getReference("Users")
                 .child(FirebaseAuth.getInstance().getCurrentUser().getUid()).child("Addresses");
 
         userAddressRef.limitToFirst(1).addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                // Safety check: ensure fragment is still attached
                 if (!isAdded() || getContext() == null) return;
-
                 if (snapshot.exists()) {
                     for (DataSnapshot ds : snapshot.getChildren()) {
                         currentAddressId = ds.getKey();
                         String fullAddr = ds.child("fullAddress").getValue(String.class);
                         if (fullAddr != null) tvHeaderAddress.setText(fullAddr);
                     }
-                    requestLocationPermission();
-                } else {
-                    requestLocationPermission();
                 }
+                requestLocationPermission();
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
@@ -162,7 +234,6 @@ public class HomeFragment extends Fragment {
     private void requestLocationPermission() {
         Context context = getContext();
         if (context == null || !isAdded()) return;
-
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             checkGpsAndStartTracking();
@@ -174,12 +245,11 @@ public class HomeFragment extends Fragment {
     private void checkGpsAndStartTracking() {
         Context context = getContext();
         if (context == null || !isAdded()) return;
-
         LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
         if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             startContinuousTracking();
         } else {
-            Toast.makeText(context, "Please turn on GPS for live delivery updates", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "Please turn on GPS", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
         }
     }
@@ -187,32 +257,26 @@ public class HomeFragment extends Fragment {
     private void startContinuousTracking() {
         Context context = getContext();
         if (context == null || !isAdded()) return;
-
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) return;
 
         LocationRequest locationRequest = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 30000)
                 .setMinUpdateIntervalMillis(15000)
                 .build();
-
         fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, Looper.getMainLooper());
     }
 
     private void updateLiveLocation(double lat, double lng) {
         Context context = getContext();
         if (context == null || !isAdded()) return;
-
         Geocoder geocoder = new Geocoder(context, Locale.getDefault());
         try {
             List<Address> addresses = geocoder.getFromLocation(lat, lng, 1);
             if (addresses != null && !addresses.isEmpty()) {
                 Address addr = addresses.get(0);
                 String fullAddress = addr.getAddressLine(0);
-
                 tvHeaderAddress.setText(fullAddress);
-
                 if (currentAddressId != null) {
-                    // Update ONLY coordinates and full address. Protects House No/Road Name.
                     Map<String, Object> updates = new HashMap<>();
                     updates.put("latitude", lat);
                     updates.put("longitude", lng);
@@ -222,9 +286,7 @@ public class HomeFragment extends Fragment {
                     saveDetectedAddressToFirebase(addr, lat, lng);
                 }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        } catch (IOException e) { e.printStackTrace(); }
     }
 
     private void saveDetectedAddressToFirebase(Address addr, double lat, double lng) {
@@ -240,7 +302,6 @@ public class HomeFragment extends Fragment {
     }
 
     // --- BANNER & UI LOGIC ---
-
     private void setupMainBanner() {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
         viewPagerBanner.setAdapter(bannerAdapter);
