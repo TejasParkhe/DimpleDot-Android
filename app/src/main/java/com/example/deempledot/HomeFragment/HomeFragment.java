@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.LocationManager;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,7 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.VideoView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -67,7 +67,6 @@ import java.util.Map;
 
 public class HomeFragment extends Fragment {
 
-    // Views
     private ViewPager2 viewPagerBanner;
     private TabLayout tabIndicator;
     private RecyclerView rvDiscountBanners, rvNewArrivals, rvBestSelling, rvVideoImages;
@@ -75,7 +74,6 @@ public class HomeFragment extends Fragment {
     private VideoView videoViewBanner;
     private ProgressBar videoLoader;
 
-    // Adapters & Lists
     private BannerAdapter bannerAdapter;
     private final List<Banner> bannerList = new ArrayList<>();
     private DiscountBannerAdapter discountAdapter;
@@ -83,26 +81,27 @@ public class HomeFragment extends Fragment {
     private VideoImageAdapter videoImageAdapter;
     private final List<VideoImageModel> videoImageList = new ArrayList<>();
 
-    // Sections
     private ProductAdapter adapterNewArrivals, adapterBestSelling;
     private final List<Product> listNewArrivals = new ArrayList<>();
     private final List<Product> listBestSelling = new ArrayList<>();
     private final ArrayList<String> idListNewArrivals = new ArrayList<>();
     private final ArrayList<String> idListBestSelling = new ArrayList<>();
 
-    // Firebase & Handlers
-    private DatabaseReference bannersRef, discountRef, userAddressRef;
+    private DatabaseReference userAddressRef;
     private String currentAddressId = null;
     private final Handler sliderHandler = new Handler(Looper.getMainLooper());
     private Runnable sliderRunnable;
 
-    // Location
+    // Video Control Variables
+    private int videoResumePosition = 0;
+    private String currentVideoUrl = null;
+    private boolean isVideoPrepared = false;
+
     private FusedLocationProviderClient fusedLocationClient;
     private LocationCallback locationCallback;
     private final ActivityResultLauncher<String> requestPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
                 if (isGranted) checkGpsAndStartTracking();
-                else if (tvHeaderAddress != null) tvHeaderAddress.setText("Permission Denied (Tap to set)");
             });
 
     @Override
@@ -126,7 +125,6 @@ public class HomeFragment extends Fragment {
         videoLoader = root.findViewById(R.id.videoLoader);
         rvVideoImages = root.findViewById(R.id.rvVideoImages);
 
-        // Sections setup
         rvNewArrivals = root.findViewById(R.id.rvNewArrivals);
         rvBestSelling = root.findViewById(R.id.rvBestSelling);
 
@@ -138,32 +136,88 @@ public class HomeFragment extends Fragment {
         rvBestSelling.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rvBestSelling.setAdapter(adapterBestSelling);
 
-        // Video Image scroller setup
         videoImageAdapter = new VideoImageAdapter(videoImageList, model -> {
             if (model.productList != null) {
-                ArrayList<String> pIds = new ArrayList<>(model.productList.keySet());
-                openProductList(model.title, pIds);
+                openProductList(model.title, new ArrayList<>(model.productList.keySet()));
             }
         });
         rvVideoImages.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rvVideoImages.setAdapter(videoImageAdapter);
 
-        // Click listeners
         root.findViewById(R.id.btnViewAllNewArrivals).setOnClickListener(v -> openProductList("New Arrivals", idListNewArrivals));
         root.findViewById(R.id.btnViewAllBestSelling).setOnClickListener(v -> openProductList("Best Selling", idListBestSelling));
         root.findViewById(R.id.layoutAddressHeader).setOnClickListener(v -> startActivity(new Intent(getActivity(), AddressBookActivity.class)));
         root.findViewById(R.id.btnCart).setOnClickListener(v -> startActivity(new Intent(getActivity(), CartActivity.class)));
 
-        // Fetch Section Data
         fetchSectionData("HomeNewArrivals", listNewArrivals, adapterNewArrivals, idListNewArrivals);
         fetchSectionData("HomeBestSelling", listBestSelling, adapterBestSelling, idListBestSelling);
         fetchVideoBannerData();
     }
 
-    private void onProductClicked(Product product) {
-        Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
-        intent.putExtra("productId", product.getId());
-        startActivity(intent);
+    private void fetchVideoBannerData() {
+        DatabaseReference videoRef = FirebaseDatabase.getInstance().getReference("VideoBanners").child("banner_1");
+        videoRef.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded() || !snapshot.exists()) return;
+
+                String videoUrl = snapshot.child("videoUrl").getValue(String.class);
+
+                // FIX: Only reload if the URL is actually different to prevent stopping
+                if (videoUrl != null && !videoUrl.equals(currentVideoUrl)) {
+                    currentVideoUrl = videoUrl;
+                    isVideoPrepared = false;
+                    playBannerVideo(videoUrl);
+                }
+
+                videoImageList.clear();
+                DataSnapshot imagesSnapshot = snapshot.child("imagesList");
+                for (DataSnapshot ds : imagesSnapshot.getChildren()) {
+                    VideoImageModel model = ds.getValue(VideoImageModel.class);
+                    if (model != null) videoImageList.add(model);
+                }
+                videoImageAdapter.notifyDataSetChanged();
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+    private void playBannerVideo(String url) {
+        if (videoViewBanner == null || url == null) return;
+
+        videoLoader.setVisibility(View.VISIBLE);
+        videoViewBanner.setVideoPath(url);
+
+        videoViewBanner.setOnPreparedListener(mp -> {
+            isVideoPrepared = true;
+            videoLoader.setVisibility(View.GONE);
+            mp.setLooping(true); // CONTINUOUS PLAY
+            mp.setVolume(0, 0);
+
+            if (videoResumePosition > 0) {
+                videoViewBanner.seekTo(videoResumePosition);
+            }
+            videoViewBanner.start();
+        });
+
+        // FIX: HANDLING LESS INTERNET / BUFFERING
+        videoViewBanner.setOnInfoListener((mp, what, extra) -> {
+            if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
+                videoLoader.setVisibility(View.VISIBLE);
+            } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                videoLoader.setVisibility(View.GONE);
+            }
+            return false;
+        });
+
+        videoViewBanner.setOnErrorListener((mp, what, extra) -> {
+            videoLoader.setVisibility(View.GONE);
+            // Auto-retry after 5 seconds if it fails due to network
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (isAdded() && currentVideoUrl != null) playBannerVideo(currentVideoUrl);
+            }, 5000);
+            return true;
+        });
     }
 
     private void fetchSectionData(String nodeName, List<Product> targetList, ProductAdapter adapter, ArrayList<String> idStore) {
@@ -188,8 +242,7 @@ public class HomeFragment extends Fragment {
         targetList.clear();
         int limit = Math.min(ids.size(), 7);
         for (int i = 0; i < limit; i++) {
-            String productId = ids.get(i);
-            productsRef.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
+            productsRef.child(ids.get(i)).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     Product p = snapshot.getValue(Product.class);
@@ -204,138 +257,11 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private void fetchVideoBannerData() {
-        DatabaseReference videoRef = FirebaseDatabase.getInstance().getReference("VideoBanners").child("banner_1");
-        videoRef.addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!isAdded() || !snapshot.exists()) return;
-                String videoUrl = snapshot.child("videoUrl").getValue(String.class);
-                if (videoUrl != null) playBannerVideo(videoUrl);
-
-                videoImageList.clear();
-                DataSnapshot imagesSnapshot = snapshot.child("imagesList");
-                for (DataSnapshot ds : imagesSnapshot.getChildren()) {
-                    VideoImageModel model = ds.getValue(VideoImageModel.class);
-                    if (model != null) videoImageList.add(model);
-                }
-                videoImageAdapter.notifyDataSetChanged();
-            }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
-        });
-    }
-
-    private void playBannerVideo(String url) {
-        videoLoader.setVisibility(View.VISIBLE);
-        videoViewBanner.setVideoPath(url);
-        videoViewBanner.setOnPreparedListener(mp -> {
-            videoLoader.setVisibility(View.GONE);
-            mp.setLooping(true);
-            mp.setVolume(0, 0);
-            videoViewBanner.start();
-        });
-    }
-
-    // --- Location Tracking ---
-    private void setupLocationLogic() {
-        locationCallback = new LocationCallback() {
-            @Override
-            public void onLocationResult(@NonNull LocationResult locationResult) {
-                if (!isAdded() || getContext() == null) return;
-                for (android.location.Location location : locationResult.getLocations()) {
-                    if (location != null) updateLiveLocation(location.getLatitude(), location.getLongitude());
-                }
-            }
-        };
-    }
-
-    private void checkUserAddressStatus() {
-        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
-        userAddressRef = FirebaseDatabase.getInstance().getReference("Users")
-                .child(FirebaseAuth.getInstance().getCurrentUser().getUid()).child("Addresses");
-        userAddressRef.limitToFirst(1).addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!isAdded() || getContext() == null) return;
-                if (snapshot.exists()) {
-                    for (DataSnapshot ds : snapshot.getChildren()) {
-                        currentAddressId = ds.getKey();
-                        String fullAddr = ds.child("fullAddress").getValue(String.class);
-                        if (fullAddr != null) tvHeaderAddress.setText(fullAddr);
-                    }
-                }
-                requestLocationPermission();
-            }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
-        });
-    }
-
-    private void requestLocationPermission() {
-        Context context = getContext();
-        if (context == null || !isAdded()) return;
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            checkGpsAndStartTracking();
-        } else {
-            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-    }
-
-    private void checkGpsAndStartTracking() {
-        Context context = getContext();
-        if (context == null || !isAdded()) return;
-        LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
-        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) startContinuousTracking();
-        else startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-    }
-
-    private void startContinuousTracking() {
-        Context context = getContext();
-        if (context == null || !isAdded() || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
-        LocationRequest locationRequest = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 30000).setMinUpdateIntervalMillis(15000).build();
-        fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, Looper.getMainLooper());
-    }
-
-    private void updateLiveLocation(double lat, double lng) {
-        Context context = getContext();
-        if (context == null || !isAdded()) return;
-        Geocoder geocoder = new Geocoder(context, Locale.getDefault());
-        try {
-            List<Address> addresses = geocoder.getFromLocation(lat, lng, 1);
-            if (addresses != null && !addresses.isEmpty()) {
-                Address addr = addresses.get(0);
-                String fullAddress = addr.getAddressLine(0);
-                tvHeaderAddress.setText(fullAddress);
-                if (currentAddressId != null) {
-                    Map<String, Object> updates = new HashMap<>();
-                    updates.put("latitude", lat);
-                    updates.put("longitude", lng);
-                    updates.put("fullAddress", fullAddress);
-                    userAddressRef.child(currentAddressId).updateChildren(updates);
-                } else {
-                    saveDetectedAddressToFirebase(addr, lat, lng);
-                }
-            }
-        } catch (IOException e) { e.printStackTrace(); }
-    }
-
-    private void saveDetectedAddressToFirebase(Address addr, double lat, double lng) {
-        String id = userAddressRef.push().getKey();
-        String fullAddr = addr.getAddressLine(0);
-        String city = addr.getLocality() != null ? addr.getLocality() : "";
-        String pin = addr.getPostalCode() != null ? addr.getPostalCode() : "";
-        String road = addr.getThoroughfare() != null ? addr.getThoroughfare() : "";
-        String house = addr.getSubThoroughfare() != null ? addr.getSubThoroughfare() : "Current Location";
-        AddressModel model = new AddressModel(id, fullAddr, house, road, city, pin, "Home", lat, lng);
-        if (id != null) userAddressRef.child(id).setValue(model);
-    }
-
-    // --- Banner & Navigation ---
     private void setupMainBanner() {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
         viewPagerBanner.setAdapter(bannerAdapter);
         new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {}).attach();
-        bannersRef = FirebaseDatabase.getInstance().getReference("Banners");
-        bannersRef.addValueEventListener(new ValueEventListener() {
+        FirebaseDatabase.getInstance().getReference("Banners").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
@@ -355,8 +281,7 @@ public class HomeFragment extends Fragment {
         rvDiscountBanners.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         discountAdapter = new DiscountBannerAdapter(requireContext(), discountList, this::handleDiscountBannerClick);
         rvDiscountBanners.setAdapter(discountAdapter);
-        discountRef = FirebaseDatabase.getInstance().getReference("DiscountBanners");
-        discountRef.addValueEventListener(new ValueEventListener() {
+        FirebaseDatabase.getInstance().getReference("DiscountBanners").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
@@ -369,6 +294,23 @@ public class HomeFragment extends Fragment {
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
+    }
+
+    private void startAutoSlide() {
+        sliderRunnable = () -> {
+            if (viewPagerBanner != null && bannerAdapter.getItemCount() > 0) {
+                int next = (viewPagerBanner.getCurrentItem() + 1) % bannerAdapter.getItemCount();
+                viewPagerBanner.setCurrentItem(next, true);
+            }
+            sliderHandler.postDelayed(sliderRunnable, 4000);
+        };
+        sliderHandler.postDelayed(sliderRunnable, 4000);
+    }
+
+    private void onProductClicked(Product product) {
+        Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
+        intent.putExtra("productId", product.getId());
+        startActivity(intent);
     }
 
     private void handleMainBannerClick(Banner banner) {
@@ -392,28 +334,104 @@ public class HomeFragment extends Fragment {
         startActivity(intent);
     }
 
-    private void startAutoSlide() {
-        sliderRunnable = () -> {
-            if (viewPagerBanner != null && bannerAdapter.getItemCount() > 0) {
-                int next = (viewPagerBanner.getCurrentItem() + 1) % bannerAdapter.getItemCount();
-                viewPagerBanner.setCurrentItem(next, true);
+    // --- Location Logic (Condensed) ---
+    private void setupLocationLogic() {
+        locationCallback = new LocationCallback() {
+            @Override
+            public void onLocationResult(@NonNull LocationResult locationResult) {
+                if (!isAdded() || getContext() == null) return;
+                for (android.location.Location location : locationResult.getLocations()) {
+                    if (location != null) updateLiveLocation(location.getLatitude(), location.getLongitude());
+                }
             }
-            sliderHandler.postDelayed(sliderRunnable, 4000);
         };
-        sliderHandler.postDelayed(sliderRunnable, 4000);
     }
 
-    @Override public void onPause() {
+    private void checkUserAddressStatus() {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        userAddressRef = FirebaseDatabase.getInstance().getReference("Users")
+                .child(FirebaseAuth.getInstance().getCurrentUser().getUid()).child("Addresses");
+        userAddressRef.limitToFirst(1).addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
+                if (snapshot.exists()) {
+                    for (DataSnapshot ds : snapshot.getChildren()) {
+                        currentAddressId = ds.getKey();
+                        String fullAddr = ds.child("fullAddress").getValue(String.class);
+                        if (fullAddr != null) tvHeaderAddress.setText(fullAddr);
+                    }
+                }
+                requestLocationPermission();
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+    private void requestLocationPermission() {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            checkGpsAndStartTracking();
+        } else {
+            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+    }
+
+    private void checkGpsAndStartTracking() {
+        LocationManager lm = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
+        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) startContinuousTracking();
+        else startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+    }
+
+    private void startContinuousTracking() {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+        LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 30000).setMinUpdateIntervalMillis(15000).build();
+        fusedLocationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper());
+    }
+
+    private void updateLiveLocation(double lat, double lng) {
+        Geocoder geocoder = new Geocoder(requireContext(), Locale.getDefault());
+        try {
+            List<Address> addresses = geocoder.getFromLocation(lat, lng, 1);
+            if (addresses != null && !addresses.isEmpty()) {
+                String fullAddress = addresses.get(0).getAddressLine(0);
+                tvHeaderAddress.setText(fullAddress);
+                if (currentAddressId != null) {
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("latitude", lat); updates.put("longitude", lng); updates.put("fullAddress", fullAddress);
+                    userAddressRef.child(currentAddressId).updateChildren(updates);
+                } else {
+                    saveDetectedAddressToFirebase(addresses.get(0), lat, lng);
+                }
+            }
+        } catch (IOException e) { e.printStackTrace(); }
+    }
+
+    private void saveDetectedAddressToFirebase(Address addr, double lat, double lng) {
+        String id = userAddressRef.push().getKey();
+        AddressModel model = new AddressModel(id, addr.getAddressLine(0), "Current Location", "",
+                addr.getLocality(), addr.getPostalCode(), "Home", lat, lng);
+        if (id != null) userAddressRef.child(id).setValue(model);
+    }
+
+    @Override
+    public void onPause() {
         super.onPause();
         sliderHandler.removeCallbacks(sliderRunnable);
         if (fusedLocationClient != null) fusedLocationClient.removeLocationUpdates(locationCallback);
-        if (videoViewBanner != null) videoViewBanner.pause();
+        if (videoViewBanner != null) {
+            videoResumePosition = videoViewBanner.getCurrentPosition();
+            videoViewBanner.pause();
+        }
     }
 
-    @Override public void onResume() {
+    @Override
+    public void onResume() {
         super.onResume();
         sliderHandler.postDelayed(sliderRunnable, 4000);
         startContinuousTracking();
-        if (videoViewBanner != null && !videoViewBanner.isPlaying()) videoViewBanner.start();
+        if (videoViewBanner != null && isVideoPrepared) {
+            videoViewBanner.seekTo(videoResumePosition);
+            videoViewBanner.start();
+        }
     }
 }
