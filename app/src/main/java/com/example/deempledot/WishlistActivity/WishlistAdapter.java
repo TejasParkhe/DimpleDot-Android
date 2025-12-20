@@ -89,20 +89,27 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
         String uid = auth.getCurrentUser().getUid();
         DatabaseReference cartRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Cart");
 
-        // Create product object for cart (Assuming simple structure)
+        // 1. Create product object
         Product cartProduct = new Product();
         cartProduct.setId(item.getProductId());
         cartProduct.setName(item.getName());
         cartProduct.setPrice(item.getPrice());
         cartProduct.setDiscount(item.getDiscount());
-        // ... set image structure correctly based on your Product model ...
+        cartProduct.setQuantity(1); // Ensure quantity is initialized
 
+        // 2. FIX: Initialize and set the Images object so Glide can find the URL
+        Product.Images images = new Product.Images();
+        images.setMain(item.getImageUrl()); // Map the wishlist image back to 'main'
+        cartProduct.setImages(images);
+
+        // 3. Save to Firebase
         cartRef.child(item.getProductId()).setValue(cartProduct).addOnSuccessListener(aVoid -> {
             Toast.makeText(context, "Moved to Cart", Toast.LENGTH_SHORT).show();
-            removeItem(position); // Remove from wishlist after adding to cart
+            removeItem(position);
+        }).addOnFailureListener(e -> {
+            Toast.makeText(context, "Failed to move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         });
     }
-
     // Helper to remove item from Firebase and List
     public void removeItem(int position) {
         if (position >= 0 && position < wishlistItems.size()) {
