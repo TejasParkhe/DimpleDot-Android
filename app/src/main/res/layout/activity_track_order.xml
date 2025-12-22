@@ -12,12 +12,13 @@
         android:name="com.google.android.gms.maps.SupportMapFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="80dp"/> <com.google.android.material.card.MaterialCardView
+        android:layout_marginBottom="120dp"/> <com.google.android.material.card.MaterialCardView
     android:id="@+id/btnBack"
     android:layout_width="48dp"
     android:layout_height="48dp"
     android:layout_margin="24dp"
     android:clickable="true"
+    android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     app:cardCornerRadius="24dp"
     app:cardElevation="8dp"
@@ -31,210 +32,180 @@
         app:tint="#212121"/>
 </com.google.android.material.card.MaterialCardView>
 
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/bottomSheet"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/bg_bottom_sheet_rounded"
+        android:background="@drawable/bg_rounded_top_sheet"
         android:elevation="16dp"
+        android:fillViewport="true"
         app:behavior_hideable="false"
-        app:behavior_peekHeight="130dp"
+        app:behavior_peekHeight="160dp"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
-
-        <View
-            android:layout_width="40dp"
-            android:layout_height="4dp"
-            android:background="#E0E0E0"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="12dp"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="24dp"
-            android:gravity="center_vertical">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="On the way"
-                    android:textColor="#00C853"
-                    android:textStyle="bold"
-                    android:textSize="14sp"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.05"/>
-
-                <TextView
-                    android:id="@+id/tvEta"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Arriving in 12 mins"
-                    android:textColor="#212121"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="4dp"/>
-            </LinearLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                app:cardCornerRadius="25dp"
-                app:cardBackgroundColor="#E8F5E9"
-                app:cardElevation="0dp">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_shopping_cart"
-                    app:tint="#00C853"/>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-
-        <com.google.android.material.divider.MaterialDivider
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="16dp"
-            app:dividerColor="#F5F5F5"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="24dp"
-            android:gravity="center_vertical">
-
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/imgDriver"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@mipmap/ic_launcher"
-                android:scaleType="centerCrop"
-                android:padding="2dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#E0E0E0"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Circle"/>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="16dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvDriverName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Tejas Parakhe"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textColor="#212121"/>
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="4dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="★ 4.8"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="#FF9800"/>
-
-                    <TextView
-                        android:id="@+id/tvVehicle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text=" • Honda Activa (MH-15-AB-1234)"
-                        android:textSize="12sp"
-                        android:textColor="#757575"
-                        android:ellipsize="end"
-                        android:maxLines="1"/>
-                </LinearLayout>
-            </LinearLayout>
-
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/btnCall"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:src="@android:drawable/ic_menu_call"
-                app:backgroundTint="#00C853"
-                app:tint="@android:color/white"
-                app:fabSize="mini"
-                app:elevation="2dp"/>
-        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:paddingBottom="24dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="ORDER STATUS"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textColor="#9E9E9E"
+            <View
+                android:layout_width="40dp"
+                android:layout_height="4dp"
+                android:background="#E0E0E0"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/ic_check_circle"
-                    app:tint="#00C853"/>
+                android:paddingHorizontal="24dp"
+                android:orientation="vertical">
+
                 <TextView
+                    android:id="@+id/tvStatusHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Order Picked Up"
-                    android:layout_marginStart="12dp"
-                    android:textColor="#212121"/>
+                    android:text="ARRIVING IN 12 MINS"
+                    android:letterSpacing="0.05"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#00C853"/>
+
+                <TextView
+                    android:id="@+id/tvLiveStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Order is on the way"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#212121"
+                    android:layout_marginTop="4dp"/>
             </LinearLayout>
 
-            <View
-                android:layout_width="2dp"
-                android:layout_height="20dp"
-                android:background="#E0E0E0"
-                android:layout_marginStart="7dp"/>
+            <com.google.android.material.divider.MaterialDivider
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="16dp"
+                app:dividerColor="#F5F5F5"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/ic_radio_button_checked"
-                    app:tint="#00C853"/>
-                <TextView
+                android:orientation="horizontal"
+                android:paddingHorizontal="24dp"
+                android:gravity="center_vertical">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/imgRider"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:src="@drawable/placeholder_image"
+                    android:scaleType="centerCrop"
+                    android:padding="1dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="#E0E0E0"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Circle"/>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="16dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvRiderName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Finding Driver..."
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="#212121"/>
+
+                    <TextView
+                        android:id="@+id/tvRiderVehicle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Connecting..."
+                        android:textSize="13sp"
+                        android:textColor="#757575"
+                        android:layout_marginTop="2dp"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="★ 4.8 Rating"
+                        android:textSize="12sp"
+                        android:textColor="#FF9800"
+                        android:textStyle="bold"
+                        android:layout_marginTop="2dp"/>
+                </LinearLayout>
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btnCallRider"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Out for Delivery"
-                    android:textStyle="bold"
-                    android:layout_marginStart="12dp"
-                    android:textColor="#212121"/>
+                    android:src="@android:drawable/ic_menu_call"
+                    app:backgroundTint="#00C853"
+                    app:tint="@android:color/white"
+                    app:fabSize="mini"
+                    app:elevation="2dp"/>
             </LinearLayout>
-        </LinearLayout>
 
-    </LinearLayout>
+            <com.google.android.material.divider.MaterialDivider
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="16dp"
+                app:dividerColor="#F5F5F5"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ORDER SUMMARY"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#9E9E9E"
+                android:layout_marginStart="24dp"
+                android:layout_marginBottom="12dp"/>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerOrderItems"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="24dp"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Total Amount"
+                    android:textSize="16sp"
+                    android:textColor="#212121"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/tvTotalAmount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="₹0.00"
+                    android:textSize="18sp"
+                    android:textColor="#212121"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

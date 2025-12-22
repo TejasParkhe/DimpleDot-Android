@@ -62,7 +62,10 @@
 
     </style>
 
-
+    <style name="ShapeAppearance.App.CornerSize10Percent" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10%</item>
+    </style>
 
     <style name="Theme.DeempleDot" parent="Base.Theme.DeempleDot" />
 </resources>
