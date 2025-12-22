@@ -82,7 +82,7 @@ public class PaymentActivity extends AppCompatActivity {
 
     private void setupPaymentOptions() {
         setupOption(optionGpay, "Google Pay", "UPI", R.drawable.ic_google_pay);
-        setupOption(optionPhonePe, "PhonePe", "UPI", R.drawable.ic_payment);
+        setupOption(optionPhonePe, "PhonePe", "UPI", R.drawable.ic_phonepe);
         setupOption(optionCard, "Credit / Debit Card", "Visa, MasterCard", R.drawable.ic_account);
         setupOption(optionCod, "Cash on Delivery", "Pay when you receive", R.drawable.ic_category);
     }
