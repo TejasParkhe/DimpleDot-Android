@@ -75,7 +75,8 @@
     <color name="green_600">#43A047</color>
 
     <color name="colorSurfaceContainerHigh">#ECE6F0</color>
-    <color name="design_default_color_primary">#6200EE</color> <color name="design_default_color_primary_dark">#3700B3</color>
+    <color name="design_default_color_primary">#6200EE</color>
+    <color name="design_default_color_primary_dark">#3700B3</color>
     <color name="colorOutlineVariant">#CAC4D0</color>
 
 </resources>
