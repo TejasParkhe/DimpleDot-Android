@@ -17,6 +17,14 @@
     <color name="nav_text_default">#757575</color>
     <color name="nav_text_selected">#2196F3</color>
     <color name="background">#F5F5F5</color>
+    <color name="brand_primary">#F48FB1</color> <color name="brand_secondary">#880E4F</color> <color name="background_color">#121212</color>
+    <color name="surface_color">#1E1E1E</color>
+
+
+    <color name="text_hint">#757575</color>
+
+    <color name="input_box_stroke">#424242</color>
+    <color name="button_text_color">#121212</color>
     <!-- Selectors -->
     <color name="bg">#F6EEE8</color>         <!-- light beige -->
     <color name="surface">#E0D4C8</color>
@@ -39,16 +47,12 @@
     <color name="chip_color_selector">#FFFFFF</color>
     <color name="colorOnSecondaryContainer">#1D192B</color>
     <color name="gold_accent">#D4A32A</color>
-
     <!-- Surface/Background Color: The creamy, light beige background. -->
     <color name="creamy_background">#F5EFE3</color>
-
     <!-- Primary Text Color: The dark charcoal used for most text and inactive icons. -->
     <color name="dark_charcoal">#2A2A2A</color>
-
     <!-- Dark Surface Color: The near-black background for the control tiles in this light theme. -->
     <color name="dark_card_surface">#242424</color>
-
     <!-- Standard Material Colors (Recommended to use in your theme/styles.xml) -->
     <color name="colorPrimary">@color/gold_accent</color>
     <color name="colorOnPrimary">@color/dark_charcoal</color>
@@ -64,16 +68,11 @@
     <color name="discount_green">#4CAF50</color>
     <color name="rating_yellow">#FFC107</color>
     <color name="saved_amount_bg">#E8F5E9</color>
-
-
     <color name="material_on_surface_variant">#49454F</color>
-
     <color name="gold_active">#FFD700</color>
-
     <color name="star_yellow">#FFC107</color>
     <color name="material_on_surface_stroke">#E0E0E0</color>
     <color name="green_600">#43A047</color>
-
     <color name="colorSurfaceContainerHigh">#ECE6F0</color>
     <color name="design_default_color_primary">#6200EE</color>
     <color name="design_default_color_primary_dark">#3700B3</color>

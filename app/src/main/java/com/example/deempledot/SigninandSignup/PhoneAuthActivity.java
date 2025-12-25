@@ -28,7 +28,7 @@ public class PhoneAuthActivity extends AppCompatActivity {
 
     private EditText etPhone, etOtp;
     private Button btnGetOtp, btnVerifyOtp;
-    private TextView tvResendOtp;
+    private TextView tvResendOtp, tvMaskedPhone, tvTitle;
     private LinearLayout layoutOtpVerify;
     private ProgressBar progressBar;
 
@@ -49,26 +49,38 @@ public class PhoneAuthActivity extends AppCompatActivity {
         btnGetOtp = findViewById(R.id.btn_get_otp);
         btnVerifyOtp = findViewById(R.id.btn_verify_otp);
         tvResendOtp = findViewById(R.id.tv_resend_otp);
+        tvMaskedPhone = findViewById(R.id.tv_masked_phone);
+        tvTitle = findViewById(R.id.tv_phone_title);
         layoutOtpVerify = findViewById(R.id.layout_otp_verify);
         progressBar = findViewById(R.id.progressBarPhone);
 
+        // --- AUTO START LOGIC ---
         // Check if phone number was passed from Login/Register
         String passedPhone = getIntent().getStringExtra("PHONE_NUMBER");
+
         if (passedPhone != null && !passedPhone.isEmpty()) {
+            // Auto-format for India if needed
+            if (!passedPhone.startsWith("+")) {
+                passedPhone = "+91" + passedPhone;
+            }
+
+            // Set text and lock the field
             etPhone.setText(passedPhone);
+            etPhone.setEnabled(false); // Lock it so user knows it's automatic
+            btnGetOtp.setVisibility(View.GONE); // Hide the manual button
+
+            // Start verification immediately
+            startPhoneNumberVerification(passedPhone);
         }
+
+        // --- BUTTON LISTENERS (For Manual Flow or Resend) ---
 
         btnGetOtp.setOnClickListener(v -> {
             String phone = etPhone.getText().toString().trim();
-            if (TextUtils.isEmpty(phone)) {
-                etPhone.setError("Enter valid phone number");
-                return;
+            if (validatePhone(phone)) {
+                if (!phone.startsWith("+")) phone = "+91" + phone;
+                startPhoneNumberVerification(phone);
             }
-            if (phone.length() < 10) {
-                etPhone.setError("Include country code (e.g., +1...)");
-                return;
-            }
-            startPhoneNumberVerification(phone);
         });
 
         btnVerifyOtp.setOnClickListener(v -> {
@@ -82,54 +94,67 @@ public class PhoneAuthActivity extends AppCompatActivity {
 
         tvResendOtp.setOnClickListener(v -> {
             String phone = etPhone.getText().toString().trim();
+            if (!phone.startsWith("+")) phone = "+91" + phone;
             resendVerificationCode(phone, mResendToken);
         });
     }
 
-    private void startPhoneNumberVerification(String phoneNumber) {
-        progressBar.setVisibility(View.VISIBLE);
-        btnGetOtp.setEnabled(false);
-
-        PhoneAuthOptions options =
-                PhoneAuthOptions.newBuilder(mAuth)
-                        .setPhoneNumber(phoneNumber)       // Phone number to verify
-                        .setTimeout(60L, TimeUnit.SECONDS) // Timeout and unit
-                        .setActivity(this)                 // Activity (for callback binding)
-                        .setCallbacks(mCallbacks)          // OnVerificationStateChangedCallbacks
-                        .build();
-        PhoneAuthProvider.verifyPhoneNumber(options);
+    private boolean validatePhone(String phone) {
+        if (TextUtils.isEmpty(phone)) {
+            etPhone.setError("Enter phone number");
+            return false;
+        }
+        if (phone.length() < 10) {
+            etPhone.setError("Invalid number");
+            return false;
+        }
+        return true;
     }
 
-    private void resendVerificationCode(String phoneNumber, PhoneAuthProvider.ForceResendingToken token) {
+    private void startPhoneNumberVerification(String phoneNumber) {
         progressBar.setVisibility(View.VISIBLE);
+
+        // Setup Firebase Phone Auth options
         PhoneAuthOptions options =
                 PhoneAuthOptions.newBuilder(mAuth)
                         .setPhoneNumber(phoneNumber)
                         .setTimeout(60L, TimeUnit.SECONDS)
                         .setActivity(this)
                         .setCallbacks(mCallbacks)
-                        .setForceResendingToken(token) // Use the token for resend
                         .build();
         PhoneAuthProvider.verifyPhoneNumber(options);
     }
 
+    private void resendVerificationCode(String phoneNumber, PhoneAuthProvider.ForceResendingToken token) {
+        progressBar.setVisibility(View.VISIBLE);
+        Toast.makeText(this, "Resending OTP...", Toast.LENGTH_SHORT).show();
+
+        PhoneAuthOptions options =
+                PhoneAuthOptions.newBuilder(mAuth)
+                        .setPhoneNumber(phoneNumber)
+                        .setTimeout(60L, TimeUnit.SECONDS)
+                        .setActivity(this)
+                        .setCallbacks(mCallbacks)
+                        .setForceResendingToken(token)
+                        .build();
+        PhoneAuthProvider.verifyPhoneNumber(options);
+    }
+
+    // --- FIREBASE CALLBACKS ---
     private PhoneAuthProvider.OnVerificationStateChangedCallbacks mCallbacks =
             new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
 
                 @Override
                 public void onVerificationCompleted(@NonNull PhoneAuthCredential credential) {
-                    // This callback will be invoked in two situations:
-                    // 1 - Instant verification. In some cases the phone number can be instantly
-                    //     verified without needing to send or enter a verification code.
-                    // 2 - Auto-retrieval. On some devices Google Play services can automatically
-                    //     detect the incoming verification SMS and perform verification without
-                    //     user action.
+                    // This happens if Google Play Services automatically reads the SMS
                     progressBar.setVisibility(View.GONE);
                     String code = credential.getSmsCode();
+
                     if (code != null) {
-                        etOtp.setText(code);
+                        etOtp.setText(code); // Auto-fill the OTP box
                         verifyPhoneNumberWithCode(mVerificationId, code);
                     } else {
+                        // Instant verification (Device verification)
                         signInWithPhoneAuthCredential(credential);
                     }
                 }
@@ -137,36 +162,55 @@ public class PhoneAuthActivity extends AppCompatActivity {
                 @Override
                 public void onVerificationFailed(@NonNull FirebaseException e) {
                     progressBar.setVisibility(View.GONE);
-                    btnGetOtp.setEnabled(true);
-                    Toast.makeText(PhoneAuthActivity.this, "Verification Failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    // Enable manual editing if auto-verify fails
+                    etPhone.setEnabled(true);
+                    btnGetOtp.setVisibility(View.VISIBLE);
+
+                    String msg = e.getMessage();
+                    if (msg != null && msg.contains("invalid")) {
+                        msg = "Invalid Phone Number format.";
+                    }
+                    Toast.makeText(PhoneAuthActivity.this, "Verification Failed: " + msg, Toast.LENGTH_LONG).show();
                 }
 
                 @Override
                 public void onCodeSent(@NonNull String verificationId,
                                        @NonNull PhoneAuthProvider.ForceResendingToken token) {
-                    // The SMS verification code has been sent to the provided phone number
                     progressBar.setVisibility(View.GONE);
                     mVerificationId = verificationId;
                     mResendToken = token;
 
-                    // Show OTP fields
+                    // Update UI to show OTP Entry
+                    tvTitle.setText("Enter OTP");
                     layoutOtpVerify.setVisibility(View.VISIBLE);
                     btnGetOtp.setVisibility(View.GONE);
-                    etPhone.setEnabled(false); // Lock phone field
-                    Toast.makeText(PhoneAuthActivity.this, "Code sent!", Toast.LENGTH_SHORT).show();
+
+                    // Show Masked Number for privacy
+                    String fullPhone = etPhone.getText().toString().trim();
+                    tvMaskedPhone.setText("OTP sent to " + getMaskedPhoneNumber(fullPhone));
+
+                    Toast.makeText(PhoneAuthActivity.this, "OTP Sent!", Toast.LENGTH_SHORT).show();
                 }
             };
 
+    private String getMaskedPhoneNumber(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.length() < 6) return phoneNumber;
+        // Keep first 3 chars (+91) and last 4 digits
+        String start = phoneNumber.substring(0, 3);
+        String end = phoneNumber.substring(phoneNumber.length() - 4);
+        return start + " ****** " + end;
+    }
+
     private void verifyPhoneNumberWithCode(String verificationId, String code) {
+        if (verificationId == null) return;
+
+        progressBar.setVisibility(View.VISIBLE);
         PhoneAuthCredential credential = PhoneAuthProvider.getCredential(verificationId, code);
         signInWithPhoneAuthCredential(credential);
     }
 
     private void signInWithPhoneAuthCredential(PhoneAuthCredential credential) {
-        progressBar.setVisibility(View.VISIBLE);
-
-        // Link the phone credential to the currently signed-in Email/Password user
-        // This makes it a true "2-Step" process
+        // Current user is expected to be logged in (from Login/Register step)
         if (mAuth.getCurrentUser() != null) {
             mAuth.getCurrentUser().linkWithCredential(credential)
                     .addOnCompleteListener(this, task -> {
@@ -174,24 +218,24 @@ public class PhoneAuthActivity extends AppCompatActivity {
                         if (task.isSuccessful()) {
                             goToHome();
                         } else {
-                            // If linking fails (e.g. phone already used), we might still want to let them in
-                            // depending on strictness. Here we will show error.
-                            if (task.getException() != null && task.getException().getMessage().contains("already linked")) {
-                                goToHome(); // It's already fine
+                            // If user is already linked or error occurs, try just entering the app
+                            if (task.getException() != null &&
+                                    task.getException().getMessage().contains("already linked")) {
+                                goToHome();
                             } else {
-                                Toast.makeText(PhoneAuthActivity.this, "Auth Error: " + task.getException().getMessage(), Toast.LENGTH_SHORT).show();
+                                Toast.makeText(PhoneAuthActivity.this, "Linking Error: " + task.getException().getMessage(), Toast.LENGTH_SHORT).show();
                             }
                         }
                     });
         } else {
-            // Fallback if session was lost
+            // Fallback: If session was lost, try standard sign-in
             mAuth.signInWithCredential(credential)
                     .addOnCompleteListener(this, task -> {
                         progressBar.setVisibility(View.GONE);
                         if (task.isSuccessful()) {
                             goToHome();
                         } else {
-                            Toast.makeText(PhoneAuthActivity.this, "Auth Failed", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(PhoneAuthActivity.this, "Authentication Failed", Toast.LENGTH_SHORT).show();
                         }
                     });
         }
