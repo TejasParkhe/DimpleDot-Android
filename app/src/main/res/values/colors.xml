@@ -23,6 +23,7 @@
     <color name="surface_color">#1E1E1E</color>
 
 
+
     <color name="text_hint">#757575</color>
 
     <color name="input_box_stroke">#424242</color>
@@ -31,7 +32,7 @@
     <color name="bg">#F6EEE8</color>         <!-- light beige -->
     <color name="surface">#E0D4C8</color>
     <color name="text_primary">#232323</color>
-    <color name="text_secondary">#5B5248</color>
+    <color name="nav_item_colors">#5B5248</color>
     <color name="accent">#C2B5A0</color>
     <color name="card_bg">#FFFFFF</color>
     <color name="colorAccent">#E6B7A3</color>

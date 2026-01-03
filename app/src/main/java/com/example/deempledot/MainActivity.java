@@ -7,7 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -19,6 +19,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.example.deempledot.AccountFragment.AccountFragment;
 import com.example.deempledot.CategoryFragment.CategoryFragment;
@@ -27,7 +28,6 @@ import com.example.deempledot.OrderTrackingFragment.OrderTrackingFragment;
 import com.example.deempledot.SigninandSignup.LoginActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -35,219 +35,135 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREFS_NAME = "AppPrefs";
     private static final String THEME_KEY = "current_theme";
     private static final int LOCATION_REQUEST_CODE = 100;
+
     private BottomNavigationView bottomNavigationView;
-    // REMOVED: private FloatingActionButton fab; // Removed since it caused the ClassCastException
-    private int previousMenuItemId = R.id.nav_home;
+    private int selectedId = R.id.nav_home;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // 1. Theme Setup (Before super.onCreate)
+        SharedPreferences preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        int savedThemeMode = preferences.getInt(THEME_KEY, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        AppCompatDelegate.setDefaultNightMode(savedThemeMode);
+
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
+        // 2. Padding for System Bars (Crucial for Edge-to-Edge)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            // No margin on main view, we handle it inside the components
+            v.setPadding(0, 0, 0, 0);
+
+            // Push the internal padding of the BottomNav up so icons aren't covered by gesture bar
+            bottomNavigationView.setPadding(0, 0, 0, systemBars.bottom);
+            return insets;
+        });
+
         mAuth = FirebaseAuth.getInstance();
-
-        SharedPreferences preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        // Default to MODE_NIGHT_NO (Light mode) if nothing is saved
-        int savedThemeMode = preferences.getInt(THEME_KEY, AppCompatDelegate.MODE_NIGHT_NO);
-
-        // 2. Apply the theme mode globally
-        AppCompatDelegate.setDefaultNightMode(savedThemeMode);
-        // MUST be called AFTER setDefaultNightMode
-
-
-
-        FirebaseUser user = mAuth.getCurrentUser();
-
-        if (user == null) {
-            Intent i = new Intent(MainActivity.this, LoginActivity.class);
-            startActivity(i);
+        if (mAuth.getCurrentUser() == null) {
+            startActivity(new Intent(MainActivity.this, LoginActivity.class));
             finish();
             return;
         }
 
-
-
-
         initializeViews();
         setupBottomNavigation();
-        if (savedInstanceState == null) {
-            loadHomeFragment();
-        }
-
         checkLocationPermission();
 
+        // Initial Load (No animation for the first screen)
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.fragment_container, new HomeFragment())
+                    .commit();
+        }
     }
-    private void initializeViews() {
-        // ASSUMPTION: The ID is R.id.bottom_navigation, which is fixed in activity_main.xml below.
-        bottomNavigationView = findViewById(R.id.bottom_navigation);
-        // REMOVED: fab = findViewById(R.id.main); // This line caused the ClassCastException
 
-        // Ensure proper Label Visibility Mode for the animations to work well
-        bottomNavigationView.setLabelVisibilityMode(
-                BottomNavigationView.LABEL_VISIBILITY_LABELED
-        );
+    private void initializeViews() {
+        bottomNavigationView = findViewById(R.id.bottom_navigation);
     }
 
     private void setupBottomNavigation() {
-        // Set the initial selected item's ID
-        previousMenuItemId = bottomNavigationView.getSelectedItemId();
-
-        bottomNavigationView.setOnNavigationItemSelectedListener(item -> {
+        bottomNavigationView.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
 
-            if (previousMenuItemId != itemId) {
-                animateIconColorChange(previousMenuItemId, itemId);
-                previousMenuItemId = itemId;
+            // Prevent reloading the same tab
+            if (selectedId == itemId) return false;
 
-                // Using if-else if block to avoid "constant expression required" error
-                if (itemId == R.id.nav_home) {
-                    loadHomeFragment();
-                    animateFragmentTransition();
-                    return true;
-                } else if (itemId == R.id.nav_category) {
-                    loadCategoryFragment();
-                    animateFragmentTransition();
-                    return true;
-                } else if (itemId == R.id.nav_orders) {
-                    loadOrdersFragment();
-                    animateFragmentTransition();
-                    return true;
-                } else if (itemId == R.id.nav_account) {
-                    loadAccountFragment();
-                    animateFragmentTransition();
-                    return true;
-                }
+            // 1. Play the Icon Bounce Animation
+            animateIconBounce(itemId);
+
+            // 2. Decide Animation Direction (Optional polish: Left vs Right)
+            // For now, we use a universal "fade/slide" style for simplicity and elegance.
+            Fragment selectedFragment = null;
+            if (itemId == R.id.nav_home) {
+                selectedFragment = new HomeFragment();
+            } else if (itemId == R.id.nav_category) {
+                selectedFragment = new CategoryFragment();
+            } else if (itemId == R.id.nav_orders) {
+                selectedFragment = new OrderTrackingFragment();
+            } else if (itemId == R.id.nav_account) {
+                selectedFragment = new AccountFragment();
+            }
+
+            if (selectedFragment != null) {
+                loadFragment(selectedFragment);
+                selectedId = itemId;
+                return true;
             }
             return false;
         });
-
-        // Add animation listener for menu item selection
-        bottomNavigationView.setOnNavigationItemReselectedListener(item -> {
-            // Handle reselect if needed (scroll to top, refresh, etc.)
-            animateBounceEffect(item.getItemId());
-        });
     }
 
-    private void animateIconColorChange(int fromItemId, int toItemId) {
-        View fromView = bottomNavigationView.findViewById(fromItemId);
-        View toView = bottomNavigationView.findViewById(toItemId);
+    private void loadFragment(Fragment fragment) {
+        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
 
-        if (fromView != null && toView != null) {
-            // Animate scale for better visual feedback
-            animateScale(fromView, 1.0f, 0.9f);
-            animateScale(toView, 0.9f, 1.1f);
+        // USE THE CUSTOM ANIMATIONS WE CREATED
+        transaction.setCustomAnimations(
+                R.anim.fragment_enter,     // Enter
+                R.anim.fragment_exit,      // Exit
+                R.anim.fragment_pop_enter, // Pop Enter (Back)
+                R.anim.fragment_pop_exit   // Pop Exit (Back)
+        );
 
-            // Return to normal scale
-            toView.postDelayed(() -> animateScale(toView, 1.1f, 1.0f), 150);
-        }
+        transaction.replace(R.id.fragment_container, fragment);
+        transaction.commit();
     }
 
-    private void animateScale(View view, float fromScale, float toScale) {
-        view.animate()
-                .scaleX(toScale)
-                .scaleY(toScale)
-                .setDuration(200)
-                .setInterpolator(new AccelerateDecelerateInterpolator())
-                .start();
-    }
-
-    private void animateBounceEffect(int itemId) {
+    // --- THE BOUNCE ANIMATION CODE ---
+    private void animateIconBounce(int itemId) {
         View view = bottomNavigationView.findViewById(itemId);
         if (view != null) {
+            // Animate Scale X and Y
             view.animate()
-                    .scaleX(1.2f)
-                    .scaleY(1.2f)
-                    .setDuration(100)
-                    .withEndAction(() -> view.animate()
-                            .scaleX(1.0f)
-                            .scaleY(1.0f)
-                            .setDuration(100)
-                            .start())
+                    .scaleX(1.3f)  // Grow to 130%
+                    .scaleY(1.3f)
+                    .setDuration(150)
+                    .setInterpolator(new OvershootInterpolator()) // Makes it "bounce" past the target
+                    .withEndAction(() -> {
+                        // Shrink back to normal
+                        view.animate()
+                                .scaleX(1.0f)
+                                .scaleY(1.0f)
+                                .setDuration(150)
+                                .setInterpolator(new OvershootInterpolator())
+                                .start();
+                    })
                     .start();
         }
-    }
-
-    private void animateFragmentTransition() {
-        View fragmentView = findViewById(R.id.fragment_container);
-        if (fragmentView != null) {
-            fragmentView.setAlpha(0f);
-            fragmentView.animate()
-                    .alpha(1f)
-                    .setDuration(300)
-                    .setInterpolator(new AccelerateDecelerateInterpolator())
-                    .start();
-        }
-    }
-
-    private void loadHomeFragment() {
-        Fragment fragment = new HomeFragment();
-        getSupportFragmentManager()
-                .beginTransaction()
-                .setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
-                .replace(R.id.fragment_container, fragment)
-                .commit();
-    }
-
-    private void loadCategoryFragment() {
-        Fragment fragment = new CategoryFragment();
-        getSupportFragmentManager()
-                .beginTransaction()
-                .setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
-                .replace(R.id.fragment_container, fragment)
-                .commit();
-    }
-
-    private void loadOrdersFragment() {
-        Fragment fragment = new OrderTrackingFragment();
-        getSupportFragmentManager()
-                .beginTransaction()
-                .setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
-                .replace(R.id.fragment_container, fragment)
-                .commit();
-    }
-
-    private void loadAccountFragment() {
-        Fragment fragment = new AccountFragment();
-        getSupportFragmentManager()
-                .beginTransaction()
-                .setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
-                .replace(R.id.fragment_container, fragment)
-                .commit();
     }
 
     private void checkLocationPermission() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
-
-            ActivityCompat.requestPermissions(
-                    this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
-                    LOCATION_REQUEST_CODE
-            );
-        } else {
-            // Permission Already Granted
-            getUserLocation();
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_REQUEST_CODE);
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-
-        if (requestCode == LOCATION_REQUEST_CODE) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                // Permission Granted
-                getUserLocation();
-            } else {
-                // Permission Denied
-                Toast.makeText(this, "Location permission required!", Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
-    private void getUserLocation() {
-        Toast.makeText(this, "Location Enabled!", Toast.LENGTH_SHORT).show();
-        // TODO: write your location code
+        // Handle permission result if needed
     }
 }
