@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+
     <color name="colorPrimaryDark">#5A4BBC</color>
     <color name="cardBackground">#16213E</color>
     <color name="textPrimary">#FFFFFF</color>
@@ -22,7 +21,13 @@
     <color name="background_color">#121212</color>
     <color name="surface_color">#1E1E1E</color>
 
+    <color name="brand_gold">#C5A065</color>      <color name="brand_pink">#E6B0AA</color>      <color name="brand_dark">#2E2620</color>      <color name="background_light">#FFFFFF</color>
+    <color name="background_dark">#121212</color>
 
+    <color name="input_outline_default">#E0E0E0</color>
+    <color name="input_outline_focus">#C5A065</color> <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="colorError">#B00020</color>
 
     <color name="text_hint">#757575</color>
 
@@ -61,7 +66,7 @@
     <color name="colorOnPrimary">@color/dark_charcoal</color>
     <color name="colorSurface">@color/creamy_background</color>
     <color name="colorOnSurface">@color/dark_charcoal</color>
-    <color name="colorError">#B00020</color>
+
     <color name="purple_700">#FF3700B3</color>
     <color name="red_700">#FFD32F2F</color>
     <color name="purple_200">#F8CCC9</color>
