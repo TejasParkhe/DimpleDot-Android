@@ -184,7 +184,7 @@ public class LoginActivity extends AppCompatActivity {
     private void goToPhoneAuth(String phoneNumber) {
         // If your flow requires phone verification after login, keep this.
         // If not, simply call goToHome() here.
-        Intent intent = new Intent(LoginActivity.this, PhoneAuthActivity.class);
+        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
         if (phoneNumber != null) intent.putExtra("PHONE_NUMBER", phoneNumber);
         startActivity(intent);
         finish();
