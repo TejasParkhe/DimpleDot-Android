@@ -2,18 +2,20 @@ package com.example.deempledot.SigninandSignup;
 
 import static android.content.ContentValues.TAG;
 
-import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.Patterns;
-import android.widget.Button;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -21,10 +23,23 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.deempledot.MainActivity;
 import com.example.deempledot.R;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.tasks.Task;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.Calendar;
 import java.util.HashMap;
@@ -33,12 +48,19 @@ import java.util.Map;
 public class RegisterActivity extends AppCompatActivity {
 
     private EditText etFirstName, etLastName, etEmail, etBirthdate, etPhone, etPassword, etConfirmPassword;
-    private Button btnRegister;
+    private MaterialButton btnRegister, btnGoogleSignUp;
     private TextView tvBackToLogin;
 
-    // Firebase
+    // UI Containers to hide/show fields
+    private TextInputLayout tilPassword, tilConfirmPassword;
+
+    // Firebase & Google
     private FirebaseAuth mAuth;
     private DatabaseReference mDatabase;
+    private GoogleSignInClient mGoogleSignInClient;
+
+    // Flag to track if we are in the middle of a Google Signup flow
+    private boolean isGoogleSignupInProgress = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,16 +70,19 @@ public class RegisterActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            v.setPadding(0, systemBars.top, 0, systemBars.bottom);
             return insets;
         });
 
-        // Initialize Firebase instances
         mAuth = FirebaseAuth.getInstance();
-        // Ensure you have enabled Realtime Database in your Firebase Console
         mDatabase = FirebaseDatabase.getInstance().getReference("Users");
 
-        // Initialize UI components
+        initViews();
+        setupGoogleAuth();
+        setupListeners();
+    }
+
+    private void initViews() {
         etFirstName = findViewById(R.id.et_first_name);
         etLastName = findViewById(R.id.et_last_name);
         etEmail = findViewById(R.id.et_reg_email);
@@ -65,122 +90,226 @@ public class RegisterActivity extends AppCompatActivity {
         etPhone = findViewById(R.id.et_phone);
         etPassword = findViewById(R.id.et_reg_password);
         etConfirmPassword = findViewById(R.id.et_confirm_password);
+
+        // We need parent layouts to hide passwords during Google signup
+        tilPassword = (TextInputLayout) etPassword.getParent().getParent();
+        tilConfirmPassword = (TextInputLayout) etConfirmPassword.getParent().getParent();
+
         btnRegister = findViewById(R.id.btn_register);
+        btnGoogleSignUp = findViewById(R.id.btn_google_signup);
         tvBackToLogin = findViewById(R.id.tv_back_to_login);
+    }
 
-        // Set up listeners
-        btnRegister.setOnClickListener(v -> registerUser());
-        tvBackToLogin.setOnClickListener(v -> finish()); // Go back to Login
+    private void setupGoogleAuth() {
+        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(getString(R.string.default_web_client_id))
+                .requestEmail()
+                .build();
+        mGoogleSignInClient = GoogleSignIn.getClient(this, gso);
+    }
+
+    private void setupListeners() {
+        // Dynamic click listener based on mode
+        btnRegister.setOnClickListener(v -> {
+            if (isGoogleSignupInProgress) {
+                completeGoogleRegistration();
+            } else {
+                registerManually();
+            }
+        });
+
+        btnGoogleSignUp.setOnClickListener(v -> signUpWithGoogle());
+        tvBackToLogin.setOnClickListener(v -> finish());
         etBirthdate.setOnClickListener(v -> showDatePickerDialog());
-        etBirthdate.setFocusable(false); // Disable typing for date field
     }
 
-    // --- Date Picker for Birthdate ---
-    private void showDatePickerDialog() {
-        final Calendar c = Calendar.getInstance();
-        int year = c.get(Calendar.YEAR);
-        int month = c.get(Calendar.MONTH);
-        int day = c.get(Calendar.DAY_OF_MONTH);
+    // --- 1. Google Sign Up Flow ---
 
-        DatePickerDialog datePickerDialog = new DatePickerDialog(this,
-                (view, selectedYear, selectedMonth, selectedDay) -> {
-                    // Month is 0-indexed, so add 1
-                    String selectedDate = selectedDay + "/" + (selectedMonth + 1) + "/" + selectedYear;
-                    etBirthdate.setText(selectedDate);
-                }, year, month, day);
-
-        datePickerDialog.show();
+    private void signUpWithGoogle() {
+        Intent signInIntent = mGoogleSignInClient.getSignInIntent();
+        googleSignInLauncher.launch(signInIntent);
     }
 
-    // --- Validation and Registration ---
-    private void registerUser() {
-        String firstName = etFirstName.getText().toString().trim();
-        String lastName = etLastName.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
-        String birthdate = etBirthdate.getText().toString().trim();
-        String phone = etPhone.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
-        String confirmPassword = etConfirmPassword.getText().toString().trim();
+    private final ActivityResultLauncher<Intent> googleSignInLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
+                    try {
+                        GoogleSignInAccount account = task.getResult(ApiException.class);
+                        firebaseAuthWithGoogle(account);
+                    } catch (ApiException e) {
+                        Toast.makeText(this, "Google sign up failed.", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
 
-        if (!validateInput(firstName, lastName, email, birthdate, phone, password, confirmPassword)) {
-            return;
-        }
-
-        // Show loading (Optional: Add a ProgressBar in XML and show it here)
-
-        // 1. Create user in Firebase Authentication
-        mAuth.createUserWithEmailAndPassword(email, password)
+    private void firebaseAuthWithGoogle(GoogleSignInAccount acct) {
+        AuthCredential credential = GoogleAuthProvider.getCredential(acct.getIdToken(), null);
+        mAuth.signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        Log.d(TAG, "createUserWithEmail:success");
                         FirebaseUser user = mAuth.getCurrentUser();
-
-                        // 2. Store additional details in Realtime Database
                         if (user != null) {
-                            storeUserDetails(user.getUid(), firstName, lastName, birthdate, phone);
+                            checkUserExistsOrPromptDetails(user, acct);
                         }
                     } else {
-                        Log.w(TAG, "createUserWithEmail:failure", task.getException());
-                        Toast.makeText(RegisterActivity.this, "Registration failed: " + task.getException().getMessage(),
-                                Toast.LENGTH_LONG).show();
+                        Toast.makeText(RegisterActivity.this, "Authentication Failed.", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
-    // --- Store additional data in Realtime Database ---
-    private void storeUserDetails(String userId, String firstName, String lastName, String birthdate, String phone) {
-        Map<String, Object> userDetails = new HashMap<>();
-        userDetails.put("firstName", firstName);
-        userDetails.put("lastName", lastName);
-        userDetails.put("birthdate", birthdate);
-        userDetails.put("phone", phone);
-        userDetails.put("email", mAuth.getCurrentUser().getEmail());
+    // --- 2. Intelligent Check: Exists? or Need Phone? ---
 
-        // Store data under the user's unique Firebase ID (UID)
-        mDatabase.child(userId).setValue(userDetails)
-                .addOnSuccessListener(aVoid -> {
-                    Log.d(TAG, "User data saved to Realtime DB");
-                    Toast.makeText(RegisterActivity.this, "Registration successful!", Toast.LENGTH_SHORT).show();
+    private void checkUserExistsOrPromptDetails(FirebaseUser user, GoogleSignInAccount acct) {
+        mDatabase.child(user.getUid()).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    // CASE A: User already has data (and likely a phone number). Login immediately.
+                    Toast.makeText(RegisterActivity.this, "Welcome back!", Toast.LENGTH_SHORT).show();
+                    goToMain();
+                } else {
+                    // CASE B: New User. Google doesn't give phone. WE MUST ASK FOR IT.
+                    setupFormForGoogleCompletion(acct);
+                }
+            }
 
-                    // FIXED: Go to Phone Auth instead of Home
-                    goToPhoneAuth(phone);
-                })
-                .addOnFailureListener(e -> {
-                    Log.e(TAG, "Failed to save user data: " + e.getMessage());
-                    // If DB save fails, we still have the phone number locally, so we can try to verify it
-                    goToPhoneAuth(phone);
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(RegisterActivity.this, "Database Error", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void setupFormForGoogleCompletion(GoogleSignInAccount acct) {
+        // 1. Pre-fill Name and Email from Google
+        String fullName = acct.getDisplayName();
+        String firstName = "User";
+        String lastName = "";
+
+        if (fullName != null) {
+            String[] parts = fullName.split(" ");
+            if (parts.length > 0) firstName = parts[0];
+            if (parts.length > 1) lastName = parts[parts.length - 1];
+        }
+
+        etFirstName.setText(firstName);
+        etLastName.setText(lastName);
+        etEmail.setText(acct.getEmail());
+
+        // 2. Lock fields that don't need changing
+        etEmail.setEnabled(false); // Validated by Google already
+
+        // 3. Hide Password fields (Not needed for Google Auth)
+        tilPassword.setVisibility(View.GONE);
+        tilConfirmPassword.setVisibility(View.GONE);
+
+        // 4. Update UI to prompt for Phone
+        isGoogleSignupInProgress = true; // Switch mode
+        btnGoogleSignUp.setVisibility(View.GONE); // Hide Google button
+        tvBackToLogin.setVisibility(View.GONE);
+
+        btnRegister.setText("Complete Registration");
+
+        Toast.makeText(this, "Sign-in successful! Please enter your Phone Number to finish.", Toast.LENGTH_LONG).show();
+        etPhone.requestFocus();
+    }
+
+    private void completeGoogleRegistration() {
+        // Only validate the fields we need
+        String fName = etFirstName.getText().toString().trim();
+        String lName = etLastName.getText().toString().trim();
+        String bDate = etBirthdate.getText().toString().trim();
+        String phone = etPhone.getText().toString().trim();
+        String email = etEmail.getText().toString().trim();
+
+        if (fName.isEmpty() || lName.isEmpty() || bDate.isEmpty() || phone.isEmpty()) {
+            Toast.makeText(this, "Phone Number and Birthdate are compulsory!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Save to Database directly (User is already Auth'd via Google)
+        saveUserToDatabase(mAuth.getCurrentUser().getUid(), fName, lName, bDate, phone, email);
+    }
+
+    // --- 3. Manual Registration Flow ---
+
+    private void registerManually() {
+        String fName = etFirstName.getText().toString().trim();
+        String lName = etLastName.getText().toString().trim();
+        String email = etEmail.getText().toString().trim();
+        String bDate = etBirthdate.getText().toString().trim();
+        String phone = etPhone.getText().toString().trim();
+        String pass = etPassword.getText().toString().trim();
+        String confPass = etConfirmPassword.getText().toString().trim();
+
+        if (!validateInput(fName, lName, email, bDate, phone, pass, confPass)) return;
+
+        mAuth.createUserWithEmailAndPassword(email, pass)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        FirebaseUser user = mAuth.getCurrentUser();
+                        if (user != null) {
+                            saveUserToDatabase(user.getUid(), fName, lName, bDate, phone, email);
+                        }
+                    } else {
+                        Toast.makeText(RegisterActivity.this, "Registration failed: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                    }
                 });
     }
 
-    // --- Input Validation Utility ---
+    // --- 4. Database Save (Common for both flows) ---
+
+    private void saveUserToDatabase(String uid, String fName, String lName, String bDate, String phone, String email) {
+        Map<String, Object> userMap = new HashMap<>();
+        userMap.put("firstName", fName);
+        userMap.put("lastName", lName);
+        userMap.put("birthdate", bDate);
+        userMap.put("phone", phone); // Now guaranteed to be filled
+        userMap.put("email", email);
+
+        mDatabase.child(uid).setValue(userMap)
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(RegisterActivity.this, "Account Created Successfully!", Toast.LENGTH_SHORT).show();
+                    goToMain();
+                })
+                .addOnFailureListener(e -> Toast.makeText(RegisterActivity.this, "Failed to save profile.", Toast.LENGTH_SHORT).show());
+    }
+
+    // --- Utilities ---
+
+    private void goToMain() {
+        Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+    }
+
     private boolean validateInput(String fName, String lName, String email, String bdate, String phone, String pass, String confPass) {
-        if (fName.isEmpty() || lName.isEmpty() || email.isEmpty() || bdate.isEmpty() || phone.isEmpty() || pass.isEmpty() || confPass.isEmpty()) {
-            Toast.makeText(this, "All fields are required.", Toast.LENGTH_SHORT).show();
+        if (fName.isEmpty() || lName.isEmpty() || email.isEmpty() || bdate.isEmpty() || phone.isEmpty() || pass.isEmpty()) {
+            Toast.makeText(this, "Please fill all fields.", Toast.LENGTH_SHORT).show();
             return false;
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            etEmail.setError("Invalid email address");
-            etEmail.requestFocus();
+            etEmail.setError("Invalid Email");
             return false;
         }
         if (pass.length() < 6) {
-            etPassword.setError("Password must be at least 6 characters");
-            etPassword.requestFocus();
+            etPassword.setError("Min 6 chars required");
             return false;
         }
         if (!pass.equals(confPass)) {
             etConfirmPassword.setError("Passwords do not match");
-            etConfirmPassword.requestFocus();
             return false;
         }
         return true;
     }
 
-    // --- Navigation ---
-    private void goToPhoneAuth(String phoneNumber) {
-        Intent intent = new Intent(RegisterActivity.this, PhoneAuthActivity.class);
-        intent.putExtra("PHONE_NUMBER", phoneNumber);
-        startActivity(intent);
-        finish();
+    private void showDatePickerDialog() {
+        final Calendar c = Calendar.getInstance();
+        new DatePickerDialog(this, (view, year, month, day) -> {
+            etBirthdate.setText(day + "/" + (month + 1) + "/" + year);
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
     }
 }

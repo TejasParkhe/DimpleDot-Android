@@ -1,123 +1,126 @@
 package com.example.deempledot.SigninandSignup;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Patterns;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.example.deempledot.R;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 
 public class ForgotPasswordActivity extends AppCompatActivity {
 
     private EditText etEmail;
-    private Button btnReset;
-    private TextView tvBackLogin;
+    private MaterialButton btnReset;
+    private LinearLayout btnBackLogin; // Changed to layout for bigger click area
     private FirebaseAuth mAuth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 1. Enable Edge-to-Edge for premium look
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_forgot_password);
 
-        etEmail = findViewById(R.id.et_fp_email);
-        btnReset = findViewById(R.id.btn_reset_password);
-        tvBackLogin = findViewById(R.id.tv_back_login);
-
-        // initialize firebase auth
-        mAuth = FirebaseAuth.getInstance();
-
-        btnReset.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                // read and trim email
-                String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
-
-                // basic empty check
-                if (TextUtils.isEmpty(email)) {
-                    etEmail.setError("Email is required");
-                    etEmail.requestFocus();
-                    return;
-                }
-
-                // email format validation
-                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    etEmail.setError("Please enter a valid email address");
-                    etEmail.requestFocus();
-                    return;
-                }
-
-                // proceed to reset
-                resetPassword(email);
-            }
+        // 2. Handle System Bars padding
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(0, systemBars.top, 0, systemBars.bottom);
+            return insets;
         });
 
-        tvBackLogin.setOnClickListener(v -> finish()); // Go back to Login Activity
+        // Initialize UI
+        etEmail = findViewById(R.id.et_fp_email);
+        btnReset = findViewById(R.id.btn_reset_password);
+        btnBackLogin = findViewById(R.id.layout_back_login);
+
+        // Initialize Firebase
+        mAuth = FirebaseAuth.getInstance();
+
+        btnReset.setOnClickListener(v -> handleResetClick());
+        btnBackLogin.setOnClickListener(v -> finish());
+    }
+
+    private void handleResetClick() {
+        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+
+        if (TextUtils.isEmpty(email)) {
+            etEmail.setError("Email is required");
+            etEmail.requestFocus();
+            return;
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            etEmail.setError("Please enter a valid email address");
+            etEmail.requestFocus();
+            return;
+        }
+
+        resetPassword(email);
     }
 
     private void resetPassword(String email) {
-        // disable button and show sending state
+        // Disable button to prevent double clicks
         btnReset.setEnabled(false);
-        String previousText = btnReset.getText().toString();
+        String originalText = btnReset.getText().toString();
         btnReset.setText("Sending...");
 
-        // ensure mAuth is available
         if (mAuth == null) {
-            Toast.makeText(this, "Authentication service not available. Try again later.", Toast.LENGTH_LONG).show();
-            btnReset.setEnabled(true);
-            btnReset.setText(previousText);
+            Toast.makeText(this, "Authentication service error.", Toast.LENGTH_SHORT).show();
+            resetButtonState(originalText);
             return;
         }
 
         mAuth.sendPasswordResetEmail(email)
-                .addOnCompleteListener(new OnCompleteListener<Void>() {
-                    @Override
-                    public void onComplete(Task<Void> task) {
-                        // restore button state
-                        btnReset.setEnabled(true);
-                        btnReset.setText(previousText);
+                .addOnCompleteListener(task -> {
+                    resetButtonState(originalText);
 
-                        if (task.isSuccessful()) {
-                            Toast.makeText(ForgotPasswordActivity.this,
-                                    "Reset link sent to your email. Check your inbox (or spam).",
-                                    Toast.LENGTH_LONG).show();
+                    if (task.isSuccessful()) {
+                        // Success Feedback
+                        Toast.makeText(ForgotPasswordActivity.this,
+                                "Reset link sent! Check your inbox.",
+                                Toast.LENGTH_LONG).show();
+                        etEmail.setText("");
 
-                            // optionally clear the email field
-                            etEmail.setText("");
-
-                            // finish activity so user can go back to login
-                            finish();
-                        } else {
-                            // provide a helpful error message
-                            String error = "Failed to send reset email. Please try again.";
-                            if (task.getException() != null && task.getException().getMessage() != null) {
-                                String ex = task.getException().getMessage();
-                                // simplify some common messages (optional)
-                                if (ex.contains("There is no user record corresponding")) {
-                                    error = "No account exists with this email.";
-                                } else {
-                                    error = ex;
-                                }
+                        // Optional: Navigate back to login automatically after delay
+                        finish();
+                    } else {
+                        // Error Handling
+                        String errorMsg = "Failed to send email.";
+                        if (task.getException() != null) {
+                            String ex = task.getException().getMessage();
+                            if (ex != null && ex.contains("no user record")) {
+                                errorMsg = "No account found with this email.";
+                            } else {
+                                errorMsg = ex;
                             }
-                            Toast.makeText(ForgotPasswordActivity.this, error, Toast.LENGTH_LONG).show();
                         }
+                        Toast.makeText(ForgotPasswordActivity.this, errorMsg, Toast.LENGTH_LONG).show();
                     }
                 })
                 .addOnFailureListener(e -> {
-                    // This catches network / permission failures etc.
-                    btnReset.setEnabled(true);
-                    btnReset.setText(previousText);
-                    String msg = e.getMessage() != null ? e.getMessage() : "Error while sending reset email.";
-                    Toast.makeText(ForgotPasswordActivity.this, msg, Toast.LENGTH_LONG).show();
+                    resetButtonState(originalText);
+                    Toast.makeText(ForgotPasswordActivity.this, "Network Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private void resetButtonState(String originalText) {
+        btnReset.setEnabled(true);
+        btnReset.setText(originalText);
     }
 }
