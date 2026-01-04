@@ -108,7 +108,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 holder.tvOriginalPrice.setPaintFlags(holder.tvOriginalPrice.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
 
                 // Show discount percentage
-                holder.tvDiscount.setText("-" + product.getDiscount() + "%");
+                holder.tvDiscount.setText(product.getDiscount() + "%");
                 holder.tvDiscount.setVisibility(View.VISIBLE);
 
                 if (holder.cardDiscount != null) holder.cardDiscount.setVisibility(View.VISIBLE);
