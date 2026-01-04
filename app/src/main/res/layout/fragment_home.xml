@@ -40,7 +40,7 @@
                         android:textSize="24sp"
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-black"
-                        android:textColor="?attr/colorPrimary"
+                        android:textColor="@color/brand_gold"
                         android:layout_centerVertical="true"/>
 
                     <LinearLayout
@@ -55,15 +55,14 @@
                             android:id="@+id/iconBlink"
                             android:layout_width="28dp"
                             android:layout_height="28dp"
-                            android:src="@drawable/ic_star_filled"
+                            android:src="@drawable/ic_add_alert"
                             app:tint="@color/brand_gold"
                             android:layout_marginEnd="16dp"/>
 
                         <FrameLayout
                             android:id="@+id/btnCart"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_icon_circle_subtle"
+                            android:layout_width="43dp"
+                            android:layout_height="43dp"
                             android:clickable="true"
                             android:focusable="true">
                             <ImageView
