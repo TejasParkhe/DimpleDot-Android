@@ -5,17 +5,23 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:padding="16dp"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="16dp">
 
-    <ImageView
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_icon_circle_subtle"> <ImageView
         android:id="@+id/icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:src="@drawable/ic_info"
-        app:tint="?attr/colorOnSurfaceVariant"/>
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_gravity="center"
+        android:src="@drawable/ic_default_avatar"
+        app:tint="?attr/colorPrimary"/>
+    </FrameLayout>
 
     <TextView
         android:id="@+id/title"
@@ -23,13 +29,14 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginStart="16dp"
-        android:text="Option"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:text="Option Title"
+        android:textSize="16sp"
+        android:fontFamily="sans-serif-medium"
         android:textColor="?attr/colorOnSurface"/>
 
     <ImageView
-        android:layout_width="16dp"
-        android:layout_height="16dp"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
         android:src="@drawable/ic_arrow_forward"
         app:tint="?attr/colorOutline"/>
 </LinearLayout>

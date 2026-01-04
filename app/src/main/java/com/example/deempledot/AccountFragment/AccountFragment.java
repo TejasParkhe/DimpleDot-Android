@@ -4,21 +4,23 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log; // Added for professional logging
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.view.animation.TranslateAnimation;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import com.example.deempledot.AboutUsActivity.AboutUsActivity;
 import com.example.deempledot.AddressBookActivity.AddressBookActivity;
@@ -28,7 +30,9 @@ import com.example.deempledot.NotificationPrefActivity;
 import com.example.deempledot.PaymentMethodesActivity.PaymentMethodsActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.SigninandSignup.LoginActivity;
-import com.example.deempledot.WishlistActivity.WishlistActivity; // Add this import
+import com.example.deempledot.WishlistActivity.WishlistActivity;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder; // Use Material Dialog
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -40,7 +44,7 @@ import com.google.firebase.database.ValueEventListener;
 
 public class AccountFragment extends Fragment {
 
-    private static final String TAG = "AccountFragment"; // Professional log tag
+    private static final String TAG = "AccountFragment";
     private static final String PREFS_NAME = "AppPrefs";
     private static final String THEME_KEY = "current_theme";
 
@@ -49,57 +53,65 @@ public class AccountFragment extends Fragment {
     private SwipeRefreshLayout swipeRefreshLayout;
     private ProgressBar progressBar;
     private TextView txtName, txtContactInfo;
+    private MaterialCardView cardProfile; // Reference for animation
 
-    public AccountFragment() {
-        // Required empty public constructor
-    }
-
-    public static AccountFragment newInstance() {
-        return new AccountFragment();
-    }
+    public AccountFragment() {}
 
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_account, container, false);
 
-        // 1. Initialize UI
         initUI(view);
 
-        // 2. Load Data
+        // Start Entry Animation
+        animateProfileCard();
+
         loadUserData();
-
-        // 3. Setup Listeners
         setupListeners(view);
-
-        // 4. Setup Theme Logic
         setupThemeLogic(view);
 
         return view;
     }
 
     private void initUI(View view) {
-        // Initialization of all views
         swipeRefreshLayout = view.findViewById(R.id.swipeRefreshLayout);
         progressBar = view.findViewById(R.id.progressBarAccount);
         txtName = view.findViewById(R.id.textViewUserName);
         txtContactInfo = view.findViewById(R.id.textViewPhoneNumber);
         themeSwitch = view.findViewById(R.id.themeSwitch);
+        cardProfile = view.findViewById(R.id.cardProfile);
+
+        // Color for Swipe Refresh
+        swipeRefreshLayout.setColorSchemeResources(R.color.brand_primary);
+    }
+
+    // Smooth Entry Animation for the Profile Card
+    private void animateProfileCard() {
+        if(cardProfile != null) {
+            Animation slideUp = new TranslateAnimation(0, 0, 100, 0);
+            slideUp.setDuration(400);
+
+            Animation fadeIn = new AlphaAnimation(0, 1);
+            fadeIn.setDuration(400);
+
+            cardProfile.startAnimation(slideUp);
+        }
     }
 
     private void setupListeners(View view) {
-        // Setup Pull-to-Refresh
         swipeRefreshLayout.setOnRefreshListener(this::loadUserData);
 
-        // Setup Menu Options
+        // Core Features
         setupMenuOption(view.findViewById(R.id.btnMyOrders), "My Orders", R.drawable.ic_orders, MyOrdersActivity.class);
-        setupMenuOption(view.findViewById(R.id.btnWishlist), "My Wishlist", R.drawable.ic_favorite_outline, WishlistActivity.class); // Wishlist option added
+        setupMenuOption(view.findViewById(R.id.btnWishlist), "My Wishlist", R.drawable.ic_favorite_outline, WishlistActivity.class);
         setupMenuOption(view.findViewById(R.id.btnAddressBook), "Address Book", R.drawable.ic_address, AddressBookActivity.class);
         setupMenuOption(view.findViewById(R.id.btnPaymentMethods), "Payment Methods", R.drawable.ic_payment, PaymentMethodsActivity.class);
+
+        // Settings
         setupMenuOption(view.findViewById(R.id.btnNotificationPref), "Notifications", R.drawable.ic_notifications, NotificationPrefActivity.class);
         setupMenuOption(view.findViewById(R.id.btnAboutUs), "About Us", R.drawable.ic_info, AboutUsActivity.class);
 
-        // Custom Click Listeners
+        // Custom Actions
         setupMenuOption(view.findViewById(R.id.btnShareApp), "Share App", R.drawable.ic_share, null);
         view.findViewById(R.id.btnShareApp).setOnClickListener(v -> shareApp());
 
@@ -111,11 +123,9 @@ public class AccountFragment extends Fragment {
         FirebaseUser firebaseUser = FirebaseAuth.getInstance().getCurrentUser();
 
         if (firebaseUser != null) {
-            // Show loading indicator only if not refreshing
             if (!swipeRefreshLayout.isRefreshing()) {
                 progressBar.setVisibility(View.VISIBLE);
             }
-            Log.d(TAG, "Attempting to load user data for UID: " + firebaseUser.getUid());
 
             DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("Users").child(firebaseUser.getUid());
             userRef.addListenerForSingleValueEvent(new ValueEventListener() {
@@ -123,36 +133,29 @@ public class AccountFragment extends Fragment {
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     stopLoading();
 
-                    // Safely retrieve first name and last name
                     String firstName = snapshot.child("firstName").getValue(String.class);
                     String lastName = snapshot.child("lastName").getValue(String.class);
                     Object phoneObj = snapshot.child("phone").getValue();
                     String phone = (phoneObj != null) ? String.valueOf(phoneObj) : null;
 
-                    // Construct Full Name
                     String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
 
-                    // Set UI Text
-                    txtName.setText(fullName.isEmpty() ? "User Account" : fullName);
+                    txtName.setText(fullName.isEmpty() ? "Welcome, User" : fullName);
                     txtContactInfo.setText(phone != null && !phone.isEmpty() ? phone : firebaseUser.getEmail());
-
-                    Log.d(TAG, "User data loaded: " + fullName + " / " + txtContactInfo.getText());
                 }
 
                 @Override
                 public void onCancelled(@NonNull DatabaseError error) {
                     stopLoading();
                     if (isAdded()) {
-                        Log.e(TAG, "Failed to load profile: " + error.getMessage());
-                        Toast.makeText(requireContext(), "Failed to load profile.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(requireContext(), "Could not refresh profile.", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
         } else {
             stopLoading();
             txtName.setText("Guest User");
-            txtContactInfo.setText("Sign in to access features");
-            Log.d(TAG, "No Firebase user found. Showing guest view.");
+            txtContactInfo.setText("Please sign in");
         }
     }
 
@@ -187,7 +190,7 @@ public class AccountFragment extends Fragment {
 
     private int getSavedThemeMode() {
         SharedPreferences preferences = requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return preferences.getInt(THEME_KEY, AppCompatDelegate.MODE_NIGHT_NO);
+        return preferences.getInt(THEME_KEY, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
     }
 
     private void saveThemeMode(int mode) {
@@ -211,17 +214,17 @@ public class AccountFragment extends Fragment {
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType("text/plain");
         shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Check out DeempleDot!");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, "Download the app now: [Your App Store Link Here]");
+        shareIntent.putExtra(Intent.EXTRA_TEXT, "Shop premium cosmetics on DeempleDot: https://play.google.com/store/apps/details?id=" + requireContext().getPackageName());
         startActivity(Intent.createChooser(shareIntent, "Share via"));
     }
 
     private void logout() {
-        new AlertDialog.Builder(requireContext())
+        // Use Material Design Dialog
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Log Out")
-                .setMessage("Are you sure you want to log out?")
-                .setPositiveButton("Yes", (dialog, which) -> {
+                .setMessage("Are you sure you want to log out of DeempleDot?")
+                .setPositiveButton("Log Out", (dialog, which) -> {
                     FirebaseAuth.getInstance().signOut();
-                    Log.i(TAG, "User logged out. Navigating to LoginActivity.");
                     Intent intent = new Intent(requireActivity(), LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
