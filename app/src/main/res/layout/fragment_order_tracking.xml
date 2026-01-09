@@ -135,7 +135,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:src="@drawable/ic_shopping_bag"
+                                android:src="@drawable/shopping_cart"
                                 app:tint="?attr/colorPrimary" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
