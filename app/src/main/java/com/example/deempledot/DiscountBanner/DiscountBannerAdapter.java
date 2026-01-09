@@ -46,6 +46,11 @@ public class DiscountBannerAdapter extends RecyclerView.Adapter<DiscountBannerAd
         if (banner.getTitle() != null) {
             holder.tvTitle.setText(banner.getTitle());
         }
+        if(banner.getSubtitle()!=null){
+            holder.tvSubtitle.setText(banner.getSubtitle());
+        }
+        // 3. Set the Subtitle Text (if available)
+
 
         holder.itemView.setOnClickListener(v -> listener.onBannerClick(banner));
     }
@@ -55,12 +60,15 @@ public class DiscountBannerAdapter extends RecyclerView.Adapter<DiscountBannerAd
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView imageView;
-        TextView tvTitle; // Added TextView reference
+        TextView tvTitle,tvSubtitle; // Added TextView reference
+
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             imageView = itemView.findViewById(R.id.imgDiscountBanner);
             tvTitle = itemView.findViewById(R.id.tvDiscountTitle); // Initialized TextView
+            tvSubtitle = itemView.findViewById(R.id.tvDiscountSubtitle); // Initialized TextView
+
         }
     }
 }

@@ -5,9 +5,12 @@
     android:id="@+id/card_banner"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-
- >
+    android:layout_margin="6dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="2dp"
+    app:cardBackgroundColor="@android:color/white"
+    android:clickable="true"
+    android:focusable="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +19,7 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="160dp">
+            android:layout_height="140dp">
 
             <ImageView
                 android:id="@+id/imgDiscountBanner"
@@ -25,28 +28,48 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/placeholder_image"
                 android:contentDescription="Offer Image"
-                android:background="#F0F0F0"/>
+                android:background="#F5F5F5"/>
 
-
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#05000000"/>
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:gravity="center"
+            android:paddingVertical="10dp"
+            android:paddingHorizontal="8dp"
+            android:background="?attr/colorSurface">
 
             <TextView
                 android:id="@+id/tvDiscountTitle"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Summer Collection"
+                android:text="Summer Sale"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="16sp"
-                android:textAlignment="center"
+                android:textSize="13sp"
                 android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
                 android:maxLines="1"
                 android:ellipsize="end"/>
+
+            <TextView
+                android:id="@+id/tvDiscountSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Up to 50% Off"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="11sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"/>
+
         </LinearLayout>
 
     </LinearLayout>

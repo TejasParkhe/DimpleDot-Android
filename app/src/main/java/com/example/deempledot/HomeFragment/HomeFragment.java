@@ -52,6 +52,7 @@ import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.firebase.auth.FirebaseAuth;
@@ -75,8 +76,10 @@ public class HomeFragment extends Fragment {
     private TabLayout tabIndicator;
     private RecyclerView rvCategories, rvDiscountBanners, rvNewArrivals, rvBestSelling, rvVideoImages;
     private TextView tvHeaderAddress;
-    private ImageView imgTrendingBanner; // Changed from VideoView
-    private ImageView iconBlink; // The blinking icon
+    private ImageView imgTrendingBanner;
+    private ImageView iconBlink;
+
+    private MaterialCardView searchCard; // New Search Card Reference
 
     // Adapters & Lists
     private BannerAdapter bannerAdapter;
@@ -94,7 +97,7 @@ public class HomeFragment extends Fragment {
     private final ArrayList<String> idListNewArrivals = new ArrayList<>();
     private final ArrayList<String> idListBestSelling = new ArrayList<>();
 
-    // Category Logic (Fetched from Firebase now)
+    // Category Logic
     private HomeCategoryAdapter categoryAdapter;
     private final List<Category> categoryList = new ArrayList<>();
 
@@ -118,8 +121,9 @@ public class HomeFragment extends Fragment {
 
         initViews(root);
         startBlinkAnimation();
+        setupSearchLogic(); // Setup Search
 
-        fetchCategories(); // Live Firebase Data
+        fetchCategories();
         setupMainBanner();
         setupDiscountBanners();
         setupProductLists();
@@ -136,14 +140,11 @@ public class HomeFragment extends Fragment {
         rvCategories = root.findViewById(R.id.rvCategories);
         rvDiscountBanners = root.findViewById(R.id.rvDiscountBanners);
         tvHeaderAddress = root.findViewById(R.id.tvHeaderAddress);
+        searchCard = root.findViewById(R.id.searchCard); // Initialize Search
 
-        // New Image Banner & Best Selling
         imgTrendingBanner = root.findViewById(R.id.imgTrendingBanner);
         rvBestSelling = root.findViewById(R.id.rvBestSelling);
-
-        // Blinking Icon
         iconBlink = root.findViewById(R.id.iconBlink);
-
         rvVideoImages = root.findViewById(R.id.rvVideoImages);
         rvNewArrivals = root.findViewById(R.id.rvNewArrivals);
 
@@ -152,6 +153,25 @@ public class HomeFragment extends Fragment {
 
         root.findViewById(R.id.layoutAddressHeader).setOnClickListener(v -> startActivity(new Intent(getActivity(), AddressBookActivity.class)));
         root.findViewById(R.id.btnCart).setOnClickListener(v -> startActivity(new Intent(getActivity(), CartActivity.class)));
+    }
+
+    // --- Search Logic Implementation ---
+    private void setupSearchLogic() {
+        if (searchCard != null) {
+            searchCard.setOnClickListener(v -> {
+                // Assuming ProductListActivity can handle search or you can open a SearchActivity
+                // Since I don't see SearchActivity code, I'll direct to ProductListActivity with a flag
+                // or you can replace this with: startActivity(new Intent(getContext(), SearchActivity.class));
+
+                Intent intent = new Intent(getContext(), ProductListActivity.class);
+                intent.putExtra("title", "Search");
+                intent.putExtra("isSearchMode", true); // Handle this boolean in ProductListActivity if needed
+                startActivity(intent);
+
+                // OR simpler if you just want to prompt
+                // Toast.makeText(getContext(), "Search clicked", Toast.LENGTH_SHORT).show();
+            });
+        }
     }
 
     private void startBlinkAnimation() {
@@ -165,13 +185,11 @@ public class HomeFragment extends Fragment {
         scaleDown.start();
     }
 
-    // --- 1. Realtime Categories ---
     private void fetchCategories() {
         categoryAdapter = new HomeCategoryAdapter(requireContext(), categoryList);
         rvCategories.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         rvCategories.setAdapter(categoryAdapter);
 
-        // Fetch from Firebase "Categories" node
         FirebaseDatabase.getInstance().getReference("Categories").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -185,13 +203,10 @@ public class HomeFragment extends Fragment {
                 }
                 categoryAdapter.notifyDataSetChanged();
             }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) { }
+            @Override public void onCancelled(@NonNull DatabaseError error) { }
         });
     }
 
-    // --- 2. Trending Section (Image) ---
     private void fetchVideoBannerData() {
         DatabaseReference trendingRef = FirebaseDatabase.getInstance().getReference("VideoBanners").child("banner_1");
         trendingRef.addValueEventListener(new ValueEventListener() {
@@ -199,7 +214,6 @@ public class HomeFragment extends Fragment {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded() || !snapshot.exists()) return;
 
-                // We use 'imageUrl' or fallback to 'videoUrl'
                 String imageUrl = snapshot.child("imageUrl").getValue(String.class);
                 if (imageUrl == null) imageUrl = snapshot.child("videoUrl").getValue(String.class);
 
@@ -223,20 +237,17 @@ public class HomeFragment extends Fragment {
     }
 
     private void setupProductLists() {
-        // New Arrivals
         adapterNewArrivals = new ProductAdapter(listNewArrivals, this::onProductClicked);
         rvNewArrivals.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rvNewArrivals.setAdapter(adapterNewArrivals);
 
-        // Best Selling (New)
         adapterBestSelling = new ProductAdapter(listBestSelling, this::onProductClicked);
         rvBestSelling.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rvBestSelling.setAdapter(adapterBestSelling);
 
-        // Fetch Data
         fetchSectionData("HomeNewArrivals", listNewArrivals, adapterNewArrivals, idListNewArrivals);
         fetchSectionData("HomeBestSelling", listBestSelling, adapterBestSelling, idListBestSelling);
-        fetchVideoBannerData(); // Now fetches Image
+        fetchVideoBannerData();
 
         videoImageAdapter = new VideoImageAdapter(videoImageList, model -> {
             if (model.productList != null) {
@@ -454,7 +465,6 @@ public class HomeFragment extends Fragment {
         startContinuousTracking();
     }
 
-    // --- Internal Category Adapter ---
     public static class HomeCategoryAdapter extends RecyclerView.Adapter<HomeCategoryAdapter.ViewHolder> {
         private Context context;
         private List<Category> list;
@@ -478,11 +488,6 @@ public class HomeFragment extends Fragment {
                     .into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {
-                // Navigate to ProductListActivity with Title (similar to a category click)
-                // Note: The structure of ProductListActivity expects "title" and optional "productIds"
-                // For a full category browse, passing just title might require logic in ProductListActivity
-                // to load products by category, OR we pass null list.
-                // For now, let's keep it simple: Just open the activity with title.
                 Intent intent = new Intent(context, ProductListActivity.class);
                 intent.putExtra("title", item.getName());
                 context.startActivity(intent);
