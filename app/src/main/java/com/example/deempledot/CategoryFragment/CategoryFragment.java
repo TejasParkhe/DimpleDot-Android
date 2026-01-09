@@ -1,18 +1,18 @@
 package com.example.deempledot.CategoryFragment;
 
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AnimationUtils;
-import android.view.animation.LayoutAnimationController;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SearchView;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -21,8 +21,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -36,61 +34,42 @@ import java.util.Map;
 public class CategoryFragment extends Fragment {
 
     private MaterialToolbar toolbar;
-    private MaterialCardView searchCard;
-    private RecyclerView rvMainCategories;
-    private View loadingIndicator;
-    private View emptyStateLayout;
-    private View errorStateLayout;
+    private SearchView searchView;
+    private RecyclerView recyclerView;
+    private ProgressBar loadingIndicator;
     private TextView txtErrorMessage;
-    private View contentScrollView;
 
     private DatabaseReference categoriesRef;
 
+    // Adapters
     private CategoryAdapter categoryAdapter;
     private SubCategoryAdapter subCategoryAdapter;
     private ItemsAdapter itemsAdapter;
+    private SearchResultsAdapter searchAdapter;
 
+    // Data Lists
     private final List<Category> categoryList = new ArrayList<>();
     private final List<SubCategory> subCategoryList = new ArrayList<>();
     private final List<Map.Entry<String, CategoryItem>> productList = new ArrayList<>();
 
-    private enum ViewState {
-        CATEGORIES, SUBCATEGORIES, PRODUCTS
-    }
+    // Search Data
+    private final List<SearchResult> allSearchableItems = new ArrayList<>();
+    private final List<SearchResult> currentSearchResults = new ArrayList<>();
 
+    // State Management
+    private enum ViewState { CATEGORIES, SUBCATEGORIES, PRODUCTS, SEARCH }
     private ViewState currentViewState = ViewState.CATEGORIES;
-    private String currentCategoryName = "";
-    private String currentSubCategoryName = "";
-    private String currentCategoryId = "";
-    private String currentSubCategoryId = "";
+    private String lastCategoryId = "";
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Handle Back Button
         requireActivity().getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (currentViewState == ViewState.SUBCATEGORIES) {
-                    showCategories();
-                } else if (currentViewState == ViewState.PRODUCTS) {
-                    Category parentCategory = null;
-                    for (Category cat : categoryList) {
-                        if (cat.getId().equals(currentCategoryId)) {
-                            parentCategory = cat;
-                            break;
-                        }
-                    }
-                    if (parentCategory != null) {
-                        showSubCategories(parentCategory);
-                    } else {
-                        showCategories();
-                    }
-                } else {
-                    setEnabled(false);
-                    requireActivity().getOnBackPressedDispatcher().onBackPressed();
-                    setEnabled(true);
-                }
+                handleBackNavigation();
             }
         });
     }
@@ -98,14 +77,13 @@ public class CategoryFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_category, container, false);
-        initializeViews(view);
-        setupToolbar();
-        setupSearch();
-        setupRecyclerView();
-        setupRetryButtons();
-        initializeFirebase();
 
-        showLoading(true);
+        initializeViews(view);
+        setupRecyclerViews();
+        setupSearch();
+
+        // Load Data
+        categoriesRef = FirebaseDatabase.getInstance().getReference("Categories");
         fetchCategories();
 
         return view;
@@ -113,130 +91,132 @@ public class CategoryFragment extends Fragment {
 
     private void initializeViews(View view) {
         toolbar = view.findViewById(R.id.toolbarCategory);
-        searchCard = view.findViewById(R.id.searchCard);
-        rvMainCategories = view.findViewById(R.id.rvMainCategories);
+        searchView = view.findViewById(R.id.searchView);
+        recyclerView = view.findViewById(R.id.rvMainCategories);
         loadingIndicator = view.findViewById(R.id.loadingIndicator);
-        emptyStateLayout = view.findViewById(R.id.emptyStateLayout);
-        errorStateLayout = view.findViewById(R.id.errorStateLayout);
         txtErrorMessage = view.findViewById(R.id.txtErrorMessage);
-        contentScrollView = view.findViewById(R.id.contentScrollView);
     }
 
-    private void setupToolbar() {
-        toolbar.setNavigationOnClickListener(v -> {
-            if (currentViewState == ViewState.SUBCATEGORIES) {
-                showCategories();
-            } else if (currentViewState == ViewState.PRODUCTS) {
-                requireActivity().getOnBackPressedDispatcher().onBackPressed();
-            }
-        });
-        toolbar.setNavigationIcon(null);
+    private void setupRecyclerViews() {
+        // Initialize all adapters
+        categoryAdapter = new CategoryAdapter(getContext(), categoryList, this::showSubCategories);
+        subCategoryAdapter = new SubCategoryAdapter(getContext(), subCategoryList, this::showProducts);
+        itemsAdapter = new ItemsAdapter(getContext(), productList, this::showProductListActivity);
+        searchAdapter = new SearchResultsAdapter(currentSearchResults, this::handleSearchResultClick);
+
+        // Default View
+        showCategories();
     }
 
     private void setupSearch() {
-        searchCard.setOnClickListener(v -> {
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Search")
-                    .setMessage("Search functionality coming soon!")
-                    .setPositiveButton("OK", null)
-                    .show();
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                performSearch(query);
+                searchView.clearFocus();
+                return true;
+            }
+
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                performSearch(newText);
+                return true;
+            }
+        });
+
+        searchView.setOnCloseListener(() -> {
+            showCategories();
+            return false;
         });
     }
 
-    private void setupRecyclerView() {
-        rvMainCategories.setLayoutManager(new GridLayoutManager(getContext(), 2));
-        categoryAdapter = new CategoryAdapter(getContext(), categoryList, this::showSubCategories);
-        subCategoryAdapter = new SubCategoryAdapter(getContext(), subCategoryList, this::showProducts);
-        itemsAdapter = new ItemsAdapter(getContext(), productList, this::showProductList);
-        rvMainCategories.setAdapter(categoryAdapter);
-    }
-
-    private void setupRetryButtons() {
-        View btnRetryEmpty = emptyStateLayout.findViewById(R.id.btnRetryEmpty);
-        View btnRetryError = errorStateLayout.findViewById(R.id.btnRetryError);
-        if (btnRetryEmpty != null) btnRetryEmpty.setOnClickListener(v -> retryFetchingCategories());
-        if (btnRetryError != null) btnRetryError.setOnClickListener(v -> retryFetchingCategories());
-    }
-
-    private void retryFetchingCategories() {
-        showLoading(true);
-        fetchCategories();
-    }
-
-    private void initializeFirebase() {
-        categoriesRef = FirebaseDatabase.getInstance().getReference("Categories");
-        categoriesRef.keepSynced(true);
-    }
-
+    // --- DATA FETCHING ---
     private void fetchCategories() {
+        loadingIndicator.setVisibility(View.VISIBLE);
         categoriesRef.addValueEventListener(new ValueEventListener() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 categoryList.clear();
-                if (!dataSnapshot.exists()) {
-                    showEmptyState("No categories available");
-                    return;
-                }
-                for (DataSnapshot categorySnapshot : dataSnapshot.getChildren()) {
-                    Category category = categorySnapshot.getValue(Category.class);
-                    if (category != null) {
-                        if (category.getId() == null) category.setId(categorySnapshot.getKey());
-                        categoryList.add(category);
+                allSearchableItems.clear(); // Clear search cache
+
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    Category cat = ds.getValue(Category.class);
+                    if (cat != null) {
+                        if (cat.getId() == null) cat.setId(ds.getKey());
+                        categoryList.add(cat);
+
+                        // Add to Global Search Index
+                        allSearchableItems.add(new SearchResult(cat.getId(), cat.getName(), cat.getIcon(), SearchResult.TYPE_CATEGORY, cat));
+
+                        // Index Subcategories
+                        if (cat.getSubcategories() != null) {
+                            for (Map.Entry<String, SubCategory> subEntry : cat.getSubcategories().entrySet()) {
+                                SubCategory sub = subEntry.getValue();
+                                if (sub.getId() == null) sub.setId(subEntry.getKey());
+                                allSearchableItems.add(new SearchResult(sub.getId(), sub.getName(), sub.getIcon(), SearchResult.TYPE_SUBCATEGORY, sub));
+
+                                // Index Items (Products)
+                                if (sub.getItems() != null) {
+                                    for (Map.Entry<String, CategoryItem> itemEntry : sub.getItems().entrySet()) {
+                                        CategoryItem item = itemEntry.getValue();
+                                        allSearchableItems.add(new SearchResult(itemEntry.getKey(), item.getName(), item.getIcon(), SearchResult.TYPE_ITEM, item));
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                if (categoryList.isEmpty()) {
-                    showEmptyState("No categories found");
-                } else {
-                    showContent();
-                    if (currentViewState == ViewState.CATEGORIES) {
-                        categoryAdapter.updateCategories(categoryList);
-                        runLayoutAnimation();
-                    }
+                loadingIndicator.setVisibility(View.GONE);
+
+                // Update UI if we are on the main screen
+                if (currentViewState == ViewState.CATEGORIES) {
+                    categoryAdapter.updateCategories(categoryList);
+                    categoryAdapter.notifyDataSetChanged();
                 }
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError databaseError) {
-                showErrorState("Failed to load: " + databaseError.getMessage());
+            public void onCancelled(@NonNull DatabaseError error) {
+                loadingIndicator.setVisibility(View.GONE);
+                Toast.makeText(getContext(), "Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    // --- NAVIGATION & VIEWS ---
+
+    private void showCategories() {
+        currentViewState = ViewState.CATEGORIES;
+        toolbar.setTitle("Categories");
+        toolbar.setNavigationIcon(null); // No back arrow on root
+
+        recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 2));
+        recyclerView.setAdapter(categoryAdapter);
+        txtErrorMessage.setVisibility(View.GONE);
     }
 
     private void showSubCategories(Category category) {
         currentViewState = ViewState.SUBCATEGORIES;
-        currentCategoryName = category.getName();
-        currentCategoryId = category.getId();
-        currentSubCategoryName = "";
-        currentSubCategoryId = "";
-
+        lastCategoryId = category.getId();
         toolbar.setTitle(category.getName());
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
+        toolbar.setNavigationOnClickListener(v -> handleBackNavigation());
 
         subCategoryList.clear();
         if (category.getSubcategories() != null) {
             for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
                 SubCategory sub = entry.getValue();
-                if (sub.getId() == null) sub.setId(entry.getKey());
+                sub.setId(entry.getKey());
                 subCategoryList.add(sub);
             }
         }
 
-        if (subCategoryList.isEmpty()) {
-            showEmptyState("No subcategories available");
-        } else {
-            showContent();
-            rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
-            rvMainCategories.setAdapter(subCategoryAdapter);
-            subCategoryAdapter.notifyDataSetChanged();
-            runLayoutAnimation();
-        }
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerView.setAdapter(subCategoryAdapter);
     }
 
     private void showProducts(SubCategory subCategory) {
         currentViewState = ViewState.PRODUCTS;
-        currentSubCategoryName = subCategory.getName();
-        currentSubCategoryId = subCategory.getId();
-
         toolbar.setTitle(subCategory.getName());
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
 
@@ -245,87 +225,94 @@ public class CategoryFragment extends Fragment {
             productList.addAll(subCategory.getItems().entrySet());
         }
 
-        if (productList.isEmpty()) {
-            showEmptyState("No items available");
-        } else {
-            showContent();
-            rvMainCategories.setLayoutManager(new LinearLayoutManager(getContext()));
-            rvMainCategories.setAdapter(itemsAdapter);
-            itemsAdapter.notifyDataSetChanged();
-            runLayoutAnimation();
-        }
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerView.setAdapter(itemsAdapter);
     }
 
-    // --- KEY UPDATE: Extracting IDs correctly ---
-    private void showProductList(CategoryItem item) {
-        Intent intent = new Intent(getActivity(), ProductListActivity.class);
-
-        // Pass UI Title
+    private void showProductListActivity(CategoryItem item) {
+        Intent intent = new Intent(getContext(), ProductListActivity.class);
         intent.putExtra("title", item.getName());
 
-        // Extract Keys where Value is true (or just Keys if structure is "prodId": true)
         if (item.getProductList() != null && !item.getProductList().isEmpty()) {
-            ArrayList<String> productIdsToLoad = new ArrayList<>(item.getProductList().keySet());
-            // Using "productIds" to match ProductListActivity
-            intent.putStringArrayListExtra("productIds", productIdsToLoad);
+            ArrayList<String> ids = new ArrayList<>(item.getProductList().keySet());
+            intent.putStringArrayListExtra("productIds", ids);
         } else {
             intent.putStringArrayListExtra("productIds", new ArrayList<>());
         }
-
         startActivity(intent);
     }
 
-    private void showCategories() {
-        currentViewState = ViewState.CATEGORIES;
-        currentCategoryName = "";
-        currentCategoryId = "";
+    // --- SEARCH LOGIC ---
 
-        toolbar.setTitle("Categories");
-        toolbar.setNavigationIcon(null);
+    private void performSearch(String query) {
+        if (query == null || query.isEmpty()) {
+            if (currentViewState == ViewState.SEARCH) showCategories();
+            return;
+        }
 
-        rvMainCategories.setLayoutManager(new GridLayoutManager(getContext(), 2));
-        rvMainCategories.setAdapter(categoryAdapter);
-        showContent();
-        runLayoutAnimation();
+        currentViewState = ViewState.SEARCH;
+        currentSearchResults.clear();
+        String lowerQuery = query.toLowerCase();
+
+        for (SearchResult item : allSearchableItems) {
+            if (item.getName() != null && item.getName().toLowerCase().contains(lowerQuery)) {
+                currentSearchResults.add(item);
+            }
+        }
+
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerView.setAdapter(searchAdapter);
+        searchAdapter.notifyDataSetChanged();
+
+        if (currentSearchResults.isEmpty()) {
+            txtErrorMessage.setVisibility(View.VISIBLE);
+            txtErrorMessage.setText("No results for '" + query + "'");
+        } else {
+            txtErrorMessage.setVisibility(View.GONE);
+        }
     }
 
-    private void runLayoutAnimation() {
-        final Context context = rvMainCategories.getContext();
-        final LayoutAnimationController controller =
-                AnimationUtils.loadLayoutAnimation(context, R.anim.layout_animation_fall_down);
-        rvMainCategories.setLayoutAnimation(controller);
-        rvMainCategories.getAdapter().notifyDataSetChanged();
-        rvMainCategories.scheduleLayoutAnimation();
+    private void handleSearchResultClick(SearchResult result) {
+        if (result.getType() == SearchResult.TYPE_CATEGORY) {
+            showSubCategories((Category) result.getSourceObject());
+        } else if (result.getType() == SearchResult.TYPE_SUBCATEGORY) {
+            showProducts((SubCategory) result.getSourceObject());
+        } else if (result.getType() == SearchResult.TYPE_ITEM) {
+            showProductListActivity((CategoryItem) result.getSourceObject());
+        }
+        // Clear search focus to hide keyboard
+        searchView.clearFocus();
     }
 
-    private void showLoading(boolean show) {
-        loadingIndicator.setVisibility(show ? View.VISIBLE : View.GONE);
-        contentScrollView.setVisibility(show ? View.GONE : View.VISIBLE);
-        emptyStateLayout.setVisibility(View.GONE);
-        errorStateLayout.setVisibility(View.GONE);
+    private void handleBackNavigation() {
+        if (!searchView.isIconified()) {
+            searchView.setQuery("", false);
+            searchView.setIconified(true);
+            showCategories();
+            return;
+        }
+
+        if (currentViewState == ViewState.SEARCH || currentViewState == ViewState.SUBCATEGORIES) {
+            showCategories();
+        } else if (currentViewState == ViewState.PRODUCTS) {
+            // Find parent category to go back to SubCategories
+            for (Category cat : categoryList) {
+                if (cat.getId().equals(lastCategoryId)) {
+                    showSubCategories(cat);
+                    return;
+                }
+            }
+            showCategories(); // Fallback
+        } else {
+            // Default Android Back behavior (Exit app or go to Home)
+            setEnabled(false);
+            requireActivity().getOnBackPressedDispatcher().onBackPressed();
+            setEnabled(true);
+        }
     }
 
-    private void showContent() {
-        loadingIndicator.setVisibility(View.GONE);
-        contentScrollView.setVisibility(View.VISIBLE);
-        emptyStateLayout.setVisibility(View.GONE);
-        errorStateLayout.setVisibility(View.GONE);
-    }
-
-    private void showEmptyState(String message) {
-        loadingIndicator.setVisibility(View.GONE);
-        contentScrollView.setVisibility(View.GONE);
-        emptyStateLayout.setVisibility(View.VISIBLE);
-        errorStateLayout.setVisibility(View.GONE);
-        TextView msgView = emptyStateLayout.findViewById(R.id.txtErrorMessage);
-        if (msgView != null) msgView.setText(message);
-    }
-
-    private void showErrorState(String message) {
-        loadingIndicator.setVisibility(View.GONE);
-        contentScrollView.setVisibility(View.GONE);
-        emptyStateLayout.setVisibility(View.GONE);
-        errorStateLayout.setVisibility(View.VISIBLE);
-        if (txtErrorMessage != null) txtErrorMessage.setText(message);
+    // Helper to toggle callback for final back press
+    private void setEnabled(boolean enabled) {
+        // Implementation depends on how you want to exit the fragment
     }
 }
