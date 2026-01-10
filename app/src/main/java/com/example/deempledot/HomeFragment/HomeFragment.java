@@ -48,6 +48,7 @@ import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.VideoImageModel.VideoImageAdapter;
 import com.example.deempledot.VideoImageModel.VideoImageModel;
+import com.example.deempledot.WishlistActivity.WishlistActivity;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
@@ -79,7 +80,7 @@ public class HomeFragment extends Fragment {
     private RecyclerView rvCategories, rvDiscountBanners, rvNewArrivals, rvBestSelling, rvVideoImages;
     private TextView tvHeaderAddress;
     private ImageView imgTrendingBanner;
-    private ImageView iconBlink, btnCart;
+    private ImageView btnWishList, btnCart;
     private MaterialCardView searchCard;
     private View layoutAddressHeader; // Clickable address area
 
@@ -121,7 +122,6 @@ public class HomeFragment extends Fragment {
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity());
 
         initViews(root);
-        startBlinkAnimation();
         setupSearchLogic();
 
         fetchCategories();
@@ -144,7 +144,7 @@ public class HomeFragment extends Fragment {
         searchCard = root.findViewById(R.id.searchCard);
         imgTrendingBanner = root.findViewById(R.id.imgTrendingBanner);
         rvBestSelling = root.findViewById(R.id.rvBestSelling);
-        iconBlink = root.findViewById(R.id.iconBlink); // This is the Heart Icon
+        btnWishList = root.findViewById(R.id.btn_wishlist); // This is the Heart Icon
         btnCart = root.findViewById(R.id.btnCart); // This is the Cart Icon
         rvVideoImages = root.findViewById(R.id.rvVideoImages);
         rvNewArrivals = root.findViewById(R.id.rvNewArrivals);
@@ -159,7 +159,7 @@ public class HomeFragment extends Fragment {
         btnCart.setOnClickListener(v -> startActivity(new Intent(getActivity(), CartActivity.class)));
 
         // Wishlist click (optional, if you have WishlistActivity)
-        iconBlink.setOnClickListener(v -> Toast.makeText(getContext(), "Wishlist clicked", Toast.LENGTH_SHORT).show());
+        btnWishList.setOnClickListener(v -> startActivity(new Intent(getActivity(), WishlistActivity.class)));
     }
 
     private void setupSearchLogic() {
@@ -173,18 +173,7 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private void startBlinkAnimation() {
-        if (iconBlink == null) return;
-        // Subtle Pulse Animation for the Heart Icon
-        ObjectAnimator scaleDown = ObjectAnimator.ofPropertyValuesHolder(
-                iconBlink,
-                PropertyValuesHolder.ofFloat("scaleX", 1.1f),
-                PropertyValuesHolder.ofFloat("scaleY", 1.1f));
-        scaleDown.setDuration(1000);
-        scaleDown.setRepeatCount(ObjectAnimator.INFINITE);
-        scaleDown.setRepeatMode(ObjectAnimator.REVERSE);
-        scaleDown.start();
-    }
+
 
     private void setupMainBanner() {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
