@@ -28,6 +28,8 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.CompositePageTransformer;
+import androidx.viewpager2.widget.MarginPageTransformer;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.bumptech.glide.Glide;
@@ -78,8 +80,7 @@ public class HomeFragment extends Fragment {
     private TextView tvHeaderAddress;
     private ImageView imgTrendingBanner;
     private ImageView iconBlink;
-
-    private MaterialCardView searchCard; // New Search Card Reference
+    private MaterialCardView searchCard;
 
     // Adapters & Lists
     private BannerAdapter bannerAdapter;
@@ -97,7 +98,6 @@ public class HomeFragment extends Fragment {
     private final ArrayList<String> idListNewArrivals = new ArrayList<>();
     private final ArrayList<String> idListBestSelling = new ArrayList<>();
 
-    // Category Logic
     private HomeCategoryAdapter categoryAdapter;
     private final List<Category> categoryList = new ArrayList<>();
 
@@ -121,7 +121,7 @@ public class HomeFragment extends Fragment {
 
         initViews(root);
         startBlinkAnimation();
-        setupSearchLogic(); // Setup Search
+        setupSearchLogic();
 
         fetchCategories();
         setupMainBanner();
@@ -140,8 +140,7 @@ public class HomeFragment extends Fragment {
         rvCategories = root.findViewById(R.id.rvCategories);
         rvDiscountBanners = root.findViewById(R.id.rvDiscountBanners);
         tvHeaderAddress = root.findViewById(R.id.tvHeaderAddress);
-        searchCard = root.findViewById(R.id.searchCard); // Initialize Search
-
+        searchCard = root.findViewById(R.id.searchCard);
         imgTrendingBanner = root.findViewById(R.id.imgTrendingBanner);
         rvBestSelling = root.findViewById(R.id.rvBestSelling);
         iconBlink = root.findViewById(R.id.iconBlink);
@@ -155,31 +154,24 @@ public class HomeFragment extends Fragment {
         root.findViewById(R.id.btnCart).setOnClickListener(v -> startActivity(new Intent(getActivity(), CartActivity.class)));
     }
 
-    // --- Search Logic Implementation ---
     private void setupSearchLogic() {
         if (searchCard != null) {
             searchCard.setOnClickListener(v -> {
-                // Assuming ProductListActivity can handle search or you can open a SearchActivity
-                // Since I don't see SearchActivity code, I'll direct to ProductListActivity with a flag
-                // or you can replace this with: startActivity(new Intent(getContext(), SearchActivity.class));
-
                 Intent intent = new Intent(getContext(), ProductListActivity.class);
                 intent.putExtra("title", "Search");
-                intent.putExtra("isSearchMode", true); // Handle this boolean in ProductListActivity if needed
+                intent.putExtra("isSearchMode", true);
                 startActivity(intent);
-
-                // OR simpler if you just want to prompt
-                // Toast.makeText(getContext(), "Search clicked", Toast.LENGTH_SHORT).show();
             });
         }
     }
 
     private void startBlinkAnimation() {
+        if (iconBlink == null) return;
         ObjectAnimator scaleDown = ObjectAnimator.ofPropertyValuesHolder(
                 iconBlink,
                 PropertyValuesHolder.ofFloat("scaleX", 1.2f),
                 PropertyValuesHolder.ofFloat("scaleY", 1.2f));
-        scaleDown.setDuration(500);
+        scaleDown.setDuration(800);
         scaleDown.setRepeatCount(ObjectAnimator.INFINITE);
         scaleDown.setRepeatMode(ObjectAnimator.REVERSE);
         scaleDown.start();
@@ -193,6 +185,7 @@ public class HomeFragment extends Fragment {
         FirebaseDatabase.getInstance().getReference("Categories").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
                 categoryList.clear();
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     Category cat = ds.getValue(Category.class);
@@ -205,6 +198,81 @@ public class HomeFragment extends Fragment {
             }
             @Override public void onCancelled(@NonNull DatabaseError error) { }
         });
+    }
+
+    private void setupMainBanner() {
+        bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
+        viewPagerBanner.setAdapter(bannerAdapter);
+
+        // --- 1. Add Best Animation Logic Here ---
+        viewPagerBanner.setClipToPadding(false);
+        viewPagerBanner.setClipChildren(false);
+        viewPagerBanner.setOffscreenPageLimit(3);
+
+        CompositePageTransformer compositePageTransformer = new CompositePageTransformer();
+        compositePageTransformer.addTransformer(new MarginPageTransformer(30)); // Add spacing between items
+        compositePageTransformer.addTransformer((page, position) -> {
+            float r = 1 - Math.abs(position);
+            page.setScaleY(0.85f + r * 0.15f); // Scale effect
+        });
+        viewPagerBanner.setPageTransformer(compositePageTransformer);
+
+        new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {}).attach();
+
+        FirebaseDatabase.getInstance().getReference("Banners").addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
+                bannerList.clear();
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    Banner b = ds.getValue(Banner.class);
+                    if (b != null) { b.setId(ds.getKey()); bannerList.add(b); }
+                }
+                bannerAdapter.notifyDataSetChanged();
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+        startAutoSlide();
+    }
+
+    private void setupDiscountBanners() {
+        rvDiscountBanners.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        discountAdapter = new DiscountBannerAdapter(requireContext(), discountList, this::handleDiscountBannerClick);
+        rvDiscountBanners.setAdapter(discountAdapter);
+
+        FirebaseDatabase.getInstance().getReference("DiscountBanners").addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
+                discountList.clear();
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    DiscountBanner db = ds.getValue(DiscountBanner.class);
+                    if (db != null) { db.setId(ds.getKey()); discountList.add(db); }
+                }
+                discountAdapter.notifyDataSetChanged();
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+    private void setupProductLists() {
+        adapterNewArrivals = new ProductAdapter(listNewArrivals, this::onProductClicked);
+        rvNewArrivals.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvNewArrivals.setAdapter(adapterNewArrivals);
+
+        adapterBestSelling = new ProductAdapter(listBestSelling, this::onProductClicked);
+        rvBestSelling.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvBestSelling.setAdapter(adapterBestSelling);
+
+        fetchSectionData("HomeNewArrivals", listNewArrivals, adapterNewArrivals, idListNewArrivals);
+        fetchSectionData("HomeBestSelling", listBestSelling, adapterBestSelling, idListBestSelling);
+        fetchVideoBannerData();
+
+        videoImageAdapter = new VideoImageAdapter(videoImageList, model -> {
+            if (model.productList != null) openProductList(model.title, new ArrayList<>(model.productList.keySet()));
+        });
+        rvVideoImages.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvVideoImages.setAdapter(videoImageAdapter);
     }
 
     private void fetchVideoBannerData() {
@@ -234,28 +302,6 @@ public class HomeFragment extends Fragment {
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
-    }
-
-    private void setupProductLists() {
-        adapterNewArrivals = new ProductAdapter(listNewArrivals, this::onProductClicked);
-        rvNewArrivals.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvNewArrivals.setAdapter(adapterNewArrivals);
-
-        adapterBestSelling = new ProductAdapter(listBestSelling, this::onProductClicked);
-        rvBestSelling.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvBestSelling.setAdapter(adapterBestSelling);
-
-        fetchSectionData("HomeNewArrivals", listNewArrivals, adapterNewArrivals, idListNewArrivals);
-        fetchSectionData("HomeBestSelling", listBestSelling, adapterBestSelling, idListBestSelling);
-        fetchVideoBannerData();
-
-        videoImageAdapter = new VideoImageAdapter(videoImageList, model -> {
-            if (model.productList != null) {
-                openProductList(model.title, new ArrayList<>(model.productList.keySet()));
-            }
-        });
-        rvVideoImages.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvVideoImages.setAdapter(videoImageAdapter);
     }
 
     private void fetchSectionData(String nodeName, List<Product> targetList, ProductAdapter adapter, ArrayList<String> idStore) {
@@ -295,56 +341,18 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private void setupMainBanner() {
-        bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
-        viewPagerBanner.setAdapter(bannerAdapter);
-        new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {}).attach();
-        FirebaseDatabase.getInstance().getReference("Banners").addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!isAdded()) return;
-                bannerList.clear();
-                for (DataSnapshot ds : snapshot.getChildren()) {
-                    Banner b = ds.getValue(Banner.class);
-                    if (b != null) { b.setId(ds.getKey()); bannerList.add(b); }
-                }
-                bannerAdapter.notifyDataSetChanged();
-            }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
-        });
-        startAutoSlide();
-    }
-
-    private void setupDiscountBanners() {
-        rvDiscountBanners.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-        discountAdapter = new DiscountBannerAdapter(requireContext(), discountList, this::handleDiscountBannerClick);
-        rvDiscountBanners.setAdapter(discountAdapter);
-        FirebaseDatabase.getInstance().getReference("DiscountBanners").addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!isAdded()) return;
-                discountList.clear();
-                for (DataSnapshot ds : snapshot.getChildren()) {
-                    DiscountBanner db = ds.getValue(DiscountBanner.class);
-                    if (db != null) { db.setId(ds.getKey()); discountList.add(db); }
-                }
-                discountAdapter.notifyDataSetChanged();
-            }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
-        });
-    }
-
     private void startAutoSlide() {
         sliderRunnable = () -> {
             if (viewPagerBanner != null && bannerAdapter.getItemCount() > 0) {
                 int next = (viewPagerBanner.getCurrentItem() + 1) % bannerAdapter.getItemCount();
                 viewPagerBanner.setCurrentItem(next, true);
             }
-            sliderHandler.postDelayed(sliderRunnable, 4000);
+            sliderHandler.postDelayed(sliderRunnable, 5000); // 5 seconds
         };
-        sliderHandler.postDelayed(sliderRunnable, 4000);
+        sliderHandler.postDelayed(sliderRunnable, 5000);
     }
 
+    // --- Click Handlers ---
     private void onProductClicked(Product product) {
         Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
         intent.putExtra("productId", product.getId());
@@ -461,10 +469,11 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        sliderHandler.postDelayed(sliderRunnable, 4000);
+        sliderHandler.postDelayed(sliderRunnable, 5000);
         startContinuousTracking();
     }
 
+    // Inner Class: Category Adapter
     public static class HomeCategoryAdapter extends RecyclerView.Adapter<HomeCategoryAdapter.ViewHolder> {
         private Context context;
         private List<Category> list;
@@ -484,7 +493,6 @@ public class HomeFragment extends Fragment {
             Glide.with(context)
                     .load(item.getIcon())
                     .placeholder(R.drawable.ic_category)
-                    .circleCrop()
                     .into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {

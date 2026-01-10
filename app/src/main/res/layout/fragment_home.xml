@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F9F9F9"
+    android:background="?attr/colorSurface"
     android:fitsSystemWindows="true">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -14,132 +14,96 @@
         android:background="?attr/colorSurface"
         app:elevation="0dp">
 
-        <com.google.android.material.appbar.CollapsingToolbarLayout
+        <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:layout_scrollFlags="scroll|enterAlways|snap">
+            android:contentInsetStart="0dp"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/layoutAddressHeader"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
                 android:orientation="vertical"
-                android:paddingBottom="8dp">
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
 
-                <RelativeLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="16dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="8dp">
-
-                    <TextView
-                        android:id="@+id/tvBrandName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="DeempleDot"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/brand_gold"
-                        android:layout_centerVertical="true"/>
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:id="@+id/iconBlink"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_add_alert"
-                            app:tint="@color/brand_gold"
-                            android:layout_marginEnd="16dp"/>
-
-                        <FrameLayout
-                            android:id="@+id/btnCart"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true">
-                            <ImageView
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_shopping_cart"
-                                app:tint="?attr/colorOnSurface"/>
-                        </FrameLayout>
-                    </LinearLayout>
-                </RelativeLayout>
+                    android:text="Delivering to"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
 
                 <LinearLayout
-                    android:id="@+id/layoutAddressHeader"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingBottom="12dp"
-                    android:background="?attr/selectableItemBackground">
+                    android:gravity="center_vertical">
 
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="4dp"
                         android:src="@drawable/ic_location_on"
-                        app:tint="?attr/colorOnSurfaceVariant"
-                        android:layout_marginEnd="6dp"/>
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
                         android:id="@+id/tvHeaderAddress"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Detecting Location..."
-                        android:textSize="12sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed-medium"
+                        android:maxWidth="220dp"
                         android:maxLines="1"
-                        android:ellipsize="end"/>
+                        android:text="Select Location"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_arrow_drop_down"
+                        app:tint="?attr/colorOnSurfaceVariant"/>
                 </LinearLayout>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/searchCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginHorizontal="16dp"
-                    android:layout_marginBottom="8dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#E0E0E0"
-                    app:cardBackgroundColor="#F5F5F5">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="12dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@android:drawable/ic_menu_search"
-                            app:tint="?attr/colorOnSurfaceVariant"/>
-
-                        <TextView
-                            android:id="@+id/etSearchClick"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:layout_marginStart="12dp"
-                            android:gravity="center_vertical"
-                            android:text="Search for lipstick, serums..."
-                            android:textColor="#808080"
-                            android:textSize="14sp"/>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
-        </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp">
+                    <ImageView
+                        android:id="@+id/iconBlink"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_heart_outline"
+                        app:tint="?attr/colorOnSurface" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <ImageView
+                        android:id="@+id/btnCart"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_shopping_cart"
+                        app:tint="?attr/colorOnSurface" />
+                </FrameLayout>
+            </LinearLayout>
+
+        </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -151,71 +115,115 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="90dp">
+            android:paddingBottom="80dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/searchCard"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                app:cardCornerRadius="26dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@android:drawable/ic_menu_search"
+                        app:tint="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Search for products..."
+                        android:fontFamily="sans-serif"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="16sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp">
+                android:layout_marginBottom="16dp">
 
                 <androidx.viewpager2.widget.ViewPager2
                     android:id="@+id/viewPagerBanner"
                     android:layout_width="match_parent"
-                    android:layout_height="190dp"
-                    android:layout_marginHorizontal="16dp" />
+                    android:layout_height="180dp"
+                    android:paddingHorizontal="24dp"
+                    android:clipToPadding="false"
+                    android:clipChildren="false" />
 
-                <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/tabIndicator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="12dp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="8dp"
-                    android:background="@android:color/transparent"
-                    app:tabBackground="@drawable/tab_indicator_selector"
-                    app:tabIndicatorHeight="0dp"
-                    app:tabGravity="center"/>
+
             </FrameLayout>
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabIndicator"
+                android:layout_width="wrap_content"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:background="@android:color/transparent"
+                app:tabBackground="@drawable/selector_dot_indicator"
+                app:tabIndicatorHeight="0dp"
+                app:tabPaddingStart="6dp"
+                app:tabPaddingEnd="6dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="Shop by Category"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="18sp" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvCategories"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipToPadding="false"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp"
-                android:paddingTop="16dp"
-                android:clipToPadding="false"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:listitem="@layout/item_home_category"/>
+                android:paddingTop="12dp"
+                tools:listitem="@layout/item_home_category" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Exclusive Collections"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"
                 android:layout_marginStart="16dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"/>
+                android:layout_marginTop="24dp"
+                android:text="Special Offers"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="18sp" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvDiscountBanners"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="10dp"
-                android:nestedScrollingEnabled="false"
-                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-                app:spanCount="2"
-                tools:listitem="@layout/item_discount_banner"/>
+                android:layout_marginTop="12dp"
+                android:clipToPadding="false"
+                android:paddingHorizontal="10dp"
+                android:overScrollMode="never" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="24dp"
-                app:cardCornerRadius="16dp"
+                android:layout_margin="16dp"
+                app:cardCornerRadius="24dp"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="@android:color/white">
+                app:cardBackgroundColor="?attr/colorSurfaceContainer">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -224,113 +232,110 @@
 
                     <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="220dp">
+                        android:layout_height="200dp">
 
                         <ImageView
                             android:id="@+id/imgTrendingBanner"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/placeholder_image" />
+                            android:src="@drawable/placeholder_image"/>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="TRENDING NOW"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/white"
-                            android:background="@drawable/bg_rounded_black_translucent"
+                            android:background="@drawable/bg_badge_black_transparent"
+                            android:textColor="@android:color/white"
                             android:paddingHorizontal="10dp"
-                            android:paddingVertical="5dp"
-                            android:layout_gravity="top|start"
-                            android:layout_margin="12dp"/>
+                            android:paddingVertical="4dp"
+                            android:layout_margin="12dp"
+                            android:textSize="11sp"
+                            android:letterSpacing="0.1"
+                            android:textStyle="bold"/>
                     </FrameLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvVideoImages"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:padding="12dp"
                         android:clipToPadding="false"
-                        android:orientation="horizontal"
-                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"/>
+                        android:padding="12dp"
+                        android:orientation="horizontal"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"
-                android:layout_marginTop="24dp">
+                android:layout_marginTop="16dp"
+                android:paddingHorizontal="16dp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="New Arrivals"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurface"/>
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="18sp" />
 
                 <TextView
                     android:id="@+id/btnViewAllNewArrivals"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="VIEW ALL"
-                    android:textColor="@color/brand_gold"
+                    android:text="See All"
+                    android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
-                    android:textSize="12sp"
-                    android:padding="8dp"/>
+                    android:background="?attr/selectableItemBackground"
+                    android:padding="4dp"/>
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvNewArrivals"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:clipToPadding="false"
                 android:paddingHorizontal="12dp"
-                android:orientation="horizontal"
-                tools:listitem="@layout/item_products"/>
+                android:orientation="horizontal"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"
-                android:layout_marginTop="20dp">
+                android:layout_marginTop="24dp"
+                android:paddingHorizontal="16dp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Best Selling"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurface"/>
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="18sp" />
 
                 <TextView
                     android:id="@+id/btnViewAllBestSelling"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="VIEW ALL"
-                    android:textColor="@color/brand_gold"
+                    android:text="See All"
+                    android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
-                    android:textSize="12sp"
-                    android:padding="8dp"/>
+                    android:background="?attr/selectableItemBackground"
+                    android:padding="4dp"/>
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvBestSelling"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:clipToPadding="false"
                 android:paddingHorizontal="12dp"
-                android:orientation="horizontal"
-                tools:listitem="@layout/item_products"/>
+                android:orientation="horizontal"/>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
