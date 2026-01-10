@@ -1,6 +1,7 @@
 package com.example.deempledot.WishlistActivity;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Paint;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.deempledot.ProductDetailsActivity.Product;
+import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.R;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
@@ -42,6 +44,7 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        // Updated to use the new layout file
         View view = LayoutInflater.from(context).inflate(R.layout.item_wishlist_product, parent, false);
         return new ViewHolder(view);
     }
@@ -49,36 +52,52 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Wishlist item = wishlistItems.get(position);
-        DecimalFormat df = new DecimalFormat("#,##0.00");
+        DecimalFormat df = new DecimalFormat("#,##0");
 
-        // Bind Data
+        // 1. Set Product Name
         holder.tvName.setText(item.getName());
 
-        // Price Logic
+        // 2. Price Logic
         double originalPrice = item.getPrice();
         double discount = item.getDiscount();
         double discountedPrice = originalPrice - (originalPrice * discount / 100);
 
+        // Set Selling Price
         holder.tvPrice.setText("₹" + df.format(discountedPrice));
 
+        // Set Original Price & Discount Badge
         if (discount > 0) {
             holder.tvOriginal.setText("₹" + df.format(originalPrice));
+            // Add Strikethrough effect
             holder.tvOriginal.setPaintFlags(holder.tvOriginal.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
             holder.tvOriginal.setVisibility(View.VISIBLE);
+
+            // Show Badge with cast to int
+            holder.tvDiscountBadge.setText((int)discount + "% OFF");
+            holder.tvDiscountBadge.setVisibility(View.VISIBLE);
         } else {
             holder.tvOriginal.setVisibility(View.GONE);
+            holder.tvDiscountBadge.setVisibility(View.GONE);
         }
 
-        // Image
+        // 3. Load Image
         Glide.with(context)
                 .load(item.getImageUrl())
-                .placeholder(R.drawable.ic_product_default)
+                .placeholder(R.drawable.placeholder_image) // Ensure this drawable exists
+                .centerCrop()
                 .into(holder.imgProduct);
 
-        // Move to Cart Logic
+        // 4. Click Listener: Go to Product Details [NEW]
+        holder.itemView.setOnClickListener(v -> {
+            Intent intent = new Intent(context, ProductDetailsActivity.class);
+            intent.putExtra("productId", item.getProductId());
+            context.startActivity(intent);
+        });
+
+        // 5. Move to Cart Button
         holder.btnAddToCart.setOnClickListener(v -> moveToCart(item, position));
 
-        // Delete Logic (Icon Click)
+        // 6. Delete Button
         holder.btnDelete.setOnClickListener(v -> removeItem(position));
     }
 
@@ -89,28 +108,28 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
         String uid = auth.getCurrentUser().getUid();
         DatabaseReference cartRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Cart");
 
-        // 1. Create product object
+        // Create product object for Cart
         Product cartProduct = new Product();
         cartProduct.setId(item.getProductId());
         cartProduct.setName(item.getName());
-        cartProduct.setPrice(item.getPrice());
+        cartProduct.setPrice(item.getPrice()); // Save Original Price
         cartProduct.setDiscount(item.getDiscount());
-        cartProduct.setQuantity(1); // Ensure quantity is initialized
+        cartProduct.setQuantity(1);
 
-        // 2. FIX: Initialize and set the Images object so Glide can find the URL
+        // Map the single wishlist image back to the 'main' image field expected by Cart
         Product.Images images = new Product.Images();
-        images.setMain(item.getImageUrl()); // Map the wishlist image back to 'main'
+        images.setMain(item.getImageUrl());
         cartProduct.setImages(images);
 
-        // 3. Save to Firebase
+        // Save to Firebase Cart
         cartRef.child(item.getProductId()).setValue(cartProduct).addOnSuccessListener(aVoid -> {
             Toast.makeText(context, "Moved to Cart", Toast.LENGTH_SHORT).show();
-            removeItem(position);
+            removeItem(position); // Remove from Wishlist after adding to Cart
         }).addOnFailureListener(e -> {
             Toast.makeText(context, "Failed to move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         });
     }
-    // Helper to remove item from Firebase and List
+
     public void removeItem(int position) {
         if (position >= 0 && position < wishlistItems.size()) {
             Wishlist item = wishlistItems.get(position);
@@ -121,8 +140,7 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
                         .child(auth.getCurrentUser().getUid())
                         .child("Wishlist")
                         .child(item.getProductId());
-
-                ref.removeValue(); // Remove from DB
+                ref.removeValue();
             }
 
             wishlistItems.remove(position);
@@ -139,16 +157,18 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        ImageView imgProduct, btnDelete;
-        TextView tvName, tvPrice, tvOriginal;
-        MaterialButton btnAddToCart;
+        ImageView imgProduct;
+        MaterialButton btnDelete, btnAddToCart;
+        TextView tvName, tvPrice, tvOriginal, tvDiscountBadge;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
+            // Bind views from item_wishlist_product.xml
             imgProduct = itemView.findViewById(R.id.imgProduct);
             tvName = itemView.findViewById(R.id.tvProductName);
             tvPrice = itemView.findViewById(R.id.tvPrice);
             tvOriginal = itemView.findViewById(R.id.tvOriginalPrice);
+            tvDiscountBadge = itemView.findViewById(R.id.tvDiscountBadge);
             btnDelete = itemView.findViewById(R.id.btnDelete);
             btnAddToCart = itemView.findViewById(R.id.btnAddToCart);
         }

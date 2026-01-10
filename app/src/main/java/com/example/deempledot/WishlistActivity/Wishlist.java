@@ -5,7 +5,7 @@ public class Wishlist {
     private String productId;
     private String name;
     private String imageUrl;
-    private double price;
+    private double price; // Original Price
     private double discount;
     private long timestamp;
 

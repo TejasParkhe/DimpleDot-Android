@@ -2,7 +2,6 @@ package com.example.deempledot.WishlistActivity;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
@@ -15,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
@@ -34,6 +34,7 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
     private LinearLayout layoutEmpty;
     private ProgressBar progressBar;
     private DatabaseReference wishlistRef;
+    private MaterialButton btnStartShopping; // Corrected type
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,7 +50,7 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
         recyclerView = findViewById(R.id.recyclerView);
         layoutEmpty = findViewById(R.id.layoutEmpty);
         progressBar = findViewById(R.id.progressBar);
-        Button btnStartShopping = findViewById(R.id.btnStartShopping);
+        btnStartShopping = findViewById(R.id.btnStartShopping);
 
         // 3. Setup RecyclerView
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -69,7 +70,7 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
                     .child("Wishlist");
             loadWishlist();
         } else {
-            Toast.makeText(this, "Please login", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please login to view wishlist", Toast.LENGTH_SHORT).show();
             finish();
         }
 
@@ -121,7 +122,7 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
                 adapter.removeItem(position);
 
                 // Show Undo Snackbar
-                Snackbar.make(recyclerView, "Item removed", Snackbar.LENGTH_LONG)
+                Snackbar.make(recyclerView, "Item removed from wishlist", Snackbar.LENGTH_LONG)
                         .setAction("Undo", v -> {
                             // Restore to Firebase
                             wishlistRef.child(deletedItem.getProductId()).setValue(deletedItem);
