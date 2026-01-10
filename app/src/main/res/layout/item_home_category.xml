@@ -22,8 +22,7 @@
             android:layout_height="match_parent"
             android:padding="16dp"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_category"
-            app:tint="?attr/colorPrimary"/>
+            android:src="@drawable/ic_category"/>
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
