@@ -1,6 +1,5 @@
 package com.example.deempledot.Banner;
 
-// ... existing imports ...
 
 import android.content.Context;
 import android.view.LayoutInflater;
