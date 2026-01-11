@@ -75,9 +75,97 @@
                             android:id="@+id/tv_total_top"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="₹1,499.00"
+                            android:text="₹0.00"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layout_price_details"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        android:layout_marginTop="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Subtotal"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+                            <TextView
+                                android:id="@+id/tv_subtotal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="₹0"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurface"/>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Discount"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+                            <TextView
+                                android:id="@+id/tv_discount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="₹0"
+                                android:textSize="13sp"
+                                android:textColor="#4CAF50"/>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Shipping"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+                            <TextView
+                                android:id="@+id/tv_shipping"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="₹0"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurface"/>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Tax (18%)"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurfaceVariant"/>
+                            <TextView
+                                android:id="@+id/tv_tax"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="₹0"
+                                android:textSize="13sp"
+                                android:textColor="?attr/colorOnSurface"/>
+                        </LinearLayout>
                     </LinearLayout>
 
                     <View
@@ -88,12 +176,18 @@
                         android:alpha="0.5"/>
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_view_price_details"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="View Price Details"
                         android:textColor="?attr/colorPrimary"
                         android:textStyle="bold"
-                        android:textSize="12sp"/>
+                        android:textSize="14sp"
+                        android:gravity="center"
+                        android:background="?attr/selectableItemBackground"
+                        android:paddingVertical="8dp"
+                        app:drawableEndCompat="@drawable/ic_arrow_drop_down"
+                        app:drawableTint="?attr/colorPrimary"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -139,7 +233,6 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"/>
-
             </RadioGroup>
 
             <LinearLayout
@@ -170,7 +263,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         app:cardElevation="16dp"
-
         app:cardBackgroundColor="?attr/colorSurface">
 
         <LinearLayout
@@ -195,7 +287,7 @@
                     android:id="@+id/tv_total_bottom"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="₹1,499.00"
+                    android:text="₹0.00"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface"/>

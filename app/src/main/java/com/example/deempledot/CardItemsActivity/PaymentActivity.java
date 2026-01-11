@@ -4,9 +4,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.deempledot.ProductDetailsActivity.Product;
@@ -29,15 +31,22 @@ import java.util.Map;
 
 public class PaymentActivity extends AppCompatActivity {
 
-    private TextView tvTotalTop, tvTotalBottom, tvItemCount;
+    // Main Views
+    private TextView tvTotalTop, tvTotalBottom, tvItemCount, tvViewPriceDetails;
     private MaterialButton btnPlaceOrder;
+
+    // Expandable Layout Views
+    private LinearLayout layoutPriceDetails;
+    private TextView tvSubtotal, tvDiscount, tvShipping, tvTax;
+    private boolean isDetailsExpanded = false;
+
+    // Payment Options
     private View optionGpay, optionPhonePe, optionCard, optionCod;
 
-    private double total;
+    // Data
+    private double subtotal, discount, shipping, tax, total;
     private int itemCount;
     private String selectedPaymentMethod = "";
-
-    // Store the products passed from Cart
     private List<Product> cartProducts;
 
     @Override
@@ -49,16 +58,22 @@ public class PaymentActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
+        // Get Data
         Intent intent = getIntent();
-        total = intent.getDoubleExtra("total", 0);
+        subtotal = intent.getDoubleExtra("subtotal", 0.0);
+        discount = intent.getDoubleExtra("discount", 0.0);
+        shipping = intent.getDoubleExtra("shipping", 0.0);
+        tax = intent.getDoubleExtra("tax", 0.0);
+        total = intent.getDoubleExtra("total", 0.0);
         itemCount = intent.getIntExtra("itemCount", 0);
-
-        // NEW: Retrieve the list
         cartProducts = (List<Product>) intent.getSerializableExtra("cartItemsList");
 
         initViews();
         setupPaymentOptions();
         updateUI();
+
+        // New Logic: Toggle Price Details visibility on click
+        tvViewPriceDetails.setOnClickListener(v -> togglePriceDetails());
 
         btnPlaceOrder.setOnClickListener(v -> {
             if (selectedPaymentMethod.isEmpty()) {
@@ -73,11 +88,58 @@ public class PaymentActivity extends AppCompatActivity {
         tvTotalTop = findViewById(R.id.tv_total_top);
         tvTotalBottom = findViewById(R.id.tv_total_bottom);
         tvItemCount = findViewById(R.id.tv_item_count);
+
+        tvViewPriceDetails = findViewById(R.id.tv_view_price_details);
+        layoutPriceDetails = findViewById(R.id.layout_price_details);
+
+        tvSubtotal = findViewById(R.id.tv_subtotal);
+        tvDiscount = findViewById(R.id.tv_discount);
+        tvShipping = findViewById(R.id.tv_shipping);
+        tvTax = findViewById(R.id.tv_tax);
+
         btnPlaceOrder = findViewById(R.id.btn_place_order);
+
         optionGpay = findViewById(R.id.option_gpay);
         optionPhonePe = findViewById(R.id.option_phonepe);
         optionCard = findViewById(R.id.option_card);
         optionCod = findViewById(R.id.option_cod);
+    }
+
+    private void updateUI() {
+        DecimalFormat df = new DecimalFormat("#,##0.00");
+        String formattedTotal = "₹" + df.format(total);
+
+        tvTotalTop.setText(formattedTotal);
+        tvTotalBottom.setText(formattedTotal);
+        tvItemCount.setText(itemCount + " Items");
+
+        // Set Expandable Views Data
+        tvSubtotal.setText("₹" + df.format(subtotal));
+        tvDiscount.setText("-₹" + df.format(discount));
+        tvTax.setText("₹" + df.format(tax));
+
+        if (shipping == 0) {
+            tvShipping.setText("Free");
+            tvShipping.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+        } else {
+            tvShipping.setText("₹" + df.format(shipping));
+            tvShipping.setTextColor(getResources().getColor(R.color.material_on_surface_emphasis_high_type)); // fallback color
+        }
+    }
+
+    private void togglePriceDetails() {
+        if (isDetailsExpanded) {
+            // Collapse
+            layoutPriceDetails.setVisibility(View.GONE);
+            tvViewPriceDetails.setText("View Price Details");
+            tvViewPriceDetails.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_drop_down, 0); // Arrow Down
+        } else {
+            // Expand
+            layoutPriceDetails.setVisibility(View.VISIBLE);
+            tvViewPriceDetails.setText("Hide Price Details");
+            tvViewPriceDetails.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_drop_up, 0); // Arrow Up
+        }
+        isDetailsExpanded = !isDetailsExpanded;
     }
 
     private void setupPaymentOptions() {
@@ -118,14 +180,6 @@ public class PaymentActivity extends AppCompatActivity {
         rb.setChecked(false);
     }
 
-    private void updateUI() {
-        DecimalFormat df = new DecimalFormat("#,##0.00");
-        String formattedTotal = "₹" + df.format(total);
-        tvTotalTop.setText(formattedTotal);
-        tvTotalBottom.setText(formattedTotal);
-        tvItemCount.setText(itemCount + " Items in Cart");
-    }
-
     private void placeOrder() {
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
@@ -137,7 +191,6 @@ public class PaymentActivity extends AppCompatActivity {
         DatabaseReference ordersRef = FirebaseDatabase.getInstance().getReference("Users").child(userId).child("Orders");
         String orderId = ordersRef.push().getKey();
 
-        // 1. Prepare Main Order Data
         Map<String, Object> orderMap = new HashMap<>();
         orderMap.put("orderId", orderId);
         orderMap.put("userId", userId);
@@ -147,24 +200,20 @@ public class PaymentActivity extends AppCompatActivity {
         orderMap.put("status", "Processing");
         orderMap.put("itemCount", itemCount);
 
-        // 2. Prepare Items List (This matches your requested JSON structure)
-        // Firebase will save a List as indexed keys: "0": {..}, "1": {..}
         List<Map<String, Object>> itemsList = new ArrayList<>();
-
         if (cartProducts != null) {
             for (Product p : cartProducts) {
                 Map<String, Object> item = new HashMap<>();
-                item.put("productId", p.getProductId()); // Ensure your Product class has this getter
-                item.put("name", p.getProductName());    // Ensure your Product class has this getter
-                item.put("price", p.getProductPrice());  // Ensure your Product class has this getter
-                item.put("quantity", p.getProductQuantity()); // Ensure your Product class has this getter
-                item.put("imageUrl", p.getProductImageUrl()); // Ensure your Product class has this getter
+                item.put("productId", p.getProductId());
+                item.put("name", p.getProductName());
+                item.put("price", p.getProductPrice());
+                item.put("quantity", p.getProductQuantity());
+                item.put("imageUrl", p.getProductImageUrl());
                 itemsList.add(item);
             }
         }
         orderMap.put("items", itemsList);
 
-        // 3. Save to Firebase
         ordersRef.child(orderId).setValue(orderMap).addOnCompleteListener(task -> {
             if (task.isSuccessful()) {
                 clearCart();

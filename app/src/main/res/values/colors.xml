@@ -86,4 +86,21 @@
     <color name="design_default_color_primary_dark">#3700B3</color>
     <color name="colorOutlineVariant">#CAC4D0</color>
 
+
+
+    <color name="colorPrimaryContainer">#EADDFF</color>
+    <color name="colorOnPrimaryContainer">#21005D</color>
+
+    <color name="colorSuccess">#4CAF50</color>
+
+
+    <color name="colorSurfaceVariant">#E7E0EC</color>
+    <color name="colorOnSurfaceVariant">#49454F</color>
+
+    <color name="colorSurfaceContainerLow">#F7F2FA</color>
+    <color name="colorSurfaceContainer">#F3EDF7</color>
+<color name="material_on_surface_emphasis_high_type">#DEFFFFFF</color>
+
+    <color name="colorOutline">#79747E</color>
+
 </resources>
