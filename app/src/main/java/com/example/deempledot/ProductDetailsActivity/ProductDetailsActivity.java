@@ -304,7 +304,8 @@ public class ProductDetailsActivity extends AppCompatActivity {
 
             // Show discount badge
             tvDiscountBadge.setVisibility(View.VISIBLE);
-            tvDiscountBadge.setText(product.getDiscount() + "% OFF");
+            // Cast to (int) to remove decimal
+            tvDiscountBadge.setText((int) product.getDiscount() + "% OFF");
         } else {
             // No discount, show only selling price
             tvPrice.setText("₹" + df.format(product.getPrice()));
