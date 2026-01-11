@@ -183,7 +183,6 @@
                         android:textColor="?attr/colorPrimary"
                         android:textStyle="bold"
                         android:textSize="14sp"
-                        android:gravity="center"
                         android:background="?attr/selectableItemBackground"
                         android:paddingVertical="8dp"
                         app:drawableEndCompat="@drawable/ic_arrow_drop_down"
