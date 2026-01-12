@@ -47,18 +47,25 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<SearchResultsAdap
 
         if (item.getType() == SearchResult.TYPE_CATEGORY) {
             typeText = "Category";
-            iconRes = R.drawable.logoo; // Replace with ic_category
+            iconRes = R.drawable.logoo; // Ensure you have this placeholder or use R.drawable.ic_category
         } else if (item.getType() == SearchResult.TYPE_SUBCATEGORY) {
             typeText = "Subcategory";
             iconRes = R.drawable.ic_subcategory_default;
-        } else {
+        } else if (item.getType() == SearchResult.TYPE_PRODUCT) {
             typeText = "Product";
+            iconRes = R.drawable.ic_product_default;
+        } else {
+            typeText = "Item";
             iconRes = R.drawable.ic_product_default;
         }
         holder.subtitle.setText(typeText);
 
         if (item.getIcon() != null && !item.getIcon().isEmpty()) {
-            Glide.with(holder.itemView.getContext()).load(item.getIcon()).into(holder.icon);
+            Glide.with(holder.itemView.getContext())
+                    .load(item.getIcon())
+                    .placeholder(iconRes)
+                    .error(iconRes)
+                    .into(holder.icon);
         } else {
             holder.icon.setImageResource(iconRes);
         }

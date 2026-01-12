@@ -4,12 +4,13 @@ public class SearchResult {
     public static final int TYPE_CATEGORY = 1;
     public static final int TYPE_SUBCATEGORY = 2;
     public static final int TYPE_ITEM = 3;
+    public static final int TYPE_PRODUCT = 4; // Added for Products
 
     private String id;
     private String name;
     private String icon;
     private int type;
-    private Object sourceObject; // The original object (Category/SubCategory/Item)
+    private Object sourceObject;
 
     public SearchResult(String id, String name, String icon, int type, Object sourceObject) {
         this.id = id;
