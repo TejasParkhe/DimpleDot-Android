@@ -67,6 +67,13 @@
         <item name="cornerSize">10%</item>
     </style>
 
+        <style name="App.Custom.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+            <item name="android:color">#33C5A065</item> <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
+            <item name="android:width">52dp</item>
+            <item name="android:height">32dp</item>
+        </style>
+
+
 
     <style name="Theme.DeempleDot" parent="Base.Theme.DeempleDot" />
 </resources>

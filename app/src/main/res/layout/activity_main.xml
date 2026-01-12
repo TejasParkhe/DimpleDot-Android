@@ -13,7 +13,7 @@
         android:id="@+id/fragment_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="?attr/actionBarSize"
+        android:layout_marginBottom="80dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
@@ -21,14 +21,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@color/nav_background"
+        android:background="?attr/colorSurfaceContainer"
         android:elevation="8dp"
         app:elevation="8dp"
         app:menu="@menu/bottom_nav_menu"
-        app:itemIconTint="@color/nav_item_colors"
-        app:itemTextColor="@color/nav_item_colors"
-        app:itemRippleColor="?attr/colorPrimaryContainer"
         app:labelVisibilityMode="labeled"
-        app:itemIconSize="24dp" />
+        app:itemIconSize="24dp"
+
+        app:itemRippleColor="?attr/colorSecondaryContainer"
+        app:itemActiveIndicatorStyle="@style/App.Custom.Indicator"
+
+        app:itemIconTint="@color/selector_nav_colors"
+        app:itemTextColor="@color/selector_nav_colors" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

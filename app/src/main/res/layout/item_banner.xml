@@ -21,8 +21,7 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="80dp"
-            android:layout_gravity="bottom"
-            android:background="@drawable/gradient_black_transparent" />
+            android:layout_gravity="bottom"/>
 
         <TextView
             android:id="@+id/tv_banner_title"

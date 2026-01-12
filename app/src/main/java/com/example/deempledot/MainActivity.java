@@ -8,7 +8,6 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,7 +40,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // 1. Theme Setup (Before super.onCreate)
+        // Theme Setup
         SharedPreferences preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         int savedThemeMode = preferences.getInt(THEME_KEY, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         AppCompatDelegate.setDefaultNightMode(savedThemeMode);
@@ -50,14 +49,10 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        // 2. Padding for System Bars (Crucial for Edge-to-Edge)
+        // Edge-to-Edge padding
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            // No margin on main view, we handle it inside the components
-            v.setPadding(0, 0, 0, 0);
-
-            // Push the internal padding of the BottomNav up so icons aren't covered by gesture bar
-            bottomNavigationView.setPadding(0, 0, 0, systemBars.bottom);
+            v.setPadding(0, 0, 0, 0); // No padding on container, fragment handles it
             return insets;
         });
 
@@ -72,7 +67,6 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNavigation();
         checkLocationPermission();
 
-        // Initial Load (No animation for the first screen)
         if (savedInstanceState == null) {
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.fragment_container, new HomeFragment())
@@ -87,15 +81,10 @@ public class MainActivity extends AppCompatActivity {
     private void setupBottomNavigation() {
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
-
-            // Prevent reloading the same tab
             if (selectedId == itemId) return false;
 
-            // 1. Play the Icon Bounce Animation
             animateIconBounce(itemId);
 
-            // 2. Decide Animation Direction (Optional polish: Left vs Right)
-            // For now, we use a universal "fade/slide" style for simplicity and elegance.
             Fragment selectedFragment = null;
             if (itemId == R.id.nav_home) {
                 selectedFragment = new HomeFragment();
@@ -118,38 +107,21 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadFragment(Fragment fragment) {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-
-        // USE THE CUSTOM ANIMATIONS WE CREATED
-        transaction.setCustomAnimations(
-                R.anim.fragment_enter,     // Enter
-                R.anim.fragment_exit,      // Exit
-                R.anim.fragment_pop_enter, // Pop Enter (Back)
-                R.anim.fragment_pop_exit   // Pop Exit (Back)
-        );
-
+        // Optional: Add custom animations here if you have them in res/anim
+        // transaction.setCustomAnimations(R.anim.enter, R.anim.exit);
         transaction.replace(R.id.fragment_container, fragment);
         transaction.commit();
     }
 
-    // --- THE BOUNCE ANIMATION CODE ---
     private void animateIconBounce(int itemId) {
         View view = bottomNavigationView.findViewById(itemId);
         if (view != null) {
-            // Animate Scale X and Y
             view.animate()
-                    .scaleX(1.3f)  // Grow to 130%
-                    .scaleY(1.3f)
-                    .setDuration(150)
-                    .setInterpolator(new OvershootInterpolator()) // Makes it "bounce" past the target
-                    .withEndAction(() -> {
-                        // Shrink back to normal
-                        view.animate()
-                                .scaleX(1.0f)
-                                .scaleY(1.0f)
-                                .setDuration(150)
-                                .setInterpolator(new OvershootInterpolator())
-                                .start();
-                    })
+                    .scaleX(1.2f)
+                    .scaleY(1.2f)
+                    .setDuration(100)
+                    .setInterpolator(new OvershootInterpolator())
+                    .withEndAction(() -> view.animate().scaleX(1f).scaleY(1f).setDuration(100).start())
                     .start();
         }
     }
@@ -164,6 +136,5 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        // Handle permission result if needed
     }
 }
