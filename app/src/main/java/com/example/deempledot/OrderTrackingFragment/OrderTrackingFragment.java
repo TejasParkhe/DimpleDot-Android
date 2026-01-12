@@ -6,10 +6,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -26,6 +28,7 @@ import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -41,51 +44,54 @@ import java.util.List;
 public class OrderTrackingFragment extends Fragment implements OnMapReadyCallback {
 
     private RecyclerView rvRecentOrders;
-    private RecentOrdersAdapter adapter;
-    private View btnWishlist, btnMyOrders;
-    private TextView tvSeeAll;
-    private List<Order> recentOrdersList;
-    private DatabaseReference ordersRef;
+    private ActiveOrdersAdapter adapter;
+    private LinearLayout layoutEmptyState;
+    private View btnWishlist, btnOrderHistory;
+    private TextView tvActiveCount, tvMapEta;
 
-    public OrderTrackingFragment() {
-        // Required empty public constructor
-    }
+    private List<Order> activeOrdersList;
+    private DatabaseReference ordersRef;
+    private GoogleMap mMap;
+
+    public OrderTrackingFragment() {}
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_order_tracking, container, false);
 
-        // Initialize Map
+        // Map Setup
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
                 .findFragmentById(R.id.map_preview);
         if (mapFragment != null) {
             mapFragment.getMapAsync(this);
         }
 
-        // Initialize Views
-        btnWishlist = view.findViewById(R.id.btn_wishlist);
-        btnMyOrders = view.findViewById(R.id.btn_my_orders);
-        tvSeeAll = view.findViewById(R.id.tv_see_all);
-        rvRecentOrders = view.findViewById(R.id.rv_recent_orders);
-
-        // Setup RecyclerView
-        rvRecentOrders.setLayoutManager(new LinearLayoutManager(getContext()));
-        rvRecentOrders.setHasFixedSize(true);
-
-        recentOrdersList = new ArrayList<>();
-        adapter = new RecentOrdersAdapter(recentOrdersList);
-        rvRecentOrders.setAdapter(adapter);
-
-        // Load Data
-        fetchRecentOrders();
-
-        // Setup Actions
+        initViews(view);
+        setupRecyclerView();
+        fetchActiveOrders();
         setupListeners();
 
         return view;
     }
 
-    private void fetchRecentOrders() {
+    private void initViews(View view) {
+        rvRecentOrders = view.findViewById(R.id.rv_recent_orders);
+        layoutEmptyState = view.findViewById(R.id.layout_empty_state);
+        btnWishlist = view.findViewById(R.id.btn_wishlist);
+        btnOrderHistory = view.findViewById(R.id.btn_order_history);
+        tvActiveCount = view.findViewById(R.id.tv_active_count);
+        tvMapEta = view.findViewById(R.id.tv_map_eta);
+    }
+
+    private void setupRecyclerView() {
+        rvRecentOrders.setLayoutManager(new LinearLayoutManager(getContext()));
+        rvRecentOrders.setHasFixedSize(false);
+        activeOrdersList = new ArrayList<>();
+        adapter = new ActiveOrdersAdapter(activeOrdersList);
+        rvRecentOrders.setAdapter(adapter);
+    }
+
+    private void fetchActiveOrders() {
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) return;
 
@@ -95,73 +101,75 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
         ordersRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                recentOrdersList.clear();
+                activeOrdersList.clear();
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     try {
                         Order order = ds.getValue(Order.class);
                         if (order != null) {
-                            recentOrdersList.add(order);
+                            String status = order.getStatus();
+                            // FILTER LOGIC: Only show Active orders
+                            if (status != null &&
+                                    !status.equalsIgnoreCase("Delivered") &&
+                                    !status.equalsIgnoreCase("Cancelled")) {
+                                activeOrdersList.add(order);
+                            }
                         }
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
                 }
 
-                // Sort by Newest First
-                Collections.reverse(recentOrdersList);
+                // Show Newest Active Order First
+                Collections.reverse(activeOrdersList);
 
-                // --- LIMIT TO 5 ITEMS ---
-                if (recentOrdersList.size() > 5) {
-                    recentOrdersList = new ArrayList<>(recentOrdersList.subList(0, 5));
-                }
-
-                adapter.notifyDataSetChanged();
+                updateUI();
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                // Handle error
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
+    private void updateUI() {
+        adapter.notifyDataSetChanged();
+
+        if (activeOrdersList.isEmpty()) {
+            rvRecentOrders.setVisibility(View.GONE);
+            layoutEmptyState.setVisibility(View.VISIBLE);
+            tvActiveCount.setText("0 Active");
+            tvMapEta.setText("No active deliveries");
+        } else {
+            rvRecentOrders.setVisibility(View.VISIBLE);
+            layoutEmptyState.setVisibility(View.GONE);
+            int count = activeOrdersList.size();
+            tvActiveCount.setText(count + (count == 1 ? " Active" : " Active"));
+
+            // Update Map Text to show the top order
+            tvMapEta.setText("Order #" + activeOrdersList.get(0).getOrderId().substring(0, 6));
+        }
+    }
+
     private void setupListeners() {
-        // Button Listeners
-        View.OnClickListener goToHistory = v -> {
-            Intent intent = new Intent(getContext(), MyOrdersActivity.class);
-            startActivity(intent);
-        };
-
-        btnMyOrders.setOnClickListener(goToHistory);
-        tvSeeAll.setOnClickListener(goToHistory);
-
-        btnWishlist.setOnClickListener(v -> {
-            Intent intent = new Intent(getContext(), WishlistActivity.class);
-            startActivity(intent);
-        });
+        btnOrderHistory.setOnClickListener(v -> startActivity(new Intent(getContext(), MyOrdersActivity.class)));
+        btnWishlist.setOnClickListener(v -> startActivity(new Intent(getContext(), WishlistActivity.class)));
     }
 
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
-        LatLng defaultLoc = new LatLng(19.0760, 72.8777);
-        googleMap.addMarker(new MarkerOptions().position(defaultLoc).title("Order Location"));
-        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLoc, 12f));
-        googleMap.getUiSettings().setAllGesturesEnabled(false);
-        googleMap.getUiSettings().setMapToolbarEnabled(false);
-    }
-
-    private void openTrackOrderActivity(String orderId) {
-        Intent intent = new Intent(getContext(), TrackOrderActivity.class);
-        intent.putExtra("orderId", orderId);
-        startActivity(intent);
+        mMap = googleMap;
+        // Default visualization
+        LatLng defaultLoc = new LatLng(19.0760, 72.8777); // Mumbai
+        mMap.addMarker(new MarkerOptions().position(defaultLoc).title("Hub"));
+        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLoc, 11f));
+        mMap.getUiSettings().setAllGesturesEnabled(false);
     }
 
     // --- ADAPTER ---
-    private class RecentOrdersAdapter extends RecyclerView.Adapter<RecentOrdersAdapter.ViewHolder> {
+    private class ActiveOrdersAdapter extends RecyclerView.Adapter<ActiveOrdersAdapter.ViewHolder> {
         private List<Order> list;
-        private DecimalFormat df = new DecimalFormat("#,##0.00");
+        private DecimalFormat df = new DecimalFormat("#,##0");
 
-        RecentOrdersAdapter(List<Order> list) { this.list = list; }
+        ActiveOrdersAdapter(List<Order> list) { this.list = list; }
 
         @NonNull @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -173,36 +181,23 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Order order = list.get(position);
 
-            // 1. Price
+            // Price & Status
             holder.tvPrice.setText("₹" + df.format(order.getTotal()));
 
-            // 2. Status Logic
             String status = order.getStatus() != null ? order.getStatus() : "Processing";
             holder.tvStatus.setText(status);
 
-            int statusColor;
-            if ("Delivered".equalsIgnoreCase(status)) {
-                statusColor = holder.itemView.getContext().getColor(android.R.color.holo_green_dark);
-                holder.btnTrack.setVisibility(View.GONE);
-            } else if ("Cancelled".equalsIgnoreCase(status)) {
-                statusColor = holder.itemView.getContext().getColor(android.R.color.holo_red_dark);
-                holder.btnTrack.setVisibility(View.GONE);
-            } else {
-                statusColor = holder.itemView.getContext().getColor(R.color.design_default_color_primary);
-                holder.btnTrack.setVisibility(View.VISIBLE);
-                holder.btnTrack.setOnClickListener(v -> openTrackOrderActivity(order.getOrderId()));
-            }
-
+            // Styling for Active Orders (Gold/Blue)
+            int statusColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.design_default_color_primary); // Or Gold color
             holder.tvStatus.setTextColor(statusColor);
             holder.imgDot.setColorFilter(statusColor);
 
-            // 3. Details (Name & Image)
+            // Order Items Info
             if (order.getItems() != null && !order.getItems().isEmpty()) {
                 Order.OrderItem firstItem = order.getItems().get(0);
                 String name = firstItem.getName();
-
                 if (order.getItems().size() > 1) {
-                    name += " (+" + (order.getItems().size() - 1) + ")";
+                    name += " (+" + (order.getItems().size() - 1) + " others)";
                 }
                 holder.tvTitle.setText(name);
 
@@ -213,6 +208,15 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
             } else {
                 holder.tvTitle.setText("Order #" + order.getOrderId());
             }
+
+            // Track Button
+            holder.btnTrack.setOnClickListener(v -> {
+                // Open tracking page logic
+                Toast.makeText(getContext(), "Tracking Order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
+                 Intent intent = new Intent(getContext(), TrackOrderActivity.class);
+                 intent.putExtra("orderId", order.getOrderId());
+                 startActivity(intent);
+            });
         }
 
         @Override public int getItemCount() { return list.size(); }
