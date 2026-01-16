@@ -5,9 +5,9 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -19,6 +19,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.deempledot.MyOrdersActivity.MyOrdersActivity;
 import com.example.deempledot.MyOrdersActivity.Order;
+
+
+import com.example.deempledot.SupportActivity.SupportActivity;
 import com.example.deempledot.WishlistActivity.WishlistActivity;
 import com.example.deempledot.R;
 import com.google.android.gms.maps.CameraUpdateFactory;
@@ -28,7 +31,6 @@ import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -46,7 +48,7 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
     private RecyclerView rvRecentOrders;
     private ActiveOrdersAdapter adapter;
     private LinearLayout layoutEmptyState;
-    private View btnWishlist, btnOrderHistory;
+    private View btnWishlist, btnOrderHistory, btnSupport; // Added btnSupport
     private TextView tvActiveCount, tvMapEta;
 
     private List<Order> activeOrdersList;
@@ -79,6 +81,7 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
         layoutEmptyState = view.findViewById(R.id.layout_empty_state);
         btnWishlist = view.findViewById(R.id.btn_wishlist);
         btnOrderHistory = view.findViewById(R.id.btn_order_history);
+        btnSupport = view.findViewById(R.id.btn_support); // Initialize Button
         tvActiveCount = view.findViewById(R.id.tv_active_count);
         tvMapEta = view.findViewById(R.id.tv_map_eta);
     }
@@ -107,7 +110,7 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
                         Order order = ds.getValue(Order.class);
                         if (order != null) {
                             String status = order.getStatus();
-                            // FILTER LOGIC: Only show Active orders
+                            // Only show Active orders
                             if (status != null &&
                                     !status.equalsIgnoreCase("Delivered") &&
                                     !status.equalsIgnoreCase("Cancelled")) {
@@ -118,10 +121,7 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
                         e.printStackTrace();
                     }
                 }
-
-                // Show Newest Active Order First
                 Collections.reverse(activeOrdersList);
-
                 updateUI();
             }
 
@@ -143,8 +143,6 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
             layoutEmptyState.setVisibility(View.GONE);
             int count = activeOrdersList.size();
             tvActiveCount.setText(count + (count == 1 ? " Active" : " Active"));
-
-            // Update Map Text to show the top order
             tvMapEta.setText("Order #" + activeOrdersList.get(0).getOrderId().substring(0, 6));
         }
     }
@@ -152,13 +150,17 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
     private void setupListeners() {
         btnOrderHistory.setOnClickListener(v -> startActivity(new Intent(getContext(), MyOrdersActivity.class)));
         btnWishlist.setOnClickListener(v -> startActivity(new Intent(getContext(), WishlistActivity.class)));
+
+        // NEW: Support Button Logic
+        if (btnSupport != null) {
+            btnSupport.setOnClickListener(v -> startActivity(new Intent(getContext(), SupportActivity.class)));
+        }
     }
 
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
-        // Default visualization
-        LatLng defaultLoc = new LatLng(19.0760, 72.8777); // Mumbai
+        LatLng defaultLoc = new LatLng(19.0760, 72.8777);
         mMap.addMarker(new MarkerOptions().position(defaultLoc).title("Hub"));
         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLoc, 11f));
         mMap.getUiSettings().setAllGesturesEnabled(false);
@@ -180,19 +182,15 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Order order = list.get(position);
-
-            // Price & Status
             holder.tvPrice.setText("₹" + df.format(order.getTotal()));
 
             String status = order.getStatus() != null ? order.getStatus() : "Processing";
             holder.tvStatus.setText(status);
 
-            // Styling for Active Orders (Gold/Blue)
-            int statusColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.design_default_color_primary); // Or Gold color
+            int statusColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.design_default_color_primary);
             holder.tvStatus.setTextColor(statusColor);
             holder.imgDot.setColorFilter(statusColor);
 
-            // Order Items Info
             if (order.getItems() != null && !order.getItems().isEmpty()) {
                 Order.OrderItem firstItem = order.getItems().get(0);
                 String name = firstItem.getName();
@@ -200,7 +198,6 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
                     name += " (+" + (order.getItems().size() - 1) + " others)";
                 }
                 holder.tvTitle.setText(name);
-
                 Glide.with(holder.itemView.getContext())
                         .load(firstItem.getImageUrl())
                         .placeholder(R.drawable.ic_launcher_background)
@@ -209,13 +206,10 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
                 holder.tvTitle.setText("Order #" + order.getOrderId());
             }
 
-            // Track Button
             holder.btnTrack.setOnClickListener(v -> {
-                // Open tracking page logic
-                Toast.makeText(getContext(), "Tracking Order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
-                 Intent intent = new Intent(getContext(), TrackOrderActivity.class);
-                 intent.putExtra("orderId", order.getOrderId());
-                 startActivity(intent);
+                Intent intent = new Intent(getContext(), TrackOrderActivity.class);
+                intent.putExtra("orderId", order.getOrderId());
+                startActivity(intent);
             });
         }
 

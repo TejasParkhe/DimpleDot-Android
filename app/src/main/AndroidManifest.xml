@@ -26,6 +26,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".SupportActivity.RaiseTicketActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SupportActivity.SupportActivity"
+            android:exported="false" />
+        <activity
             android:name=".AddressBookActivity.AddAddressActivity"
             android:exported="false" />
         <activity
