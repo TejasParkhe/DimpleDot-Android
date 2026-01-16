@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,7 +16,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -30,9 +28,10 @@ import com.example.deempledot.NotificationPrefActivity;
 import com.example.deempledot.PaymentMethodesActivity.PaymentMethodsActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.SigninandSignup.LoginActivity;
+import com.example.deempledot.SupportActivity.SupportActivity;
 import com.example.deempledot.WishlistActivity.WishlistActivity;
 import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder; // Use Material Dialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -44,7 +43,6 @@ import com.google.firebase.database.ValueEventListener;
 
 public class AccountFragment extends Fragment {
 
-    private static final String TAG = "AccountFragment";
     private static final String PREFS_NAME = "AppPrefs";
     private static final String THEME_KEY = "current_theme";
 
@@ -53,7 +51,7 @@ public class AccountFragment extends Fragment {
     private SwipeRefreshLayout swipeRefreshLayout;
     private ProgressBar progressBar;
     private TextView txtName, txtContactInfo;
-    private MaterialCardView cardProfile; // Reference for animation
+    private MaterialCardView cardProfile;
 
     public AccountFragment() {}
 
@@ -109,6 +107,11 @@ public class AccountFragment extends Fragment {
 
         // Settings
         setupMenuOption(view.findViewById(R.id.btnNotificationPref), "Notifications", R.drawable.ic_notifications, NotificationPrefActivity.class);
+
+        // Support Section
+        // NEW: Help & Support Logic
+        setupMenuOption(view.findViewById(R.id.btnHelpSupport), "Help & Support", R.drawable.ic_support, SupportActivity.class);
+
         setupMenuOption(view.findViewById(R.id.btnAboutUs), "About Us", R.drawable.ic_info, AboutUsActivity.class);
 
         // Custom Actions
@@ -173,7 +176,12 @@ public class AccountFragment extends Fragment {
         ImageView iconView = rowView.findViewById(R.id.icon);
 
         if (titleView != null) titleView.setText(title);
-        if (iconView != null) iconView.setImageResource(iconResId);
+        // Ensure icon exists, otherwise it might crash if resource is missing
+        try {
+            if (iconView != null) iconView.setImageResource(iconResId);
+        } catch (Exception e) {
+            if (iconView != null) iconView.setImageResource(R.drawable.ic_info); // Fallback
+        }
 
         if (targetActivity != null) {
             rowView.setOnClickListener(v -> navigateToActivity(targetActivity));

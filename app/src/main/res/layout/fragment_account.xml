@@ -248,8 +248,12 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
+                    <include layout="@layout/item_account_option" android:id="@+id/btnHelpSupport"/>
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginStart="60dp"/>
+
                     <include layout="@layout/item_account_option" android:id="@+id/btnAboutUs"/>
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginStart="60dp"/>
+
                     <include layout="@layout/item_account_option" android:id="@+id/btnShareApp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
