@@ -12,7 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
-        app:elevation="0dp">
+        app:elevation="0dp"
+        app:liftOnScroll="true">
 
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
@@ -40,35 +41,31 @@
                         android:text="DeempleDot"
                         android:fontFamily="sans-serif-black"
                         android:textColor="?attr/colorPrimary"
-                        android:textSize="22sp"
-                        android:letterSpacing="-0.02"/>
+                        android:textSize="24sp"
+                        android:letterSpacing="-0.03"/>
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
-                        <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp">
-                            <ImageView
-                                android:id="@+id/btn_wishlist"
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_heart_outline"
-                                app:tint="?attr/colorOnSurface" />
-                        </FrameLayout>
-                        <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp">
-                            <ImageView
-                                android:id="@+id/btnCart"
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_shopping_cart"
-                                app:tint="?attr/colorOnSurface" />
-                        </FrameLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_wishlist"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:icon="@drawable/ic_heart_outline"
+                            app:iconTint="?attr/colorOnSurface"
+                            app:rippleColor="?attr/colorControlHighlight"/>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCart"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:icon="@drawable/ic_shopping_cart"
+                            app:iconTint="?attr/colorOnSurface"
+                            app:rippleColor="?attr/colorControlHighlight"/>
                     </LinearLayout>
                 </LinearLayout>
 
@@ -76,32 +73,36 @@
                     android:id="@+id/layoutAddressHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
-                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="6dp"
+                    android:paddingHorizontal="4dp"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:paddingVertical="4dp">
+                    android:focusable="true">
+
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:layout_marginEnd="4dp"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="6dp"
                         android:src="@drawable/ic_location_on"
-                        app:tint="?attr/colorOnSurfaceVariant" />
+                        app:tint="?attr/colorError" />
+
                     <TextView
                         android:id="@+id/tvHeaderAddress"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
-                        android:maxWidth="260dp"
+                        android:maxWidth="240dp"
                         android:maxLines="1"
                         android:text="Select Delivery Location"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp" />
+
                     <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="2dp"
                         android:src="@drawable/ic_arrow_drop_down"
                         app:tint="?attr/colorOnSurfaceVariant"/>
                 </LinearLayout>
@@ -119,17 +120,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="80dp">
+            android:paddingBottom="100dp">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/searchCard"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="52dp"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="25dp"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
@@ -138,7 +139,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="12dp">
+                    android:paddingHorizontal="16dp">
 
                     <ImageView
                         android:id="@+id/imgSearchIcon"
@@ -152,12 +153,12 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="12dp"
                         android:background="@null"
                         android:hint="Search products, brands..."
                         android:textColor="?attr/colorOnSurface"
                         android:textColorHint="?attr/colorOnSurfaceVariant"
-                        android:textSize="14sp"
+                        android:textSize="15sp"
                         android:fontFamily="sans-serif"
                         android:imeOptions="actionSearch"
                         android:inputType="text"
@@ -192,12 +193,12 @@
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp">
+                    android:layout_marginBottom="8dp">
                     <androidx.viewpager2.widget.ViewPager2
                         android:id="@+id/viewPagerBanner"
                         android:layout_width="match_parent"
-                        android:layout_height="190dp"
-                        android:paddingHorizontal="16dp"
+                        android:layout_height="200dp"
+                        android:paddingHorizontal="12dp"
                         android:clipToPadding="false"
                         android:clipChildren="false" />
                 </FrameLayout>
@@ -223,7 +224,8 @@
                     android:text="Shop by Category"
                     android:fontFamily="sans-serif-medium"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="18sp" />
+                    android:textSize="18sp"
+                    android:layout_marginBottom="12dp"/>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvCategories"
@@ -232,14 +234,13 @@
                     android:clipToPadding="false"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"
-                    android:paddingTop="12dp"
                     tools:listitem="@layout/item_home_category" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="28dp"
                     android:text="Special Offers"
                     android:fontFamily="sans-serif-medium"
                     android:textColor="?attr/colorOnSurface"
@@ -251,44 +252,48 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:clipToPadding="false"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="12dp"
                     android:overScrollMode="never" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="16dp"
-                    app:cardCornerRadius="20dp"
+                    app:cardCornerRadius="24dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
                     app:strokeColor="?attr/colorOutlineVariant"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainer">
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
+
                         <FrameLayout
                             android:layout_width="match_parent"
-                            android:layout_height="180dp">
+                            android:layout_height="200dp">
                             <ImageView
                                 android:id="@+id/imgTrendingBanner"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:scaleType="centerCrop"
                                 android:src="@drawable/placeholder_image"/>
+
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="TRENDING NOW"
                                 android:background="@drawable/bg_badge_black_transparent"
-                                android:textColor="@android:color/white"
-                                android:paddingHorizontal="12dp"
+                                android:textColor="#FFFFFF"
+                                android:paddingHorizontal="14dp"
                                 android:paddingVertical="6dp"
-                                android:layout_margin="12dp"
-                                android:textSize="12sp"
-                                android:fontFamily="sans-serif-medium"
-                                android:letterSpacing="0.05"/>
+                                android:layout_margin="16dp"
+                                android:textSize="11sp"
+                                android:fontFamily="sans-serif-black"
+                                android:letterSpacing="0.1"/>
                         </FrameLayout>
+
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/rvVideoImages"
                             android:layout_width="match_parent"
@@ -303,7 +308,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:paddingHorizontal="16dp">
                     <TextView
                         android:layout_width="0dp"
@@ -319,15 +324,16 @@
                         android:layout_height="wrap_content"
                         android:text="See All"
                         android:textColor="?attr/colorPrimary"
-                        android:textStyle="bold"
-                        android:background="?attr/selectableItemBackground"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:padding="8dp"/>
                 </LinearLayout>
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvNewArrivals"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="4dp"
                     android:clipToPadding="false"
                     android:paddingHorizontal="12dp"
                     android:orientation="horizontal"/>
@@ -352,18 +358,27 @@
                         android:layout_height="wrap_content"
                         android:text="See All"
                         android:textColor="?attr/colorPrimary"
-                        android:textStyle="bold"
-                        android:background="?attr/selectableItemBackground"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:padding="8dp"/>
                 </LinearLayout>
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvBestSelling"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="4dp"
                     android:clipToPadding="false"
                     android:paddingHorizontal="12dp"
                     android:orientation="horizontal"/>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvDynamicSections"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:layout_marginTop="24dp"
+                    android:overScrollMode="never" />
 
             </LinearLayout>
         </LinearLayout>
