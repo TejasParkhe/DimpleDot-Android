@@ -7,28 +7,34 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.example.deempledot.CategoryFragment.CategoryItem;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.SectionViewHolder> {
 
-    private Context context;
-    private List<HomeSectionModel> sections;
+    private final Context context;
+    private final List<HomeSectionModel> sectionList;
+    private final RecyclerView.RecycledViewPool viewPool = new RecyclerView.RecycledViewPool();
 
-    public HomeSectionAdapter(Context context, List<HomeSectionModel> sections) {
+    public HomeSectionAdapter(Context context, List<HomeSectionModel> sectionList) {
         this.context = context;
-        this.sections = sections;
+        this.sectionList = sectionList;
     }
 
-    @NonNull @Override
+    @NonNull
+    @Override
     public SectionViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(context).inflate(R.layout.item_home_dynamic_section, parent, false);
         return new SectionViewHolder(view);
@@ -36,42 +42,50 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull SectionViewHolder holder, int position) {
-        HomeSectionModel section = sections.get(position);
-        holder.tvSectionTitle.setText(section.getTitle());
+        HomeSectionModel section = sectionList.get(position);
+        holder.tvTitle.setText(section.getTitle());
+
+        // Setup Inner RecyclerView (The Grid)
+        SectionItemAdapter itemAdapter = new SectionItemAdapter(context, section.getItems());
 
         // Use GridLayoutManager with 4 spans (columns)
-        SectionItemAdapter itemAdapter = new SectionItemAdapter(context, section.getItems());
         GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 4);
+        holder.rvItems.setLayoutManager(gridLayoutManager);
+        holder.rvItems.setAdapter(itemAdapter);
 
-        holder.rvSectionItems.setLayoutManager(gridLayoutManager);
-        holder.rvSectionItems.setAdapter(itemAdapter);
-        holder.rvSectionItems.setRecycledViewPool(new RecyclerView.RecycledViewPool());
+        // Performance Optimization: Share the view pool
+        holder.rvItems.setRecycledViewPool(viewPool);
     }
 
     @Override
-    public int getItemCount() { return sections.size(); }
+    public int getItemCount() {
+        return sectionList.size();
+    }
 
-    static class SectionViewHolder extends RecyclerView.ViewHolder {
-        TextView tvSectionTitle;
-        RecyclerView rvSectionItems;
+    // --- Outer ViewHolder ---
+    public static class SectionViewHolder extends RecyclerView.ViewHolder {
+        TextView tvTitle;
+        RecyclerView rvItems;
 
         public SectionViewHolder(@NonNull View itemView) {
             super(itemView);
-            tvSectionTitle = itemView.findViewById(R.id.tvSectionTitle);
-            rvSectionItems = itemView.findViewById(R.id.rvSectionItems);
+            tvTitle = itemView.findViewById(R.id.tvSectionTitle);
+            rvItems = itemView.findViewById(R.id.rvSectionItems);
         }
     }
 
-    static class SectionItemAdapter extends RecyclerView.Adapter<SectionItemAdapter.ItemViewHolder> {
-        private Context context;
-        private List<CategoryItem> items;
+    // --- INNER ADAPTER (For the items inside the grid) ---
+    private class SectionItemAdapter extends RecyclerView.Adapter<SectionItemAdapter.ItemViewHolder> {
+        private final Context context;
+        private final List<CategoryItem> items;
 
         public SectionItemAdapter(Context context, List<CategoryItem> items) {
             this.context = context;
             this.items = items;
         }
 
-        @NonNull @Override
+        @NonNull
+        @Override
         public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_section_element, parent, false);
             return new ItemViewHolder(view);
@@ -82,32 +96,35 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
             CategoryItem item = items.get(position);
             holder.tvName.setText(item.getName());
 
-            if (item.getIcon() != null && !item.getIcon().isEmpty()) {
-                Glide.with(context)
-                        .load(item.getIcon())
-                        .transition(DrawableTransitionOptions.withCrossFade())
-                        .placeholder(R.drawable.logoo)
-                        .into(holder.imgIcon);
-            } else {
-                holder.imgIcon.setImageResource(R.drawable.logoo);
-            }
+            // Load Image with Fade Animation for smoothness
+            Glide.with(context)
+                    .load(item.getIcon())
+                    .transition(DrawableTransitionOptions.withCrossFade())
+                    .placeholder(R.drawable.placeholder_image) // Make sure you have a placeholder
+                    .into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {
-                Intent intent = new Intent(context, ProductListActivity.class);
-                intent.putExtra("title", item.getName());
-                if(item.getProductList() != null && !item.getProductList().isEmpty()){
+                if (item.getProductList() != null && !item.getProductList().isEmpty()) {
+                    Intent intent = new Intent(context, ProductListActivity.class);
+                    intent.putExtra("title", item.getName());
                     intent.putStringArrayListExtra("productIds", new ArrayList<>(item.getProductList().keySet()));
+                    context.startActivity(intent);
+                } else {
+                    Toast.makeText(context, "No products available", Toast.LENGTH_SHORT).show();
                 }
-                context.startActivity(intent);
             });
         }
 
-        @Override public int getItemCount() { return items.size(); }
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
 
-        static class ItemViewHolder extends RecyclerView.ViewHolder {
+        class ItemViewHolder extends RecyclerView.ViewHolder {
             ImageView imgIcon;
             TextView tvName;
-            ItemViewHolder(@NonNull View itemView) {
+
+            public ItemViewHolder(@NonNull View itemView) {
                 super(itemView);
                 imgIcon = itemView.findViewById(R.id.imgItemIcon);
                 tvName = itemView.findViewById(R.id.tvItemName);
