@@ -38,6 +38,8 @@ import com.bumptech.glide.Glide;
 import com.example.deempledot.AddressBookActivity.AddressBookActivity;
 import com.example.deempledot.Banner.Banner;
 import com.example.deempledot.Banner.BannerAdapter;
+// IMPORT ADDED FOR ANIMATION
+import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.CategoryFragment.Category;
 import com.example.deempledot.CategoryFragment.CategoryItem;
@@ -215,7 +217,7 @@ public class HomeFragment extends Fragment {
         imgTrendingBanner = root.findViewById(R.id.imgTrendingBanner);
         rvVideoImages = root.findViewById(R.id.rvVideoImages);
         btnWishList = root.findViewById(R.id.btn_wishlist);
-        btnCart = root.findViewById(R.id.btnCart);
+        btnCart = root.findViewById(R.id.btnCart); // Target for Animation
         layoutAddressHeader = root.findViewById(R.id.layoutAddressHeader);
         homeContentLayout = root.findViewById(R.id.homeContentLayout);
 
@@ -238,7 +240,25 @@ public class HomeFragment extends Fragment {
     // --- 1. DYNAMIC PRODUCT SECTION LOGIC ---
     private void setupDynamicProductSection(String nodePath, View containerView, TextView titleView, RecyclerView rv, View viewAllBtn) {
         List<Product> productList = new ArrayList<>();
-        ProductAdapter adapter = new ProductAdapter(productList, this::onProductClicked);
+
+        // --- FIX STARTS HERE ---
+        // Replacing 'this::onProductClicked' with full implementation
+        ProductAdapter adapter = new ProductAdapter(productList, new ProductAdapter.OnProductClickListener() {
+            @Override
+            public void onProductClick(Product product) {
+                onProductClicked(product);
+            }
+
+            @Override
+            public void onAddToCartClick(Product product, ImageView sourceImage) {
+                // Animate from the product image to the cart button in the header
+                if (getActivity() != null && btnCart != null) {
+                    AddToCartAnimation.animate(getActivity(), sourceImage, btnCart);
+                }
+            }
+        });
+        // --- FIX ENDS HERE ---
+
         rv.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rv.setAdapter(adapter);
 

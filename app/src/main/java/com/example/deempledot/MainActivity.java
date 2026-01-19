@@ -8,8 +8,11 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
@@ -21,12 +24,22 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.example.deempledot.AccountFragment.AccountFragment;
+import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
+import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.CategoryFragment.CategoryFragment;
 import com.example.deempledot.HomeFragment.HomeFragment;
 import com.example.deempledot.OrderTrackingFragment.OrderTrackingFragment;
+import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.SigninandSignup.LoginActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -37,6 +50,12 @@ public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigationView;
     private int selectedId = R.id.nav_home;
+
+    // --- Floating Cart Variables ---
+    private View layoutCartBar;
+    private TextView tvCartCountText;
+    private DatabaseReference cartRef;
+    private ValueEventListener cartListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,7 +71,7 @@ public class MainActivity extends AppCompatActivity {
         // Edge-to-Edge padding
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(0, 0, 0, 0); // No padding on container, fragment handles it
+            v.setPadding(0, 0, 0, 0);
             return insets;
         });
 
@@ -65,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
 
         initializeViews();
         setupBottomNavigation();
+        setupFloatingCart(); // NEW: Setup Cart Bar
         checkLocationPermission();
 
         if (savedInstanceState == null) {
@@ -76,6 +96,96 @@ public class MainActivity extends AppCompatActivity {
 
     private void initializeViews() {
         bottomNavigationView = findViewById(R.id.bottom_navigation);
+
+        // Init Cart Views
+        layoutCartBar = findViewById(R.id.layout_cart_bar);
+        tvCartCountText = findViewById(R.id.tv_cart_count_text);
+    }
+
+    // --- NEW: FLOATING CART LOGIC ---
+    private void setupFloatingCart() {
+        // Initially hide
+        layoutCartBar.setVisibility(View.GONE);
+
+        // Click listener to open Cart
+        layoutCartBar.setOnClickListener(v -> {
+            startActivity(new Intent(MainActivity.this, CartActivity.class));
+        });
+
+        // Setup Firebase Listener
+        String uid = mAuth.getCurrentUser().getUid();
+        cartRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Cart");
+
+        cartListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    // Hide if empty
+                    if (layoutCartBar.getVisibility() == View.VISIBLE) {
+                        layoutCartBar.animate().alpha(0f).scaleY(0f).setDuration(300)
+                                .withEndAction(() -> layoutCartBar.setVisibility(View.GONE)).start();
+                    }
+                } else {
+                    // Calculate Total
+                    int totalItems = 0;
+                    double totalPrice = 0;
+
+                    for (DataSnapshot item : snapshot.getChildren()) {
+                        Product p = item.getValue(Product.class);
+                        if (p != null) {
+                            totalItems += p.getQuantity();
+                            totalPrice += (p.getDiscountedPrice() * p.getQuantity());
+                        }
+                    }
+
+                    // Update Text
+                    String priceFormatted = String.format(Locale.getDefault(), "₹%.0f", totalPrice);
+                    String text = totalItems + (totalItems == 1 ? " item | " : " items | ") + priceFormatted;
+                    tvCartCountText.setText(text);
+
+                    // Show if hidden
+                    if (layoutCartBar.getVisibility() != View.VISIBLE) {
+                        layoutCartBar.setVisibility(View.VISIBLE);
+                        layoutCartBar.setAlpha(0f);
+                        layoutCartBar.setScaleY(0.8f);
+                        layoutCartBar.animate().alpha(1f).scaleY(1f).setDuration(300).start();
+                    }
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        };
+    }
+
+    // --- PUBLIC HELPER FOR FRAGMENTS ---
+    // This allows HomeFragment to ask MainActivity to run the animation
+    public void runAddToCartAnimation(View sourceView) {
+        if (layoutCartBar.getVisibility() != View.VISIBLE) {
+            // If bar is hidden, make it visible temporarily or just target the bottom nav
+            layoutCartBar.setVisibility(View.VISIBLE);
+            layoutCartBar.setAlpha(0f);
+            layoutCartBar.animate().alpha(1f).setDuration(200).start();
+        }
+
+        // Use your existing AddToCartAnimation class
+        AddToCartAnimation.animate(this, sourceView, layoutCartBar);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (cartRef != null && cartListener != null) {
+            cartRef.addValueEventListener(cartListener);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (cartRef != null && cartListener != null) {
+            cartRef.removeEventListener(cartListener);
+        }
     }
 
     private void setupBottomNavigation() {
@@ -107,8 +217,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadFragment(Fragment fragment) {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        // Optional: Add custom animations here if you have them in res/anim
-        // transaction.setCustomAnimations(R.anim.enter, R.anim.exit);
+        transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
         transaction.replace(R.id.fragment_container, fragment);
         transaction.commit();
     }
@@ -134,7 +243,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 }

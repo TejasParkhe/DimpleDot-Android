@@ -112,7 +112,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="100dp">
+            android:paddingBottom="160dp">
 
             <View
                 android:layout_width="40dp"
@@ -459,6 +459,15 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <include
+        android:id="@+id/layout_cart_bar"
+        layout="@layout/layout_floating_cart_bar"
+        android:layout_width="match_parent"
+        android:layout_height="65dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="100dp"
+        android:layout_marginHorizontal="12dp"/>
 
     <LinearLayout
         android:layout_width="match_parent"

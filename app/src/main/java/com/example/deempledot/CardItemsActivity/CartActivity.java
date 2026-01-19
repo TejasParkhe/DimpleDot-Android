@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView; // Added import
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -66,6 +67,7 @@ public class CartActivity extends AppCompatActivity implements
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         cartItems = new ArrayList<>();
+        // Note: isCartView is true here, so "Add to Cart" buttons are usually hidden by Adapter logic
         productAdapter = new ProductAdapter(cartItems, this, true, this);
         recyclerView.setAdapter(productAdapter);
 
@@ -109,7 +111,8 @@ public class CartActivity extends AppCompatActivity implements
                     Product product = itemSnapshot.getValue(Product.class);
                     if (product != null) {
                         cartItems.add(product);
-                        subtotal += product.getTotalPrice(); // Ensure Product has getTotalPrice() or price*qty
+                        // Ensure product has total price calculation logic
+                        subtotal += product.getTotalPrice();
                     }
                 }
                 productAdapter.notifyDataSetChanged();
@@ -165,16 +168,31 @@ public class CartActivity extends AppCompatActivity implements
         intent.putExtra("tax", tax);
         intent.putExtra("total", total);
         intent.putExtra("itemCount", cartItems.size());
-
-        // NEW: Pass the list of products (Product must implement Serializable)
         intent.putExtra("cartItemsList", (Serializable) cartItems);
 
         startActivity(intent);
     }
 
-    @Override
-    public void onProductClick(Product product) {}
+    // --- INTERFACE IMPLEMENTATIONS ---
 
     @Override
-    public void onCartUpdated() {}
+    public void onProductClick(Product product) {
+        // Optional: Navigate to ProductDetails if user clicks an item in cart
+    }
+
+    /**
+     * FIXED: This method is required by the updated OnProductClickListener interface.
+     * Since this is the Cart screen, we likely don't need the "Flying Image" animation
+     * here (as the item is already in the cart). We can leave it empty.
+     */
+    @Override
+    public void onAddToCartClick(Product product, ImageView sourceImage) {
+        // No animation needed inside Cart Activity
+    }
+
+    @Override
+    public void onCartUpdated() {
+        // The ValueEventListener automatically handles UI updates,
+        // but you can add specific logic here if needed.
+    }
 }

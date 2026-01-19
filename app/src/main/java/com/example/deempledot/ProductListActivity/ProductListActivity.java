@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -16,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
@@ -32,6 +35,7 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class ProductListActivity extends AppCompatActivity implements ProductAdapter.OnProductClickListener {
 
@@ -46,6 +50,12 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
     private ArrayList<String> targetProductIds;
     private String pageTitle;
 
+    // Floating Cart Variables
+    private View layoutCartBar;
+    private TextView tvCartCountText;
+    private DatabaseReference cartRef;
+    private ValueEventListener cartListener;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -58,10 +68,9 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
             return insets;
         });
 
-        // 1. Get Data from Intent
+        // 1. Get Data
         Intent intent = getIntent();
         if (intent != null) {
-            // "productIds" key must match what CategoryFragment sends
             targetProductIds = intent.getStringArrayListExtra("productIds");
             pageTitle = intent.getStringExtra("title");
         }
@@ -75,6 +84,10 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         }
         toolbar.setNavigationOnClickListener(v -> finish());
 
+        // Init Floating Cart
+        layoutCartBar = findViewById(R.id.layout_cart_bar);
+        tvCartCountText = findViewById(R.id.tv_cart_count_text);
+
         recyclerView = findViewById(R.id.recyclerView);
         recyclerView.setLayoutManager(new GridLayoutManager(this, 2));
 
@@ -82,53 +95,94 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         productAdapter = new ProductAdapter(productList, this);
         recyclerView.setAdapter(productAdapter);
 
-        // 3. Initialize Firebase
+        // 3. Firebase
         auth = FirebaseAuth.getInstance();
         databaseReference = FirebaseDatabase.getInstance().getReference("Products");
 
-        // 4. Load Data Logic
         if (targetProductIds != null && !targetProductIds.isEmpty()) {
             loadSpecificProducts(targetProductIds);
         } else {
-            // Fallback: If no specific IDs were passed, maybe load all or show empty
-            // For now, we load all products if no filter is active, or you can show "No items"
             loadAllProducts();
+        }
+
+        setupFloatingCart();
+    }
+
+    private void setupFloatingCart() {
+        if (auth.getCurrentUser() == null) return;
+
+        layoutCartBar.setOnClickListener(v -> startActivity(new Intent(this, CartActivity.class)));
+
+        String uid = auth.getCurrentUser().getUid();
+        cartRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Cart");
+
+        cartListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    if (layoutCartBar.getVisibility() == View.VISIBLE) {
+                        layoutCartBar.animate().alpha(0f).scaleY(0f).setDuration(300)
+                                .withEndAction(() -> layoutCartBar.setVisibility(View.GONE)).start();
+                    }
+                } else {
+                    int totalItems = 0;
+                    double totalPrice = 0;
+                    for (DataSnapshot item : snapshot.getChildren()) {
+                        Product p = item.getValue(Product.class);
+                        if (p != null) {
+                            totalItems += p.getQuantity();
+                            totalPrice += (p.getDiscountedPrice() * p.getQuantity());
+                        }
+                    }
+                    String priceFormatted = String.format(Locale.getDefault(), "₹%.0f", totalPrice);
+                    String text = totalItems + (totalItems == 1 ? " item | " : " items | ") + priceFormatted;
+                    tvCartCountText.setText(text);
+
+                    if (layoutCartBar.getVisibility() != View.VISIBLE) {
+                        layoutCartBar.setVisibility(View.VISIBLE);
+                        layoutCartBar.setAlpha(0f);
+                        layoutCartBar.setScaleY(0.8f);
+                        layoutCartBar.animate().alpha(1f).scaleY(1f).setDuration(300).start();
+                    }
+                }
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        };
+    }
+
+    @Override
+    public void onAddToCartClick(Product product, ImageView sourceImage) {
+        // Use Floating Bar as target
+        if (layoutCartBar.getVisibility() == View.VISIBLE) {
+            AddToCartAnimation.animate(this, sourceImage, layoutCartBar);
+        } else {
+            // Momentarily show invisible target if hidden, or use fallback
+            layoutCartBar.setVisibility(View.VISIBLE);
+            layoutCartBar.setAlpha(0f);
+            layoutCartBar.animate().alpha(1f).setDuration(200).start();
+            AddToCartAnimation.animate(this, sourceImage, layoutCartBar);
         }
     }
 
-    /**
-     * Efficiently loads ONLY the products whose IDs are in the list.
-     */
     private void loadSpecificProducts(ArrayList<String> ids) {
         productList.clear();
         productAdapter.notifyDataSetChanged();
-
         for (String id : ids) {
             databaseReference.child(id).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     Product product = snapshot.getValue(Product.class);
                     if (product != null) {
-                        // Ensure ID is set
-                        if (product.getId() == null) product.setId(snapshot.getKey());
-
+                        product.setId(snapshot.getKey());
                         productList.add(product);
-                        // Notify insertion to animate nicely
                         productAdapter.notifyItemInserted(productList.size() - 1);
                     }
                 }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {
-                    // Handle error if needed
-                }
+                @Override public void onCancelled(@NonNull DatabaseError error) {}
             });
         }
     }
 
-    /**
-     * Fallback method to load all products (e.g. for "Shop All" feature)
-     */
     private void loadAllProducts() {
         databaseReference.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -142,46 +196,30 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
                     }
                 }
                 productAdapter.notifyDataSetChanged();
-
-                if (productList.isEmpty()) {
-                    Toast.makeText(ProductListActivity.this, "No products found", Toast.LENGTH_SHORT).show();
-                }
             }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(ProductListActivity.this, "Failed to load: " + error.getMessage(), Toast.LENGTH_SHORT).show();
-            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_wishlist, menu);
-        return true;
+    protected void onResume() {
+        super.onResume();
+        if (cartRef != null && cartListener != null) cartRef.addValueEventListener(cartListener);
     }
-
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (cartRef != null && cartListener != null) cartRef.removeEventListener(cartListener);
+    }
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) { getMenuInflater().inflate(R.menu.menu_wishlist, menu); return true; }
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_wishlist) {
-            if (auth.getCurrentUser() != null) {
-                startActivity(new Intent(this, WishlistActivity.class));
-            } else {
-                Toast.makeText(this, "Please login first", Toast.LENGTH_SHORT).show();
-            }
-            return true;
-        } else if (id == R.id.action_cart) {
-            if (auth.getCurrentUser() != null) {
-                startActivity(new Intent(this, CartActivity.class));
-            } else {
-                Toast.makeText(this, "Please login first", Toast.LENGTH_SHORT).show();
-            }
-            return true;
-        }
+        if (id == R.id.action_wishlist) startActivity(new Intent(this, WishlistActivity.class));
+        else if (id == R.id.action_cart) startActivity(new Intent(this, CartActivity.class));
         return super.onOptionsItemSelected(item);
     }
-
     @Override
     public void onProductClick(Product product) {
         Intent intent = new Intent(this, ProductDetailsActivity.class);
