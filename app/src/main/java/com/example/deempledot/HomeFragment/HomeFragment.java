@@ -324,25 +324,31 @@ public class HomeFragment extends Fragment {
     private void setupDiscountBanners() {
         discountBannerAdapter = new DiscountBannerAdapter(requireContext(), discountList, banner -> {
             if (banner.getProductList() != null && !banner.getProductList().isEmpty()) {
-                openProductList(banner.getTitle(), new ArrayList<>(banner.getProductList().keySet()));
+                openProductList(banner.getTitle(), new ArrayList<>(banner.getProductList().values())); // values() gives IDs
             }
         });
         rvDiscountBanners.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rvDiscountBanners.setAdapter(discountBannerAdapter);
 
+        // Fetching from "HomeSections/DiscountBanners" based on user convention
+        // OR simply "DiscountBanners" if it is a root node. I'll use "DiscountBanners" based on JSON snippet.
+        // Update this string if your node is actually under HomeSections/
         FirebaseDatabase.getInstance().getReference("HomeSections/DiscountBanners")
                 .addValueEventListener(new ValueEventListener() {
                     @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
                         if (!isAdded()) return;
                         discountList.clear();
-                        String title = snapshot.child("title").getValue(String.class);
-                        if(title != null) {
-                            tvDiscountTitle.setText(title);
-                        }
 
-                        for (DataSnapshot ds : snapshot.child("items").getChildren()) {
-                            DiscountBanner b = ds.getValue(DiscountBanner.class);
-                            if (b != null) discountList.add(b);
+                        // Parse the mixed structure (Title + Objects)
+                        for (DataSnapshot ds : snapshot.getChildren()) {
+                            if (ds.getKey().equals("title")) {
+                                String title = ds.getValue(String.class);
+                                if (title != null) tvDiscountTitle.setText(title);
+                            } else {
+                                // It is a banner object (e.g. db_01)
+                                DiscountBanner b = ds.getValue(DiscountBanner.class);
+                                if (b != null) discountList.add(b);
+                            }
                         }
                         discountBannerAdapter.notifyDataSetChanged();
 

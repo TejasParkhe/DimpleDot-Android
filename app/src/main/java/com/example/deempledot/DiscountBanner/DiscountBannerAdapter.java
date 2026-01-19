@@ -5,11 +5,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.TextView; // Added TextView import
+import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.bumptech.glide.Glide;
 import com.example.deempledot.R;
+
 import java.util.List;
 
 public class DiscountBannerAdapter extends RecyclerView.Adapter<DiscountBannerAdapter.ViewHolder> {
@@ -39,36 +42,36 @@ public class DiscountBannerAdapter extends RecyclerView.Adapter<DiscountBannerAd
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         DiscountBanner banner = list.get(position);
 
-        // 1. Load the Image
-        Glide.with(context).load(banner.getImage()).into(holder.imageView);
+        holder.tvTitle.setText(banner.getTitle());
+        holder.tvSubtitle.setText(banner.getSubtitle());
 
-        // 2. Set the Title Text
-        if (banner.getTitle() != null) {
-            holder.tvTitle.setText(banner.getTitle());
-        }
-        if(banner.getSubtitle()!=null){
-            holder.tvSubtitle.setText(banner.getSubtitle());
-        }
-        // 3. Set the Subtitle Text (if available)
+        Glide.with(context)
+                .load(banner.getImage())
+                .placeholder(R.drawable.placeholder_image) // Ensure you have this drawable
+                .into(holder.imgBanner);
 
-
-        holder.itemView.setOnClickListener(v -> listener.onBannerClick(banner));
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onBannerClick(banner);
+            }
+        });
     }
 
     @Override
-    public int getItemCount() { return list.size(); }
+    public int getItemCount() {
+        return list.size();
+    }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        ImageView imageView;
-        TextView tvTitle,tvSubtitle; // Added TextView reference
-
+        ImageView imgBanner;
+        TextView tvTitle, tvSubtitle;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
-            imageView = itemView.findViewById(R.id.imgDiscountBanner);
-            tvTitle = itemView.findViewById(R.id.tvDiscountTitle); // Initialized TextView
-            tvSubtitle = itemView.findViewById(R.id.tvDiscountSubtitle); // Initialized TextView
-
+            // These IDs must match your item_discount_banner.xml
+            imgBanner = itemView.findViewById(R.id.imgDiscountBanner);
+            tvTitle = itemView.findViewById(R.id.tvDiscountTitle);
+            tvSubtitle = itemView.findViewById(R.id.tvDiscountSubtitle);
         }
     }
 }
