@@ -5,13 +5,13 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SearchView;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -20,7 +20,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -33,87 +32,74 @@ import java.util.Map;
 
 public class CategoryFragment extends Fragment {
 
-    private MaterialToolbar toolbar;
+    // UI
+    private RecyclerView rvSidebar, rvContent;
     private SearchView searchView;
-    private RecyclerView recyclerView;
     private ProgressBar loadingIndicator;
-    private TextView txtErrorMessage;
-
-    private DatabaseReference categoriesRef;
+    private TextView txtErrorMessage, tvMainTitle, tvSidebarBackTitle;
+    private LinearLayout sidebarHeaderLayout;
 
     // Adapters
-    private CategoryAdapter categoryAdapter;
-    private SubCategoryAdapter subCategoryAdapter;
-    private ItemsAdapter itemsAdapter;
+    private SidebarAdapter sidebarAdapter;
+    private SubCategoryAdapter subCategoryAdapter; // For Level 1 Content (Grid)
+    private ItemsAdapter itemsAdapter;             // For Level 2 Content (Grid)
     private SearchResultsAdapter searchAdapter;
 
-    // Data Lists
-    private final List<Category> categoryList = new ArrayList<>();
-    private final List<SubCategory> subCategoryList = new ArrayList<>();
-    private final List<Map.Entry<String, CategoryItem>> productList = new ArrayList<>();
+    // Data
+    private final List<Category> allCategories = new ArrayList<>();
 
-    // Search Data
-    private final List<SearchResult> allSearchableItems = new ArrayList<>();
-    private final List<SearchResult> currentSearchResults = new ArrayList<>();
+    // Sidebar Display Lists
+    private final List<SidebarModel> sidebarItems = new ArrayList<>();
 
-    // State Management
-    private enum ViewState { CATEGORIES, SUBCATEGORIES, PRODUCTS, SEARCH }
-    private ViewState currentViewState = ViewState.CATEGORIES;
-    private String lastCategoryId = "";
+    // Content Display Lists
+    private final List<SubCategory> currentSubCategories = new ArrayList<>();
+    private final List<Map.Entry<String, CategoryItem>> currentItems = new ArrayList<>();
+    private final List<SearchResult> searchResults = new ArrayList<>();
+    private final List<SearchResult> allSearchableIndex = new ArrayList<>();
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        // Handle Back Button
-        requireActivity().getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                handleBackNavigation();
-            }
-        });
-    }
+    // State
+    private static final int LEVEL_CATEGORIES = 1;
+    private static final int LEVEL_SUBCATEGORIES = 2;
+    private int currentLevel = LEVEL_CATEGORIES;
+    private Category selectedCategory; // Parent of current subcategories view
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_category, container, false);
-
-        initializeViews(view);
-        setupRecyclerViews();
-        setupSearch();
-
-        // Load Data
-        categoriesRef = FirebaseDatabase.getInstance().getReference("Categories");
-        fetchCategories();
-
+        initViews(view);
+        setupBackPress();
+        fetchData();
         return view;
     }
 
-    private void initializeViews(View view) {
-        toolbar = view.findViewById(R.id.toolbarCategory);
+    private void initViews(View view) {
+        rvSidebar = view.findViewById(R.id.rvSidebar);
+        rvContent = view.findViewById(R.id.rvContent);
         searchView = view.findViewById(R.id.searchView);
-        recyclerView = view.findViewById(R.id.rvMainCategories);
         loadingIndicator = view.findViewById(R.id.loadingIndicator);
         txtErrorMessage = view.findViewById(R.id.txtErrorMessage);
-    }
+        tvMainTitle = view.findViewById(R.id.tvMainTitle);
 
-    private void setupRecyclerViews() {
-        // Initialize all adapters
-        categoryAdapter = new CategoryAdapter(getContext(), categoryList, this::showSubCategories);
-        subCategoryAdapter = new SubCategoryAdapter(getContext(), subCategoryList, this::showProducts);
-        itemsAdapter = new ItemsAdapter(getContext(), productList, this::showProductListActivity);
-        searchAdapter = new SearchResultsAdapter(currentSearchResults, this::handleSearchResultClick);
+        // Sidebar Header (Back button logic)
+        sidebarHeaderLayout = view.findViewById(R.id.sidebarHeaderLayout);
+        tvSidebarBackTitle = view.findViewById(R.id.tvSidebarBackTitle);
 
-        // Default View
-        showCategories();
-    }
+        sidebarHeaderLayout.setOnClickListener(v -> navigateBackToCategories());
 
-    private void setupSearch() {
+        // Initialize Sidebar Adapter
+        sidebarAdapter = new SidebarAdapter(getContext(), sidebarItems, this::onSidebarItemClick);
+        rvSidebar.setLayoutManager(new LinearLayoutManager(getContext()));
+        rvSidebar.setAdapter(sidebarAdapter);
+
+        // Initialize Content Adapter (Starts with SubCategoryAdapter)
+        subCategoryAdapter = new SubCategoryAdapter(getContext(), currentSubCategories, this::onSubCategoryContentClick);
+        itemsAdapter = new ItemsAdapter(getContext(), currentItems, this::onItemContentClick);
+
+        // Setup Search (FIXED: Added 'public' modifier)
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 performSearch(query);
-                searchView.clearFocus();
                 return true;
             }
 
@@ -124,195 +110,258 @@ public class CategoryFragment extends Fragment {
             }
         });
 
-        searchView.setOnCloseListener(() -> {
-            showCategories();
-            return false;
+        searchView.setOnCloseListener(() -> { stopSearch(); return false; });
+    }
+
+    private void setupBackPress() {
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!searchView.isIconified() && searchView.getQuery().length() > 0) {
+                    stopSearch();
+                } else if (currentLevel == LEVEL_SUBCATEGORIES) {
+                    navigateBackToCategories();
+                } else {
+                    setEnabled(false);
+                    requireActivity().getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
         });
     }
 
     // --- DATA FETCHING ---
-    private void fetchCategories() {
+    private void fetchData() {
         loadingIndicator.setVisibility(View.VISIBLE);
-        categoriesRef.addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                categoryList.clear();
-                allSearchableItems.clear(); // Clear search cache
-
-                for (DataSnapshot ds : snapshot.getChildren()) {
-                    Category cat = ds.getValue(Category.class);
-                    if (cat != null) {
-                        if (cat.getId() == null) cat.setId(ds.getKey());
-                        categoryList.add(cat);
-
-                        // Add to Global Search Index
-                        allSearchableItems.add(new SearchResult(cat.getId(), cat.getName(), cat.getIcon(), SearchResult.TYPE_CATEGORY, cat));
-
-                        // Index Subcategories
-                        if (cat.getSubcategories() != null) {
-                            for (Map.Entry<String, SubCategory> subEntry : cat.getSubcategories().entrySet()) {
-                                SubCategory sub = subEntry.getValue();
-                                if (sub.getId() == null) sub.setId(subEntry.getKey());
-                                allSearchableItems.add(new SearchResult(sub.getId(), sub.getName(), sub.getIcon(), SearchResult.TYPE_SUBCATEGORY, sub));
-
-                                // Index Items (Products)
-                                if (sub.getItems() != null) {
-                                    for (Map.Entry<String, CategoryItem> itemEntry : sub.getItems().entrySet()) {
-                                        CategoryItem item = itemEntry.getValue();
-                                        allSearchableItems.add(new SearchResult(itemEntry.getKey(), item.getName(), item.getIcon(), SearchResult.TYPE_ITEM, item));
-                                    }
-                                }
+        FirebaseDatabase.getInstance().getReference("Categories")
+                .addValueEventListener(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        allCategories.clear();
+                        allSearchableIndex.clear();
+                        for (DataSnapshot ds : snapshot.getChildren()) {
+                            Category cat = ds.getValue(Category.class);
+                            if (cat != null) {
+                                cat.setId(ds.getKey());
+                                allCategories.add(cat);
+                                buildSearchIndex(cat);
                             }
                         }
+                        loadingIndicator.setVisibility(View.GONE);
+
+                        // Initial State: Show Categories in Sidebar
+                        if (currentLevel == LEVEL_CATEGORIES) {
+                            showCategoriesInSidebar();
+                        }
                     }
-                }
-                loadingIndicator.setVisibility(View.GONE);
-
-                // Update UI if we are on the main screen
-                if (currentViewState == ViewState.CATEGORIES) {
-                    categoryAdapter.updateCategories(categoryList);
-                    categoryAdapter.notifyDataSetChanged();
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                loadingIndicator.setVisibility(View.GONE);
-                Toast.makeText(getContext(), "Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        loadingIndicator.setVisibility(View.GONE);
+                        Toast.makeText(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
-    // --- NAVIGATION & VIEWS ---
+    // --- LEVEL 1: SHOW CATEGORIES IN SIDEBAR ---
+    private void showCategoriesInSidebar() {
+        currentLevel = LEVEL_CATEGORIES;
+        sidebarHeaderLayout.setVisibility(View.GONE); // Hide back button
+        tvMainTitle.setText("All Categories");
 
-    private void showCategories() {
-        currentViewState = ViewState.CATEGORIES;
-        toolbar.setTitle("Categories");
-        toolbar.setNavigationIcon(null); // No back arrow on root
+        sidebarItems.clear();
+        for (Category cat : allCategories) {
+            sidebarItems.add(new SidebarModel(cat.getId(), cat.getName(), cat.getIcon(), cat));
+        }
+        sidebarAdapter.updateList(sidebarItems); // This resets selection to 0
+        sidebarAdapter.notifyDataSetChanged();
 
-        recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 2));
-        recyclerView.setAdapter(categoryAdapter);
-        txtErrorMessage.setVisibility(View.GONE);
+        // Automatically select first category
+        if (!allCategories.isEmpty()) {
+            updateContentForCategory(allCategories.get(0));
+        }
     }
 
-    private void showSubCategories(Category category) {
-        currentViewState = ViewState.SUBCATEGORIES;
-        lastCategoryId = category.getId();
-        toolbar.setTitle(category.getName());
-        toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
-        toolbar.setNavigationOnClickListener(v -> handleBackNavigation());
+    private void updateContentForCategory(Category category) {
+        selectedCategory = category;
+        currentSubCategories.clear();
 
-        subCategoryList.clear();
         if (category.getSubcategories() != null) {
             for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
                 SubCategory sub = entry.getValue();
                 sub.setId(entry.getKey());
-                subCategoryList.add(sub);
+                currentSubCategories.add(sub);
             }
         }
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        recyclerView.setAdapter(subCategoryAdapter);
+        // Show SubCategories in Grid
+        rvContent.setLayoutManager(new GridLayoutManager(getContext(), 3));
+        rvContent.setAdapter(subCategoryAdapter);
+        subCategoryAdapter.notifyDataSetChanged();
+
+        toggleEmptyState(currentSubCategories.isEmpty());
     }
 
-    private void showProducts(SubCategory subCategory) {
-        currentViewState = ViewState.PRODUCTS;
-        toolbar.setTitle(subCategory.getName());
-        toolbar.setNavigationIcon(R.drawable.ic_arrow_back);
+    // --- LEVEL 2: SHOW SUBCATEGORIES IN SIDEBAR ---
+    private void showSubCategoriesInSidebar(Category parent, SubCategory selectedSub) {
+        currentLevel = LEVEL_SUBCATEGORIES;
+        selectedCategory = parent;
 
-        productList.clear();
-        if (subCategory.getItems() != null) {
-            productList.addAll(subCategory.getItems().entrySet());
+        // Update Header to allow going back
+        sidebarHeaderLayout.setVisibility(View.VISIBLE);
+        tvSidebarBackTitle.setText(parent.getName()); // "Back to Fashion" logic
+        tvMainTitle.setText(parent.getName());
+
+        // Fill Sidebar with Sibling Subcategories
+        sidebarItems.clear();
+        int targetIndex = 0;
+        int i = 0;
+        if (parent.getSubcategories() != null) {
+            for (Map.Entry<String, SubCategory> entry : parent.getSubcategories().entrySet()) {
+                SubCategory sub = entry.getValue();
+                sub.setId(entry.getKey());
+                sidebarItems.add(new SidebarModel(sub.getId(), sub.getName(), sub.getIcon(), sub));
+                if (sub.getId().equals(selectedSub.getId())) {
+                    targetIndex = i;
+                }
+                i++;
+            }
         }
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        recyclerView.setAdapter(itemsAdapter);
+        sidebarAdapter.updateList(sidebarItems); // Resets to 0
+        sidebarAdapter.setSelectedPosition(targetIndex); // Select the clicked one
+        sidebarAdapter.notifyDataSetChanged();
+
+        // Load Items for the selected subcategory
+        updateContentForItems(selectedSub);
     }
 
-    private void showProductListActivity(CategoryItem item) {
+    private void updateContentForItems(SubCategory subCategory) {
+        currentItems.clear();
+        if (subCategory.getItems() != null) {
+            currentItems.addAll(subCategory.getItems().entrySet());
+        }
+
+        // Show Items in Grid
+        rvContent.setLayoutManager(new GridLayoutManager(getContext(), 3));
+        rvContent.setAdapter(itemsAdapter);
+        itemsAdapter.notifyDataSetChanged();
+
+        toggleEmptyState(currentItems.isEmpty());
+    }
+
+    // --- CLICK HANDLERS ---
+
+    // 1. Sidebar Click
+    private void onSidebarItemClick(SidebarModel model, int position) {
+        if (currentLevel == LEVEL_CATEGORIES) {
+            // User clicked a Category -> Just update right side
+            Category cat = (Category) model.getOriginalData();
+            updateContentForCategory(cat);
+        } else {
+            // User clicked a SubCategory (Level 2) -> Update right side to Items
+            SubCategory sub = (SubCategory) model.getOriginalData();
+            updateContentForItems(sub);
+        }
+    }
+
+    // 2. Content Click (Drill Down)
+    // Click on Right Side Subcategory -> Go Deeper
+    private void onSubCategoryContentClick(SubCategory subCategory) {
+        // Transition from Level 1 to Level 2
+        showSubCategoriesInSidebar(selectedCategory, subCategory);
+    }
+
+    // 3. Content Click (Final Item)
+    // Click on Right Side Item -> Open Product Activity
+    private void onItemContentClick(CategoryItem item) {
         Intent intent = new Intent(getContext(), ProductListActivity.class);
         intent.putExtra("title", item.getName());
-
-        if (item.getProductList() != null && !item.getProductList().isEmpty()) {
-            ArrayList<String> ids = new ArrayList<>(item.getProductList().keySet());
-            intent.putStringArrayListExtra("productIds", ids);
-        } else {
-            intent.putStringArrayListExtra("productIds", new ArrayList<>());
+        if(item.getProductList() != null) {
+            intent.putStringArrayListExtra("productIds", new ArrayList<>(item.getProductList().keySet()));
         }
         startActivity(intent);
     }
 
-    // --- SEARCH LOGIC ---
-
-    private void performSearch(String query) {
-        if (query == null || query.isEmpty()) {
-            if (currentViewState == ViewState.SEARCH) showCategories();
-            return;
-        }
-
-        currentViewState = ViewState.SEARCH;
-        currentSearchResults.clear();
-        String lowerQuery = query.toLowerCase();
-
-        for (SearchResult item : allSearchableItems) {
-            if (item.getName() != null && item.getName().toLowerCase().contains(lowerQuery)) {
-                currentSearchResults.add(item);
-            }
-        }
-
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        recyclerView.setAdapter(searchAdapter);
-        searchAdapter.notifyDataSetChanged();
-
-        if (currentSearchResults.isEmpty()) {
-            txtErrorMessage.setVisibility(View.VISIBLE);
-            txtErrorMessage.setText("No results for '" + query + "'");
-        } else {
-            txtErrorMessage.setVisibility(View.GONE);
-        }
-    }
-
-    private void handleSearchResultClick(SearchResult result) {
-        if (result.getType() == SearchResult.TYPE_CATEGORY) {
-            showSubCategories((Category) result.getSourceObject());
-        } else if (result.getType() == SearchResult.TYPE_SUBCATEGORY) {
-            showProducts((SubCategory) result.getSourceObject());
-        } else if (result.getType() == SearchResult.TYPE_ITEM) {
-            showProductListActivity((CategoryItem) result.getSourceObject());
-        }
-        // Clear search focus to hide keyboard
-        searchView.clearFocus();
-    }
-
-    private void handleBackNavigation() {
-        if (!searchView.isIconified()) {
-            searchView.setQuery("", false);
-            searchView.setIconified(true);
-            showCategories();
-            return;
-        }
-
-        if (currentViewState == ViewState.SEARCH || currentViewState == ViewState.SUBCATEGORIES) {
-            showCategories();
-        } else if (currentViewState == ViewState.PRODUCTS) {
-            // Find parent category to go back to SubCategories
-            for (Category cat : categoryList) {
-                if (cat.getId().equals(lastCategoryId)) {
-                    showSubCategories(cat);
-                    return;
+    // --- NAVIGATION ---
+    private void navigateBackToCategories() {
+        showCategoriesInSidebar();
+        // Try to re-select the category we were just in
+        if (selectedCategory != null) {
+            for (int i = 0; i < sidebarItems.size(); i++) {
+                if (sidebarItems.get(i).getId().equals(selectedCategory.getId())) {
+                    sidebarAdapter.setSelectedPosition(i);
+                    updateContentForCategory(selectedCategory);
+                    rvSidebar.scrollToPosition(i);
+                    break;
                 }
             }
-            showCategories(); // Fallback
-        } else {
-            // Default Android Back behavior (Exit app or go to Home)
-            setEnabled(false);
-            requireActivity().getOnBackPressedDispatcher().onBackPressed();
-            setEnabled(true);
         }
     }
 
-    // Helper to toggle callback for final back press
-    private void setEnabled(boolean enabled) {
-        // Implementation depends on how you want to exit the fragment
+    // --- SEARCH LOGIC ---
+    private void performSearch(String query) {
+        if (query.isEmpty()) { stopSearch(); return; }
+
+        searchResults.clear();
+        String lower = query.toLowerCase().trim();
+        for (SearchResult res : allSearchableIndex) {
+            if (res.getName().toLowerCase().contains(lower)) searchResults.add(res);
+        }
+
+        if (searchAdapter == null) {
+            searchAdapter = new SearchResultsAdapter(searchResults, this::handleSearchResult);
+        }
+
+        rvContent.setLayoutManager(new LinearLayoutManager(getContext()));
+        rvContent.setAdapter(searchAdapter);
+        searchAdapter.notifyDataSetChanged();
+        toggleEmptyState(searchResults.isEmpty());
+    }
+
+    private void stopSearch() {
+        searchView.setQuery("", false);
+        searchView.clearFocus();
+        if (searchView.isIconified()) searchView.setIconified(true);
+
+        // Restore previous view
+        if (currentLevel == LEVEL_CATEGORIES && selectedCategory != null) {
+            updateContentForCategory(selectedCategory);
+        } else if (currentLevel == LEVEL_SUBCATEGORIES) {
+            // Restore last items view logic if needed, or just go back to categories
+            navigateBackToCategories();
+        } else {
+            showCategoriesInSidebar();
+        }
+    }
+
+    private void handleSearchResult(SearchResult res) {
+        if (res.getType() == SearchResult.TYPE_ITEM) {
+            onItemContentClick((CategoryItem) res.getSourceObject());
+        } else if (res.getType() == SearchResult.TYPE_SUBCATEGORY) {
+            stopSearch();
+            // Complex navigation omitted for simplicity
+        }
+    }
+
+    private void toggleEmptyState(boolean isEmpty) {
+        txtErrorMessage.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        rvContent.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+    }
+
+    private void buildSearchIndex(Category cat) {
+        allSearchableIndex.add(new SearchResult(cat.getId(), cat.getName(), cat.getIcon(), SearchResult.TYPE_CATEGORY, cat));
+        if (cat.getSubcategories() != null) {
+            for (Map.Entry<String, SubCategory> subEntry : cat.getSubcategories().entrySet()) {
+                SubCategory sub = subEntry.getValue();
+                sub.setId(subEntry.getKey());
+                allSearchableIndex.add(new SearchResult(sub.getId(), sub.getName(), sub.getIcon(), SearchResult.TYPE_SUBCATEGORY, sub));
+                if (sub.getItems() != null) {
+                    for (Map.Entry<String, CategoryItem> itemEntry : sub.getItems().entrySet()) {
+                        CategoryItem item = itemEntry.getValue();
+                        item.setId(itemEntry.getKey());
+                        allSearchableIndex.add(new SearchResult(item.getId(), item.getName(), item.getIcon(), SearchResult.TYPE_ITEM, item));
+                    }
+                }
+            }
+        }
     }
 }

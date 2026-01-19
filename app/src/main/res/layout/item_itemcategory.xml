@@ -5,56 +5,53 @@
     android:id="@+id/productCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="4dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp"
-    app:cardBackgroundColor="?attr/colorSurface"
+    android:layout_margin="6dp"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground">
+    app:cardBackgroundColor="?attr/colorSurface"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:strokeColor="#E0E0E0"
+    app:strokeWidth="1dp"
+    app:rippleColor="?attr/colorControlHighlight">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:padding="16dp">
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingVertical="12dp"
+        android:paddingHorizontal="8dp">
 
-        <ImageView
-            android:id="@+id/productIcon"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_product_default"
-            android:contentDescription="Product Icon" />
+        <FrameLayout
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/bg_category_icon"
+            android:backgroundTint="#F5F7FA">
+
+            <ImageView
+                android:id="@+id/productIcon"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_product_default"
+                android:contentDescription="Product Icon"
+                android:scaleType="fitCenter"/>
+        </FrameLayout>
 
         <TextView
             android:id="@+id/productName"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
             android:text="Product Name"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="12sp"
             android:textColor="?attr/colorOnSurface"
             android:maxLines="2"
-            android:ellipsize="end" />
-
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:src="@drawable/ic_chevron_right"
-            app:tint="?attr/colorOutline"
-            android:contentDescription="Go" />
+            android:ellipsize="end"/>
 
     </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_gravity="bottom"
-        android:background="?attr/colorOutlineVariant"
-        android:alpha="0.2"/>
 
 </com.google.android.material.card.MaterialCardView>

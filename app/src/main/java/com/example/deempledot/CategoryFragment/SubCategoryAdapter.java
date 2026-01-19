@@ -32,6 +32,7 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        // Inflate the grid layout item
         View view = LayoutInflater.from(context).inflate(R.layout.item_subcategory, parent, false);
         return new ViewHolder(view);
     }
@@ -40,10 +41,12 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         SubCategory subCategory = subCategories.get(position);
 
+        // Set Name
         holder.subcategoryName.setText(subCategory.getName());
-        int itemCount = subCategory.getItems() != null ? subCategory.getItems().size() : 0;
-        holder.itemCount.setText(itemCount + (itemCount == 1 ? " item" : " items"));
 
+        // Removed itemCount logic as it doesn't exist in the new grid layout
+
+        // Set Icon
         if (subCategory.getIcon() != null && !subCategory.getIcon().isEmpty()) {
             Glide.with(context)
                     .load(subCategory.getIcon())
@@ -65,13 +68,14 @@ public class SubCategoryAdapter extends RecyclerView.Adapter<SubCategoryAdapter.
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView subcategoryIcon;
-        TextView subcategoryName, itemCount;
+        TextView subcategoryName;
+        // TextView itemCount; // REMOVED to match XML
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             subcategoryIcon = itemView.findViewById(R.id.subcategoryIcon);
             subcategoryName = itemView.findViewById(R.id.subcategoryName);
-            itemCount = itemView.findViewById(R.id.itemCount);
+            // itemCount = itemView.findViewById(R.id.itemCount); // REMOVED
         }
     }
 }
