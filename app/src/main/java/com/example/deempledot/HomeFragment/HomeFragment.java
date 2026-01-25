@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.LocationManager;
@@ -12,7 +13,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
+import android.text.Spannable;
+import android.text.SpannableString;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -86,8 +90,11 @@ public class HomeFragment extends Fragment {
     private RecyclerView rvCategories, rvDiscountBanners, rvSpecialOffers, rvNewArrivals, rvBestSelling, rvExtraSection, rvVideoImages;
     private RecyclerView rvDynamicSections;
 
+
+
+
     // Titles (Dynamic)
-    private TextView tvTitleSpecialOffers, tvTitleNewArrivals, tvTitleBestSelling, tvTitleExtra, tvDiscountTitle, tvVideoBannerTitle;
+    private TextView tvTitleSpecialOffers, tvTitleNewArrivals, tvTitleBestSelling, tvTitleExtra, tvDiscountTitle, tvVideoBannerTitle,tvLogo;
     private View btnViewAllSpecial, btnViewAllNew, btnViewAllBest, btnViewAllExtra;
 
     // Layout Containers for Visibility Control
@@ -114,6 +121,8 @@ public class HomeFragment extends Fragment {
     // Banner Data
     private BannerAdapter bannerAdapter;
     private final List<Banner> bannerList = new ArrayList<>();
+
+
 
     // Video Data
     private VideoImageAdapter videoImageAdapter;
@@ -227,6 +236,26 @@ public class HomeFragment extends Fragment {
         rvDynamicSections.setLayoutManager(new LinearLayoutManager(getContext()));
         rvDynamicSections.setAdapter(homeSectionAdapter);
 
+
+         tvLogo=root.findViewById(R.id.tvLogo);
+
+        SpannableString spannable = new SpannableString("DeempleDot");
+
+// Deemple color
+        spannable.setSpan(
+                new ForegroundColorSpan(Color.parseColor("#C5A065")), // blue
+                0, 7, // Deemple
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
+
+// Dot color
+        spannable.setSpan(
+                new ForegroundColorSpan(Color.parseColor("#FF4081")), // orange/red
+                7, 10, // Dot
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
+
+        tvLogo.setText(spannable);
         // Search
         etSearchInput = root.findViewById(R.id.etSearchInput);
         btnCloseSearch = root.findViewById(R.id.btnCloseSearch);
