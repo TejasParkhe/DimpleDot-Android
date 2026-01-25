@@ -52,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Shopping Updates"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="@color/accent_color"
                 android:textStyle="bold"
                 android:layout_marginBottom="8dp"
                 android:layout_marginStart="8dp"/>
@@ -164,7 +164,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Marketing"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="@color/accent_color"
                 android:textStyle="bold"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
@@ -276,7 +276,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Account"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="@color/accent_color"
                 android:textStyle="bold"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
@@ -354,6 +354,7 @@
                 android:layout_height="56dp"
                 android:text="Save Preferences"
                 android:textStyle="bold"
+
                 android:textSize="16sp"
                 app:cornerRadius="28dp"/>
         </LinearLayout>

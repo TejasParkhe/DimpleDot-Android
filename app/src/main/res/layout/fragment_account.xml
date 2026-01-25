@@ -63,7 +63,7 @@
                         android:scaleType="centerCrop"
                         android:padding="3dp"
                         app:strokeWidth="3dp"
-                        app:strokeColor="?attr/colorPrimary"
+                        app:strokeColor="@color/colorPrimary"
                         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Circle"
                         android:background="?attr/colorSurface"/>
 
@@ -118,7 +118,7 @@
                 android:textSize="12sp"
                 android:letterSpacing="0.1"
                 android:textStyle="bold"
-                android:textColor="?attr/colorPrimary"/>
+                android:textColor="@color/accent_color"/>
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -158,7 +158,7 @@
                 android:textSize="12sp"
                 android:letterSpacing="0.1"
                 android:textStyle="bold"
-                android:textColor="?attr/colorPrimary"/>
+                android:textColor="@color/accent_color"/>
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -195,7 +195,7 @@
                                 android:layout_height="20dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_theme"
-                                app:tint="?attr/colorPrimary"/>
+                                app:tint="@color/colorPrimary"/>
                         </FrameLayout>
 
                         <TextView
@@ -231,7 +231,7 @@
                 android:textSize="12sp"
                 android:letterSpacing="0.1"
                 android:textStyle="bold"
-                android:textColor="?attr/colorPrimary"/>
+                android:textColor="@color/accent_color"/>
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
