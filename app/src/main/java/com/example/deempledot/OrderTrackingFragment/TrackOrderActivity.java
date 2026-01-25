@@ -175,55 +175,79 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     }
 
     private void loadRiderInfo(String riderId) {
+        if (riderId == null) return;
+
+        Log.d("TrackOrder", "Fetching details for Rider ID: " + riderId);
+
         DatabaseReference riderDb = FirebaseDatabase.getInstance().getReference("delivery_men").child(riderId);
 
         riderDb.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists()) {
-                    // Log data to debug
-                    Log.d("TrackOrder", "Rider Data: " + snapshot.toString());
-
-                    // 1. Personal Details
+                    // Default values
                     String name = "Delivery Partner";
-                    if (snapshot.child("personal_details").child("full_name").exists()) {
-                        name = snapshot.child("personal_details").child("full_name").getValue(String.class);
-                    }
-
                     riderPhoneNumber = "Unavailable";
-                    if (snapshot.child("personal_details").child("mobile_number").exists()) {
-                        riderPhoneNumber = snapshot.child("personal_details").child("mobile_number").getValue(String.class);
-                    }
-
-                    // 2. Vehicle Details
                     String bikeNo = "";
-                    if (snapshot.child("vehicle_details").child("vehicle_number").exists()) {
-                        bikeNo = snapshot.child("vehicle_details").child("vehicle_number").getValue(String.class);
-                    }
-
                     String vehicleType = "Vehicle";
-                    if (snapshot.child("vehicle_details").child("vehicle_type").exists()) {
-                        vehicleType = snapshot.child("vehicle_details").child("vehicle_type").getValue(String.class);
+
+                    // --- STRATEGY 1: Try nested objects (personal_details/vehicle_details) ---
+                    if (snapshot.hasChild("personal_details")) {
+                        DataSnapshot personal = snapshot.child("personal_details");
+                        String fName = personal.child("full_name").getValue(String.class);
+                        String phone = personal.child("mobile_number").getValue(String.class);
+
+                        if (fName != null) name = fName;
+                        if (phone != null) riderPhoneNumber = phone;
+                    }
+                    // --- STRATEGY 2: Fallback to direct children (if data is flat) ---
+                    else {
+                        String fName = snapshot.child("name").getValue(String.class); // check 'name'
+                        if (fName == null) fName = snapshot.child("full_name").getValue(String.class); // check 'full_name'
+
+                        String phone = snapshot.child("phone").getValue(String.class); // check 'phone'
+                        if (phone == null) phone = snapshot.child("mobile_number").getValue(String.class); // check 'mobile_number'
+
+                        if (fName != null) name = fName;
+                        if (phone != null) riderPhoneNumber = phone;
                     }
 
-                    // 3. Update UI
+                    // --- Vehicle Details Logic ---
+                    if (snapshot.hasChild("vehicle_details")) {
+                        DataSnapshot vehicle = snapshot.child("vehicle_details");
+                        String vNum = vehicle.child("vehicle_number").getValue(String.class);
+                        String vType = vehicle.child("vehicle_type").getValue(String.class);
+
+                        if (vNum != null) bikeNo = vNum;
+                        if (vType != null) vehicleType = vType;
+                    } else {
+                        // Fallback for flat vehicle data
+                        String vNum = snapshot.child("vehicle_number").getValue(String.class);
+                        if (vNum != null) bikeNo = vNum;
+                    }
+
+                    // --- UI Updates ---
                     tvRiderName.setText(name);
 
-                    String vehicleInfo = vehicleType;
-                    if (bikeNo != null && !bikeNo.isEmpty()) {
-                        vehicleInfo += " • " + bikeNo;
+                    if (!bikeNo.isEmpty()) {
+                        tvRiderBikeDetails.setText(vehicleType + " • " + bikeNo);
+                        tvRiderBikeDetails.setVisibility(View.VISIBLE);
+                    } else {
+                        tvRiderBikeDetails.setVisibility(View.GONE);
                     }
-                    tvRiderBikeDetails.setText(vehicleInfo);
 
                     cardRiderInfo.setVisibility(View.VISIBLE);
+                    Log.d("TrackOrder", "Rider Info Loaded: " + name);
+
                 } else {
-                    Log.e("TrackOrder", "Rider snapshot does not exist for ID: " + riderId);
+                    Log.e("TrackOrder", "Rider ID not found: " + riderId);
+                    cardRiderInfo.setVisibility(View.GONE);
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Log.e("TrackOrder", "DB Error: " + error.getMessage());
+                Log.e("TrackOrder", "Database Error: " + error.getMessage());
             }
         });
     }
