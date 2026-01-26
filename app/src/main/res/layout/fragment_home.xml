@@ -39,7 +39,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="DeempleDot"
+                        android:text="DimpleDot"
                         android:fontFamily="sans-serif-black"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="26sp"
@@ -141,7 +141,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="12dp">
+                    android:paddingHorizontal="8dp">
 
                     <ImageView
                         android:id="@+id/imgSearchIcon"

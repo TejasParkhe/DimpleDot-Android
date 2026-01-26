@@ -239,19 +239,19 @@ public class HomeFragment extends Fragment {
 
          tvLogo=root.findViewById(R.id.tvLogo);
 
-        SpannableString spannable = new SpannableString("DeempleDot");
+        SpannableString spannable = new SpannableString("DimpleDot");
 
 // Deemple color
         spannable.setSpan(
                 new ForegroundColorSpan(Color.parseColor("#C5A065")), // blue
-                0, 7, // Deemple
+                0, 6, // Deemple
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
 
 // Dot color
         spannable.setSpan(
                 new ForegroundColorSpan(Color.parseColor("#FF4081")), // orange/red
-                7, 10, // Dot
+                6, 9, // Dot
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
 
