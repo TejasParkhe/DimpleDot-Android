@@ -44,7 +44,7 @@
         app:itemIconSize="24dp"
         app:itemRippleColor="?attr/colorSecondaryContainer"
         app:itemActiveIndicatorStyle="@style/App.Custom.Indicator"
-        app:itemIconTint="@color/selector_nav_colors"
-        app:itemTextColor="@color/selector_nav_colors" />
+        app:itemIconTint="@color/selector_nav_icon"
+        app:itemTextColor="@color/selector_nav_text" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

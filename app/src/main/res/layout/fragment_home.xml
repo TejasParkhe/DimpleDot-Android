@@ -67,6 +67,7 @@
                             android:layout_height="28dp"
                             android:src="@drawable/ic_shopping_cart"
                             app:tint="?attr/colorOnSurface"
+                            android:layout_marginRight="5dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:clickable="true"
                             android:focusable="true"/>
@@ -197,7 +198,7 @@
                         android:id="@+id/viewPagerBanner"
                         android:layout_width="match_parent"
                         android:layout_height="200dp"
-                        android:paddingHorizontal="12dp"
+                        android:paddingHorizontal="4dp"
                         android:clipToPadding="false"
                         android:clipChildren="false" />
                 </FrameLayout>
