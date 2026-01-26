@@ -82,7 +82,7 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:src="@drawable/ic_arrow_back"
-                    app:tint="?attr/colorPrimary"/>
+                    app:tint="@color/accent_color"/>
 
                 <TextView
                     android:id="@+id/tvSidebarBackTitle"
@@ -92,7 +92,7 @@
                     android:text="All"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="?attr/colorPrimary"/>
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView

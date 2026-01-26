@@ -234,7 +234,7 @@
                     android:clipToPadding="false"
                     android:overScrollMode="never"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="7dp"
                     tools:listitem="@layout/item_home_category" />
 
                 <TextView
@@ -242,7 +242,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="8dp"
                     android:text="Deals for You"
                     android:fontFamily="sans-serif-black"
                     android:textColor="?attr/colorOnSurface"

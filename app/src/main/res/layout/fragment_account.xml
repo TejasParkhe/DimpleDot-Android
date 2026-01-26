@@ -265,6 +265,8 @@
                 android:layout_height="56dp"
                 android:layout_marginTop="32dp"
                 android:text="Log Out"
+                android:layout_marginRight="20dp"
+                android:layout_marginLeft="20dp"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorError"
