@@ -250,7 +250,7 @@ public class HomeFragment extends Fragment {
 
 // Dot color
         spannable.setSpan(
-                new ForegroundColorSpan(Color.parseColor("#FF4081")), // orange/red
+                new ForegroundColorSpan(Color.parseColor("#F48FB1")), // orange/red
                 6, 9, // Dot
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
