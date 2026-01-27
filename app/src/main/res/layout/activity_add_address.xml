@@ -57,14 +57,14 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:src="@drawable/ic_address"
-                            app:tint="?attr/colorPrimary"/>
+                            app:tint="@color/brand_primary"/>
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Current Location"
                             android:textStyle="bold"
                             android:layout_marginStart="12dp"
-                            android:textColor="?attr/colorPrimary"/>
+                            android:textColor="@color/brand_gold"/>
                     </LinearLayout>
 
                     <TextView
@@ -216,9 +216,11 @@
                 android:layout_height="56dp"
                 android:layout_margin="24dp"
                 android:text="Save Address"
-                android:textStyle="bold"
                 android:textSize="16sp"
-                app:cornerRadius="12dp"/>
+                android:textStyle="bold"
+                android:backgroundTint="@color/brand_primary"
+                android:textColor="@color/white"
+                app:cornerRadius="12dp" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

@@ -180,13 +180,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="View Price Details"
-                        android:textColor="?attr/colorPrimary"
+                        android:textColor="@color/brand_primary"
                         android:textStyle="bold"
                         android:textSize="14sp"
                         android:background="?attr/selectableItemBackground"
                         android:paddingVertical="8dp"
                         app:drawableEndCompat="@drawable/ic_arrow_drop_down"
-                        app:drawableTint="?attr/colorPrimary"/>
+                        app:drawableTint="@color/brand_primary"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -297,6 +297,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="50dp"
                 android:text="Pay Now"
+                android:backgroundTint="@color/brand_gold"
                 android:paddingHorizontal="32dp"
                 app:cornerRadius="25dp"
                 app:icon="@drawable/ic_check"

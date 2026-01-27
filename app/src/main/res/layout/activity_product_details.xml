@@ -293,7 +293,7 @@
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
                     android:background="@drawable/bg_chip_outline_selected"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/brand_primary"
                     android:textStyle="bold"
                     android:textSize="14sp"/>
 
@@ -482,9 +482,11 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="56dp"
+            android:textColor="@color/brand_gold"
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:text="Add to Cart"
+            app:iconTint="@color/brand_gold"
             app:icon="@drawable/ic_shopping_cart_outline"
             app:cornerRadius="28dp"/>
         <com.google.android.material.button.MaterialButton
@@ -492,6 +494,7 @@
             style="@style/Widget.Material3.Button"
             android:layout_width="0dp"
             android:layout_height="56dp"
+            android:backgroundTint="@color/brand_pink"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:text="Buy Now"

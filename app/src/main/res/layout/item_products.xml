@@ -131,7 +131,7 @@
                     android:text="₹1,499"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:textColor="?attr/colorPrimary"/>
+                    android:textColor="?attr/colorOnSurface"/>
 
                 <TextView
                     android:id="@+id/tv_original_price"

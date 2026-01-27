@@ -46,6 +46,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
+                app:boxStrokeColor="@color/brand_gold"
+                app:hintTextColor="@color/brand_gold"
                 android:hint="Subject (e.g., Refund Status)">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -61,6 +63,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="32dp"
+                app:hintTextColor="@color/brand_gold"
+                app:boxStrokeColor="@color/brand_gold"
                 android:hint="Detailed Description">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -77,6 +81,7 @@
                 android:layout_height="56dp"
                 android:text="Submit Ticket"
                 android:textSize="16sp"
+                android:backgroundTint="@color/brand_pink"
                 android:textStyle="bold"
                 app:cornerRadius="12dp" />
 

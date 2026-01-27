@@ -49,7 +49,7 @@
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_person"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-                    app:strokeColor="?attr/colorPrimary"
+                    app:strokeColor="@color/brand_primary"
                     app:strokeWidth="2dp"
                     android:background="?attr/colorSurface"
                     android:padding="2dp"
@@ -66,7 +66,7 @@
                     android:layout_marginEnd="-4dp"
                     android:layout_marginBottom="-4dp"
                     android:contentDescription="Change profile photo"
-                    app:backgroundTint="?attr/colorPrimary"
+                    app:backgroundTint="@color/brand_gold"
                     app:tint="@android:color/white"
                     app:fabSize="mini"
                     app:layout_constraintBottom_toBottomOf="@id/imgProfile"
@@ -94,7 +94,7 @@
                         android:layout_height="wrap_content"
                         android:text="Personal Details"
                         android:textSize="14sp"
-                        android:textColor="?attr/colorPrimary"
+                        android:textColor="@color/brand_primary"
                         android:textStyle="bold"
                         android:textAllCaps="true"
                         android:letterSpacing="0.08"
@@ -106,6 +106,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="First Name"
+                        app:boxStrokeColor="@color/brand_gold"
                         android:layout_marginBottom="12dp">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -121,7 +122,9 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        app:boxStrokeColor="@color/brand_gold"
                         android:hint="Last Name"
+                        android:backgroundTint="@color/brand_gold"
                         android:layout_marginBottom="24dp">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -137,7 +140,7 @@
                         android:layout_height="wrap_content"
                         android:text="Contact Information"
                         android:textSize="14sp"
-                        android:textColor="?attr/colorPrimary"
+                        android:textColor="@color/brand_primary"
                         android:textStyle="bold"
                         android:textAllCaps="true"
                         android:letterSpacing="0.08"
@@ -148,6 +151,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        app:boxStrokeColor="@color/brand_gold"
                         android:hint="Phone Number"
                         app:prefixText="+91 "
                         android:enabled="false"
@@ -167,9 +171,11 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        app:boxStrokeColor="@color/brand_gold"
                         android:hint="Email Address"
                         android:layout_marginBottom="8dp"> <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etEmail"
+
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textEmailAddress"
@@ -189,7 +195,7 @@
                 android:textStyle="bold"
                 app:cornerRadius="30dp"
                 android:elevation="4dp"
-
+                android:backgroundTint="@color/brand_gold"
                 app:iconGravity="textStart"/>
 
         </LinearLayout>

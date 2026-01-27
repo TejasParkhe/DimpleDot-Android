@@ -89,7 +89,7 @@
                 android:text="₹1,391.00"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurface"
                 android:layout_marginEnd="12dp"/>
 
             <ImageView

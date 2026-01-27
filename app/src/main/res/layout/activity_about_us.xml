@@ -81,7 +81,7 @@
                     android:layout_height="wrap_content"
                     android:text="Loading..."
                     android:textSize="14sp"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/brand_primary"
                     android:letterSpacing="0.05"
                     android:textStyle="bold"
                     android:layout_marginTop="4dp"/>

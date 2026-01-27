@@ -244,7 +244,7 @@
                     android:layout_height="wrap_content"
                     android:text="0 Active"
                     android:textSize="12sp"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/brand_gold"
                     android:background="@drawable/bg_chip_outline_selected"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"/>
