@@ -218,15 +218,15 @@
                     app:tabPaddingEnd="8dp"
                     app:tabMinWidth="10dp"/>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:text="Categories"
-                    android:fontFamily="sans-serif-black"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="18sp"
-                    android:layout_marginBottom="12dp"/>
+<!--                <TextView-->
+<!--                    android:layout_width="wrap_content"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:layout_marginStart="16dp"-->
+<!--                    android:text="Categories"-->
+<!--                    android:fontFamily="sans-serif-black"-->
+<!--                    android:textColor="?attr/colorOnSurface"-->
+<!--                    android:textSize="18sp"-->
+<!--                    android:layout_marginBottom="12dp"/>-->
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvCategories"
