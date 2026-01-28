@@ -159,12 +159,7 @@
                             android:gravity="center_vertical"
                             android:layout_marginBottom="8dp">
 
-                            <ImageView
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:src="@android:drawable/ic_menu_compass"
-                                app:tint="?attr/colorPrimary"
-                                android:layout_marginEnd="12dp"/>
+
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -310,7 +305,7 @@
                             <ImageView
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
-                                android:src="@android:drawable/ic_menu_call"
+                                android:src="@drawable/ic_phone"
                                 app:tint="?attr/colorOnSurfaceVariant"/>
                             <TextView
                                 android:id="@+id/tvPhone"
@@ -329,7 +324,7 @@
                             <ImageView
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
-                                android:src="@android:drawable/ic_menu_mapmode"
+                                android:src="@drawable/ic_location_on"
                                 app:tint="?attr/colorOnSurfaceVariant"
                                 android:layout_marginTop="2dp"/>
                             <TextView
