@@ -261,6 +261,49 @@
                     android:overScrollMode="never"/>
 
                 <LinearLayout
+                    android:id="@+id/layoutExtra"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="24dp"
+                        android:paddingHorizontal="16dp">
+                        <TextView
+                            android:id="@+id/tvTitleExtra"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Collections"
+                            android:fontFamily="sans-serif-black"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="18sp" />
+                        <TextView
+                            android:id="@+id/btnViewAllExtra"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="SEE ALL"
+                            android:textColor="#666666"
+                            android:textSize="12sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:padding="8dp"/>
+                    </LinearLayout>
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvExtraSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="12dp"
+                        android:orientation="horizontal"
+                        android:overScrollMode="never"/>
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/layoutNewArrivals"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -444,48 +487,7 @@
                         android:overScrollMode="never"/>
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/layoutExtra"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="24dp"
-                        android:paddingHorizontal="16dp">
-                        <TextView
-                            android:id="@+id/tvTitleExtra"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Collections"
-                            android:fontFamily="sans-serif-black"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="18sp" />
-                        <TextView
-                            android:id="@+id/btnViewAllExtra"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="SEE ALL"
-                            android:textColor="#666666"
-                            android:textSize="12sp"
-                            android:fontFamily="sans-serif-medium"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:padding="8dp"/>
-                    </LinearLayout>
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvExtraSection"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:clipToPadding="false"
-                        android:paddingHorizontal="12dp"
-                        android:orientation="horizontal"
-                        android:overScrollMode="never"/>
-                </LinearLayout>
+
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvDynamicSections"
