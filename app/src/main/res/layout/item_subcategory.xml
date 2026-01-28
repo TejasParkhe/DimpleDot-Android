@@ -26,13 +26,13 @@
         <FrameLayout
             android:layout_width="56dp"
             android:layout_height="56dp"
-            android:background="@drawable/bg_category_icon"
+
             android:backgroundTint="#F5F7FA">
 
             <ImageView
                 android:id="@+id/subcategoryIcon"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_subcategory_default"
                 android:contentDescription="Subcategory Icon" />
@@ -46,9 +46,9 @@
             android:gravity="center"
             android:text="Subcategory"
             android:fontFamily="sans-serif-medium"
-            android:textSize="10sp"
+            android:textSize="8sp"
             android:textColor="?attr/colorOnSurface"
-            android:maxLines="2"
+            android:maxLines="1"
             android:ellipsize="end"/>
 
     </LinearLayout>

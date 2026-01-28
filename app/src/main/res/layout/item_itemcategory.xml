@@ -26,13 +26,12 @@
         <FrameLayout
             android:layout_width="60dp"
             android:layout_height="60dp"
-            android:background="@drawable/bg_category_icon"
             android:backgroundTint="#F5F7FA">
 
             <ImageView
                 android:id="@+id/productIcon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_product_default"
                 android:contentDescription="Product Icon"
@@ -47,9 +46,9 @@
             android:gravity="center"
             android:text="Product Name"
             android:fontFamily="sans-serif-medium"
-            android:textSize="10sp"
+            android:textSize="8sp"
             android:textColor="?attr/colorOnSurface"
-            android:maxLines="2"
+            android:maxLines="1"
             android:ellipsize="end"/>
 
     </LinearLayout>

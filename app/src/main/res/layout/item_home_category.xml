@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:layout_marginEnd="16dp"
+    android:layout_marginEnd="2dp"
     android:layout_marginVertical="8dp">
 
     <com.google.android.material.card.MaterialCardView
@@ -20,7 +20,7 @@
             android:id="@+id/imgCategory"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="16dp"
+            android:padding="6dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_category"/>
     </com.google.android.material.card.MaterialCardView>
@@ -29,13 +29,13 @@
         android:id="@+id/tvCategoryName"
         android:layout_width="72dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="2"
+        android:maxLines="1"
         android:text="Category"
         android:textColor="?attr/colorOnSurface"
-        android:textSize="12sp"
-        android:lineHeight="14sp"
+        android:textSize="8sp"
+        android:lineHeight="12sp"
         android:fontFamily="sans-serif-medium"/>
 </LinearLayout>
