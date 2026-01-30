@@ -173,6 +173,11 @@ public class ProductDetailsActivity extends AppCompatActivity {
             public void onCartUpdated() {
 
             }
+
+            @Override
+            public void onWishlistUpdated() {
+
+            }
         });
         rvRelatedProducts.setAdapter(relatedAdapter);
 

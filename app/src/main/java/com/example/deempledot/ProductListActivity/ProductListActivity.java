@@ -169,6 +169,11 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
 
     }
 
+    @Override
+    public void onWishlistUpdated() {
+
+    }
+
     private void loadSpecificProducts(ArrayList<String> ids) {
         productList.clear();
         productAdapter.notifyDataSetChanged();

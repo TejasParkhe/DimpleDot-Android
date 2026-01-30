@@ -4,9 +4,9 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView; // Added import
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.widget.NestedScrollView;
@@ -14,7 +14,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.deempledot.ProductDetailsActivity.Product;
-import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.auth.FirebaseAuth;
@@ -30,11 +29,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CartActivity extends AppCompatActivity implements
-        ProductAdapter.OnProductClickListener,
-        ProductAdapter.OnCartUpdateListener {
+        CartAdapter.OnCartUpdateListener {
 
     private RecyclerView recyclerView;
-    private ProductAdapter productAdapter;
+    private CartAdapter cartAdapter;
     private List<Product> cartItems;
     private DatabaseReference cartRef;
     private String userId;
@@ -67,9 +65,8 @@ public class CartActivity extends AppCompatActivity implements
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         cartItems = new ArrayList<>();
-        // Note: isCartView is true here, so "Add to Cart" buttons are usually hidden by Adapter logic
-        productAdapter = new ProductAdapter(cartItems, this, true, this);
-        recyclerView.setAdapter(productAdapter);
+        cartAdapter = new CartAdapter(cartItems, this);
+        recyclerView.setAdapter(cartAdapter);
 
         loadCartItems();
 
@@ -105,20 +102,22 @@ public class CartActivity extends AppCompatActivity implements
         cartRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                cartItems.clear();
+                List<Product> tempList = new ArrayList<>();
                 double subtotal = 0.0;
                 for (DataSnapshot itemSnapshot : snapshot.getChildren()) {
                     Product product = itemSnapshot.getValue(Product.class);
                     if (product != null) {
-                        cartItems.add(product);
-                        // Ensure product has total price calculation logic
+                        product.setId(itemSnapshot.getKey());
+                        tempList.add(product);
                         subtotal += product.getTotalPrice();
                     }
                 }
-                productAdapter.notifyDataSetChanged();
+
+                // Update adapter with new list
+                cartAdapter.updateCartList(tempList);
                 updateBillingSummary(subtotal);
 
-                if (cartItems.isEmpty()) {
+                if (tempList.isEmpty()) {
                     scrollViewContent.setVisibility(View.GONE);
                     layoutBottomBar.setVisibility(View.GONE);
                     layoutEmptyCart.setVisibility(View.VISIBLE);
@@ -173,26 +172,9 @@ public class CartActivity extends AppCompatActivity implements
         startActivity(intent);
     }
 
-    // --- INTERFACE IMPLEMENTATIONS ---
-
-    @Override
-    public void onProductClick(Product product) {
-        // Optional: Navigate to ProductDetails if user clicks an item in cart
-    }
-
-    /**
-     * FIXED: This method is required by the updated OnProductClickListener interface.
-     * Since this is the Cart screen, we likely don't need the "Flying Image" animation
-     * here (as the item is already in the cart). We can leave it empty.
-     */
-    @Override
-    public void onAddToCartClick(Product product, ImageView sourceImage) {
-        // No animation needed inside Cart Activity
-    }
-
     @Override
     public void onCartUpdated() {
-        // The ValueEventListener automatically handles UI updates,
-        // but you can add specific logic here if needed.
+        // Recalculate totals when cart is updated
+        loadCartItems();
     }
 }

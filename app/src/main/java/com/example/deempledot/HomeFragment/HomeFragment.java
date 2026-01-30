@@ -290,6 +290,11 @@ public class HomeFragment extends Fragment {
             public void onCartUpdated() {
 
             }
+
+            @Override
+            public void onWishlistUpdated() {
+
+            }
         });
         // --- FIX ENDS HERE ---
 

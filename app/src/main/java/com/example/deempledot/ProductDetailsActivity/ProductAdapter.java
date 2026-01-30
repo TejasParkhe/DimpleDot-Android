@@ -19,6 +19,7 @@ import com.bumptech.glide.Glide;
 import com.example.deempledot.R;
 import com.example.deempledot.WishlistActivity.Wishlist;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -36,44 +37,53 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     private OnProductClickListener listener;
     private Context context;
     private boolean isCartView = false;
-    private OnCartUpdateListener cartUpdateListener;
+    private DecimalFormat df = new DecimalFormat("#,##0");
+    private DecimalFormat dfDecimal = new DecimalFormat("#,##0.00");
 
-    // New: Cart items map to track which products are in cart
+    // Cart tracking
     private List<String> cartProductIds = new ArrayList<>();
+    private List<String> wishlistProductIds = new ArrayList<>();
 
-    // --- UPDATED INTERFACES ---
+    // Firebase references
+    private DatabaseReference wishlistRef;
+    private FirebaseAuth auth;
+
+    // Interfaces
     public interface OnProductClickListener {
         void onProductClick(Product product);
-
-        // NEW: This triggers the flying animation
         void onAddToCartClick(Product product, ImageView sourceImage);
-
-        // NEW: For quantity changes
         void onCartUpdated();
+        void onWishlistUpdated(); // Added for wishlist updates
     }
 
-    public interface OnCartUpdateListener {
-        void onCartUpdated();
-    }
-
-    // --- CONSTRUCTORS ---
-
-    // Standard Constructor (Product List / Related Products)
+    // Constructors
     public ProductAdapter(List<Product> productList, OnProductClickListener listener) {
         this.productList = productList;
         this.listener = listener;
-        loadCartItems(); // Load cart items on initialization
+        initFirebase();
+        loadCartItems();
+        loadWishlistItems();
     }
 
-    // Cart Constructor
-    public ProductAdapter(List<Product> productList, OnProductClickListener listener,
-                          boolean isCartView, OnCartUpdateListener cartUpdateListener) {
+    public ProductAdapter(List<Product> productList, OnProductClickListener listener, boolean isCartView) {
         this.productList = productList;
         this.listener = listener;
         this.isCartView = isCartView;
-        this.cartUpdateListener = cartUpdateListener;
+        initFirebase();
         if (!isCartView) {
-            loadCartItems(); // Load cart items for product list view
+            loadCartItems();
+            loadWishlistItems();
+        }
+    }
+
+    private void initFirebase() {
+        auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() != null) {
+            String userId = auth.getCurrentUser().getUid();
+            wishlistRef = FirebaseDatabase.getInstance()
+                    .getReference("Users")
+                    .child(userId)
+                    .child("Wishlist");
         }
     }
 
@@ -81,174 +91,231 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         context = parent.getContext();
-        int layoutRes = isCartView ? R.layout.item_cart_product : R.layout.item_products;
-        View view = LayoutInflater.from(context).inflate(layoutRes, parent, false);
+        View view = LayoutInflater.from(context).inflate(R.layout.item_products, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Product product = productList.get(position);
-        DecimalFormat df = new DecimalFormat("#.##");
 
-        // --- 1. IMAGE LOADING (Common for both views) ---
-        String imageUrl = product.getMainImage();
+        // Load product image
+        loadProductImage(holder.imgProduct, product.getMainImage());
+
+        // Bind product data
+        bindProductData(holder, product, position);
+
+        // Set click listener for entire item
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onProductClick(product);
+        });
+
+        // Set wishlist button click listener
+        holder.btnLike.setOnClickListener(v -> {
+            toggleWishlist(product, holder);
+        });
+
+        // Update wishlist button appearance
+        updateWishlistButton(holder, product);
+
+        // Update cart controls based on cart status
+        boolean isInCart = cartProductIds.contains(product.getId());
+        updateCartControls(holder, product, isInCart);
+    }
+
+    private void loadProductImage(ImageView imageView, String imageUrl) {
         if (imageUrl != null && !imageUrl.isEmpty()) {
             Glide.with(context)
                     .load(imageUrl)
                     .placeholder(R.drawable.placeholder_image)
                     .error(R.drawable.placeholder_image)
                     .centerCrop()
-                    .into(holder.imgProduct);
+                    .into(imageView);
         } else {
-            holder.imgProduct.setImageResource(R.drawable.placeholder_image);
+            imageView.setImageResource(R.drawable.placeholder_image);
         }
-
-        holder.tvProductTitle.setText(product.getName());
-
-        // --- 2. VIEW SPECIFIC LOGIC ---
-        if (isCartView) {
-            handleCartBinding(holder, product, df);
-        } else {
-            handleProductListBinding(holder, product, df, position);
-        }
-
-        // --- 3. GLOBAL ITEM CLICK ---
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) listener.onProductClick(product);
-        });
     }
 
-    // --- LOGIC FOR PRODUCT LIST (Grid/Home) ---
-    private void handleProductListBinding(ViewHolder holder, Product product, DecimalFormat df, int position) {
-        // Short Description
-        if (holder.tvShortDesc != null) {
-            holder.tvShortDesc.setText(product.getShortDescription());
-            holder.tvShortDesc.setVisibility(View.VISIBLE);
+    private void bindProductData(ViewHolder holder, Product product, int position) {
+        // 1. Brand Name
+        if (product.getBrandId() != null && !product.getBrandId().isEmpty()) {
+            holder.tvBrandName.setText(product.getBrandId().toUpperCase());
+            holder.tvBrandName.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvBrandName.setVisibility(View.GONE);
         }
 
-        // Price & Discount Logic
-        if (product.getDiscount() > 0) {
-            // Selling Price
-            holder.tvProductPrice.setText("₹" + df.format(product.getDiscountedPrice()));
+        // 2. Product Name
+        holder.tvProductName.setText(product.getName());
 
-            // Original Price (Strikethrough)
-            holder.tvOriginalPrice.setText("₹" + df.format(product.getOriginalPrice()));
+        // 3. Net Quantity
+        if (product.getSize() != null && !product.getSize().isEmpty()) {
+            holder.tvNetQuantity.setText(product.getSize());
+            holder.tvNetQuantity.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvNetQuantity.setVisibility(View.GONE);
+        }
+
+        // 4. Rating
+        double rating = product.getRating();
+        holder.tvRating.setText(String.format("%.1f", rating));
+
+        // Set rating visibility
+        if (rating > 0) {
+            holder.tvRating.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvRating.setVisibility(View.GONE);
+        }
+
+        // 5. Review Count
+        int reviewCount = product.getReviewCount();
+        if (reviewCount > 0) {
+            String reviewText = "(" + formatReviewCount(reviewCount) + ")";
+            holder.tvReviewCount.setText(reviewText);
+            holder.tvReviewCount.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvReviewCount.setVisibility(View.GONE);
+        }
+
+        // 6. Pricing Information with Saved Amount
+        double sellingPrice = product.getDiscountedPrice();
+        double originalPrice = product.getOriginalPrice();
+        double discountPercent = product.getDiscount();
+
+        // Current Price (Selling Price) - in green
+        holder.tvCurrentPrice.setText("₹" + df.format(sellingPrice));
+        holder.tvCurrentPrice.setTextColor(Color.parseColor("#FF4081")); // Green color
+
+        // Original Price (MRP) with strikethrough
+        if (discountPercent > 0) {
+            holder.tvOriginalPrice.setText("₹" + df.format(originalPrice));
+            holder.tvOriginalPrice.setPaintFlags(
+                    holder.tvOriginalPrice.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG
+            );
             holder.tvOriginalPrice.setVisibility(View.VISIBLE);
-            holder.tvOriginalPrice.setPaintFlags(holder.tvOriginalPrice.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
 
             // Discount Badge
-            holder.tvDiscount.setText((int) product.getDiscount() + "%");
-            holder.tvDiscount.setVisibility(View.VISIBLE);
+            holder.tvDiscountBadge.setText((int) discountPercent + "% OFF");
+            holder.tvDiscountBadge.setVisibility(View.VISIBLE);
 
-            if (holder.cardDiscount != null) holder.cardDiscount.setVisibility(View.VISIBLE);
+            // Calculate and show saved amount
+            double savedAmount = originalPrice - sellingPrice;
+            if (savedAmount > 0) {
+                holder.tvYouSaveBadge.setText("Save ₹" + df.format(savedAmount));
+                holder.tvYouSaveBadge.setVisibility(View.VISIBLE);
+            } else {
+                holder.tvYouSaveBadge.setVisibility(View.GONE);
+            }
         } else {
-            // No Discount
-            holder.tvProductPrice.setText("₹" + df.format(product.getPrice()));
             holder.tvOriginalPrice.setVisibility(View.GONE);
-            holder.tvDiscount.setVisibility(View.GONE);
-            if (holder.cardDiscount != null) holder.cardDiscount.setVisibility(View.GONE);
+            holder.tvDiscountBadge.setVisibility(View.GONE);
+            holder.tvYouSaveBadge.setVisibility(View.GONE);
+        }
+    }
+
+    private String formatReviewCount(int count) {
+        if (count >= 1000000) {
+            return String.format("%.1fM", count / 1000000.0);
+        } else if (count >= 1000) {
+            return String.format("%.1fK", count / 1000.0);
+        } else {
+            return String.valueOf(count);
+        }
+    }
+
+    private void updateWishlistButton(ViewHolder holder, Product product) {
+        boolean isInWishlist = wishlistProductIds.contains(product.getId());
+
+        if (isInWishlist) {
+            holder.btnLike.setImageResource(R.drawable.ic_favorite);
+            holder.btnLike.setColorFilter(Color.RED);
+        } else {
+            holder.btnLike.setImageResource(R.drawable.ic_favorite_outline);
+            holder.btnLike.setColorFilter(ContextCompat.getColor(context, R.color.material_on_surface_variant));
+        }
+    }
+
+    private void toggleWishlist(Product product, ViewHolder holder) {
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(context, "Please login to add to wishlist", Toast.LENGTH_SHORT).show();
+            return;
         }
 
-        // Wishlist Logic
-        if (holder.btnWishlistImageView != null) {
-            updateHeartIcon(holder.btnWishlistImageView, false);
-            checkIfInWishlist(product.getId(), holder.btnWishlistImageView);
+        boolean isInWishlist = wishlistProductIds.contains(product.getId());
+
+        if (isInWishlist) {
+            // Remove from wishlist
+            wishlistRef.child(product.getId()).removeValue()
+                    .addOnSuccessListener(aVoid -> {
+                        wishlistProductIds.remove(product.getId());
+                        updateWishlistButton(holder, product);
+                        Toast.makeText(context, "Removed from wishlist", Toast.LENGTH_SHORT).show();
+                        if (listener != null) listener.onWishlistUpdated();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(context, "Failed to remove from wishlist", Toast.LENGTH_SHORT).show();
+                    });
+        } else {
+            // Add to wishlist
+            Wishlist wishlistItem = new Wishlist(
+                    product.getId(),
+                    product.getName(),
+                    product.getMainImage(),
+                    product.getOriginalPrice(),
+                    product.getDiscount()
+            );
+
+            wishlistRef.child(product.getId()).setValue(wishlistItem)
+                    .addOnSuccessListener(aVoid -> {
+                        wishlistProductIds.add(product.getId());
+                        updateWishlistButton(holder, product);
+                        Toast.makeText(context, "Added to wishlist", Toast.LENGTH_SHORT).show();
+                        if (listener != null) listener.onWishlistUpdated();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(context, "Failed to add to wishlist", Toast.LENGTH_SHORT).show();
+                    });
         }
+    }
 
-        // Check if product is in cart
-        boolean isInCart = cartProductIds.contains(product.getId());
-
+    private void updateCartControls(ViewHolder holder, Product product, boolean isInCart) {
         if (isInCart) {
             // Show quantity controls
             holder.btnAddToCart.setVisibility(View.GONE);
             holder.layoutQuantityControls.setVisibility(View.VISIBLE);
 
-            // Get current quantity from Firebase
+            // Load current quantity
             loadCartQuantity(product.getId(), holder.tvQuantity);
 
-            // Set up quantity button listeners
-            holder.btnIncreaseList.setOnClickListener(v -> {
+            // Set quantity button listeners
+            holder.btnIncrease.setOnClickListener(v -> {
                 updateCartQuantity(product.getId(), holder.tvQuantity, true);
             });
 
-            holder.btnDecreaseList.setOnClickListener(v -> {
+            holder.btnDecrease.setOnClickListener(v -> {
                 updateCartQuantity(product.getId(), holder.tvQuantity, false);
             });
-
         } else {
-            // Show add to cart button
+            // Show "ADD TO CART" button
             holder.btnAddToCart.setVisibility(View.VISIBLE);
             holder.layoutQuantityControls.setVisibility(View.GONE);
 
-            // --- ADD TO CART CLICK (With Animation) ---
             holder.btnAddToCart.setOnClickListener(v -> {
-                // 1. Add to Firebase
                 addToCart(product);
-
-                // 2. Update UI to show quantity controls
                 cartProductIds.add(product.getId());
                 notifyItemChanged(holder.getAdapterPosition());
 
-                // 3. Trigger Animation Callback
                 if (listener != null) {
-                    // Pass the product image view as the starting point for the animation
                     listener.onAddToCartClick(product, holder.imgProduct);
-                }
-
-                // 4. Notify cart updated
-                if (listener != null) {
                     listener.onCartUpdated();
                 }
             });
         }
-
-        // Update wishlist click listener
-        if (holder.btnWishlistImageView != null) {
-            holder.btnWishlistImageView.setOnClickListener(v -> {
-                boolean isCurrentlyLiked = "true".equals(holder.btnWishlistImageView.getTag());
-                updateHeartIcon(holder.btnWishlistImageView, !isCurrentlyLiked);
-                toggleWishlist(product, holder.btnWishlistImageView);
-            });
-        }
     }
 
-    // --- LOGIC FOR CART SCREEN ---
-    private void handleCartBinding(ViewHolder holder, Product product, DecimalFormat df) {
-        double itemPrice = product.getDiscountedPrice();
-        double itemTotal = itemPrice * product.getQuantity();
-
-        holder.tvProductPrice.setText("₹" + df.format(itemPrice));
-        holder.tvItemTotal.setText("₹" + df.format(itemTotal));
-        holder.tvQuantityCart.setText(String.valueOf(product.getQuantity()));
-
-        holder.btnIncreaseCart.setOnClickListener(v -> {
-            product.incrementQuantity();
-            holder.tvQuantityCart.setText(String.valueOf(product.getQuantity()));
-            updateCartItem(product);
-        });
-
-        holder.btnDecreaseCart.setOnClickListener(v -> {
-            if (product.getQuantity() > 1) {
-                product.decrementQuantity();
-                holder.tvQuantityCart.setText(String.valueOf(product.getQuantity()));
-                updateCartItem(product);
-            } else {
-                removeFromCart(product);
-                cartProductIds.remove(product.getId());
-            }
-        });
-
-        holder.btnRemove.setOnClickListener(v -> {
-            removeFromCart(product);
-            cartProductIds.remove(product.getId());
-        });
-    }
-
-    // --- HELPER METHODS ---
+    // --- FIREBASE METHODS ---
 
     private void loadCartItems() {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) return;
 
         String userId = auth.getCurrentUser().getUid();
@@ -269,12 +336,32 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Log error if needed
+            }
+        });
+    }
+
+    private void loadWishlistItems() {
+        if (auth.getCurrentUser() == null || wishlistRef == null) return;
+
+        wishlistRef.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                wishlistProductIds.clear();
+                for (DataSnapshot item : snapshot.getChildren()) {
+                    wishlistProductIds.add(item.getKey());
+                }
+                notifyDataSetChanged();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // Log error if needed
             }
         });
     }
 
     private void loadCartQuantity(String productId, TextView quantityView) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) return;
 
         String userId = auth.getCurrentUser().getUid();
@@ -297,12 +384,12 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Handle error
             }
         });
     }
 
     private void updateCartQuantity(String productId, TextView quantityView, boolean increase) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) return;
 
         String userId = auth.getCurrentUser().getUid();
@@ -328,104 +415,27 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                                 cartRef.removeValue();
                                 cartProductIds.remove(productId);
                                 notifyDataSetChanged();
-                                if (listener != null) {
-                                    listener.onCartUpdated();
-                                }
+                                if (listener != null) listener.onCartUpdated();
                                 return;
                             }
                         }
                         cartRef.setValue(product);
                         quantityView.setText(String.valueOf(product.getQuantity()));
-
-                        if (listener != null) {
-                            listener.onCartUpdated();
-                        }
+                        if (listener != null) listener.onCartUpdated();
                     }
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-            }
-        });
-    }
-
-    private void updateHeartIcon(ImageView view, boolean isLiked) {
-        if (isLiked) {
-            view.setImageResource(R.drawable.ic_favorite);
-            view.setColorFilter(Color.RED);
-            view.setTag("true");
-        } else {
-            view.setImageResource(R.drawable.ic_favorite_outline);
-            view.setColorFilter(ContextCompat.getColor(context, R.color.material_on_surface_variant));
-            view.setTag("false");
-        }
-    }
-
-    private void checkIfInWishlist(String productId, ImageView view) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) return;
-
-        DatabaseReference ref = FirebaseDatabase.getInstance().getReference("Users")
-                .child(auth.getCurrentUser().getUid()).child("Wishlist").child(productId);
-
-        ref.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (snapshot.exists()) {
-                    updateHeartIcon(view, true);
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
-        });
-    }
-
-    private void toggleWishlist(Product product, ImageView view) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) {
-            Toast.makeText(context, "Login to use Wishlist", Toast.LENGTH_SHORT).show();
-            updateHeartIcon(view, false);
-            return;
-        }
-
-        String userId = auth.getCurrentUser().getUid();
-        DatabaseReference wishlistRef = FirebaseDatabase.getInstance()
-                .getReference("Users").child(userId).child("Wishlist").child(product.getId());
-
-        wishlistRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (snapshot.exists()) {
-                    wishlistRef.removeValue();
-                    updateHeartIcon(view, false);
-                    Toast.makeText(context, "Removed from Wishlist", Toast.LENGTH_SHORT).show();
-                } else {
-                    Wishlist wishlistItem = new Wishlist(
-                            product.getId(),
-                            product.getName(),
-                            product.getMainImage(),
-                            product.getOriginalPrice(),
-                            product.getDiscount()
-                    );
-                    wishlistRef.setValue(wishlistItem);
-                    updateHeartIcon(view, true);
-                    Toast.makeText(context, "Added to Wishlist", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(context, "Failed to update cart", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     private void addToCart(Product product) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
-            Toast.makeText(context, "Please login", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "Please login to add to cart", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -442,116 +452,104 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 if (snapshot.exists()) {
                     Product existingProduct = snapshot.getValue(Product.class);
                     if (existingProduct != null) {
-                        existingProduct.setQuantity(existingProduct.getQuantity() + 1);
+                        existingProduct.incrementQuantity();
                         cartRef.setValue(existingProduct);
+                        Toast.makeText(context, "Quantity increased", Toast.LENGTH_SHORT).show();
                     }
                 } else {
                     product.setQuantity(1);
                     cartRef.setValue(product);
+                    Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show();
                 }
-                // Note: We don't show Toast here if animation is running to avoid clutter,
-                // but you can keep it if you prefer.
-                // Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-            }
-        });
-    }
-
-    private void updateCartItem(Product product) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) return;
-
-        String userId = auth.getCurrentUser().getUid();
-        DatabaseReference cartRef = FirebaseDatabase.getInstance()
-                .getReference("Users")
-                .child(userId)
-                .child("Cart")
-                .child(product.getId());
-
-        cartRef.setValue(product);
-
-        if (cartUpdateListener != null) {
-            cartUpdateListener.onCartUpdated();
-        }
-    }
-
-    private void removeFromCart(Product product) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) return;
-
-        String userId = auth.getCurrentUser().getUid();
-        DatabaseReference cartRef = FirebaseDatabase.getInstance()
-                .getReference("Users")
-                .child(userId)
-                .child("Cart")
-                .child(product.getId());
-
-        cartRef.removeValue().addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
-                cartProductIds.remove(product.getId());
-                if (cartUpdateListener != null) {
-                    cartUpdateListener.onCartUpdated();
-                }
+                Toast.makeText(context, "Failed to add to cart", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     @Override
     public int getItemCount() {
-        return productList.size();
+        return productList != null ? productList.size() : 0;
     }
 
     // --- VIEW HOLDER ---
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ImageView imgProduct;
-        TextView tvProductTitle, tvShortDesc, tvProductPrice, tvOriginalPrice, tvDiscount;
-        View cardDiscount;
+    public static class ViewHolder extends RecyclerView.ViewHolder {
 
-        // Common Views
+        // Image
+        ImageView imgProduct;
+        ImageView btnLike; // Wishlist heart button
+
+        // Product Info
+        TextView tvBrandName;
+        TextView tvProductName;
+        TextView tvNetQuantity;
+        TextView tvRating;
+        TextView tvReviewCount;
+        TextView tvDiscountBadge;
+
+        // Pricing
+        TextView tvCurrentPrice;
+        TextView tvOriginalPrice;
+        TextView tvYouSaveBadge; // Saved amount badge
+
+        // Cart Controls
         MaterialButton btnAddToCart;
         LinearLayout layoutQuantityControls;
-        TextView tvQuantity, tvItemTotal;
-        View btnRemove;
-
-        // Cart-specific Views
-        View btnIncreaseCart, btnDecreaseCart;
-        TextView tvQuantityCart;
-
-        // Product List-specific Views
-        TextView btnIncreaseList, btnDecreaseList;
-        ImageView btnWishlistImageView;
+        TextView tvQuantity;
+        TextView btnIncrease;
+        TextView btnDecrease;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
+
+            // Initialize all views
             imgProduct = itemView.findViewById(R.id.img_product);
-            tvProductTitle = itemView.findViewById(R.id.tv_product_title);
+            btnLike = itemView.findViewById(R.id.btn_like); // Wishlist button
 
-            if (isCartView) {
-                // Cart Layout Bindings
-                tvProductPrice = itemView.findViewById(R.id.tv_product_price);
-                tvQuantityCart = itemView.findViewById(R.id.tv_quantity);
-                tvItemTotal = itemView.findViewById(R.id.tv_item_total);
-                btnIncreaseCart = itemView.findViewById(R.id.btn_increase);
-                btnDecreaseCart = itemView.findViewById(R.id.btn_decrease);
-                btnRemove = itemView.findViewById(R.id.btn_remove);
-            } else {
-                // Product List Layout Bindings
-                tvShortDesc = itemView.findViewById(R.id.tv_short_desc);
-                tvProductPrice = itemView.findViewById(R.id.tv_product_price);
-                tvOriginalPrice = itemView.findViewById(R.id.tv_original_price);
-                tvDiscount = itemView.findViewById(R.id.tv_discount);
-                cardDiscount = itemView.findViewById(R.id.card_discount);
+            // Product Info
+            tvBrandName = itemView.findViewById(R.id.tv_brand_name);
+            tvProductName = itemView.findViewById(R.id.tv_product_name);
+            tvNetQuantity = itemView.findViewById(R.id.tv_net_quantity);
+            tvRating = itemView.findViewById(R.id.tv_rating);
+            tvReviewCount = itemView.findViewById(R.id.tv_review_count);
+            tvDiscountBadge = itemView.findViewById(R.id.tv_discount_badge);
 
-                btnAddToCart = itemView.findViewById(R.id.btn_add_to_cart);
-                layoutQuantityControls = itemView.findViewById(R.id.layout_quantity_controls);
-                tvQuantity = itemView.findViewById(R.id.tv_quantity);
-                btnIncreaseList = itemView.findViewById(R.id.btn_increase);
-                btnDecreaseList = itemView.findViewById(R.id.btn_decrease);
-                btnWishlistImageView = itemView.findViewById(R.id.btn_wishlist);
-            }
+            // Pricing
+            tvCurrentPrice = itemView.findViewById(R.id.tv_current_price);
+            tvOriginalPrice = itemView.findViewById(R.id.tv_original_price);
+            tvYouSaveBadge = itemView.findViewById(R.id.tv_you_save_badge); // Saved amount badge
+
+            // Cart Controls
+            btnAddToCart = itemView.findViewById(R.id.btn_add_to_cart);
+            layoutQuantityControls = itemView.findViewById(R.id.layout_quantity_controls);
+            tvQuantity = itemView.findViewById(R.id.tv_quantity);
+            btnIncrease = itemView.findViewById(R.id.btn_increase);
+            btnDecrease = itemView.findViewById(R.id.btn_decrease);
         }
+    }
+
+    // --- HELPER METHODS ---
+
+    public void updateProductList(List<Product> newList) {
+        productList.clear();
+        productList.addAll(newList);
+        notifyDataSetChanged();
+    }
+
+    public void clearData() {
+        productList.clear();
+        cartProductIds.clear();
+        wishlistProductIds.clear();
+        notifyDataSetChanged();
+    }
+
+    public Product getProductAtPosition(int position) {
+        if (position >= 0 && position < productList.size()) {
+            return productList.get(position);
+        }
+        return null;
     }
 }
