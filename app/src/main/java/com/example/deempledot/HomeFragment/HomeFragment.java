@@ -285,6 +285,11 @@ public class HomeFragment extends Fragment {
                     AddToCartAnimation.animate(getActivity(), sourceImage, btnCart);
                 }
             }
+
+            @Override
+            public void onCartUpdated() {
+
+            }
         });
         // --- FIX ENDS HERE ---
 

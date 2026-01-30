@@ -168,6 +168,11 @@ public class ProductDetailsActivity extends AppCompatActivity {
             public void onAddToCartClick(Product product, ImageView sourceImage) {
                 runAddToCartAnimation(sourceImage);
             }
+
+            @Override
+            public void onCartUpdated() {
+
+            }
         });
         rvRelatedProducts.setAdapter(relatedAdapter);
 
