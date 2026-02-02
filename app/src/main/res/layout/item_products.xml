@@ -198,7 +198,7 @@
                         android:layout_height="wrap_content"
                         android:text="₹1,499"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="12sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                       />
 
