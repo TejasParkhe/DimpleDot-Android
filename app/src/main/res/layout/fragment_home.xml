@@ -243,7 +243,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
-                    android:layout_marginTop="8dp"
+
                     android:text="Deals for You"
                     android:fontFamily="sans-serif-black"
                     android:textColor="?attr/colorOnSurface"
@@ -254,7 +254,7 @@
                     android:id="@+id/rvDiscountBanners"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+
                     android:clipToPadding="false"
                     android:paddingHorizontal="12dp"
                     android:orientation="horizontal"
@@ -270,7 +270,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:layout_marginTop="24dp"
+                        android:layout_marginTop="4dp"
                         android:paddingHorizontal="16dp">
                         <TextView
                             android:id="@+id/tvTitleExtra"
