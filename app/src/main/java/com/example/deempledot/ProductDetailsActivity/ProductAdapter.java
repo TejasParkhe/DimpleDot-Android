@@ -195,7 +195,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             holder.tvOriginalPrice.setVisibility(View.VISIBLE);
 
             // Discount Badge
-            holder.tvDiscountBadge.setText((int) discountPercent + "% OFF");
+            holder.tvDiscountBadge.setText((int) discountPercent + "% off");
             holder.tvDiscountBadge.setVisibility(View.VISIBLE);
 
             // Calculate and show saved amount
