@@ -52,7 +52,6 @@
                 android:textStyle="bold"
                 android:visibility="gone"/>
 
-            <!-- Like Button (Top Right) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_like"
                 android:layout_width="32dp"
@@ -60,24 +59,21 @@
                 android:layout_alignParentTop="true"
                 android:layout_alignParentEnd="true"
                 android:layout_margin="8dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-
-                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="0dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@android:color/transparent"
                 app:strokeWidth="0dp">
 
                 <ImageView
                     android:id="@+id/btn_like"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerInside"
                     android:padding="6dp"
                     android:src="@drawable/ic_favorite_outline"
                     app:tint="?attr/colorOnSurfaceVariant"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackgroundBorderless"/>
+                    android:background="@null"/>
             </com.google.android.material.card.MaterialCardView>
+
 
 
 
