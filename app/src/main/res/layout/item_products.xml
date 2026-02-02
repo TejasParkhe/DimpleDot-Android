@@ -104,7 +104,7 @@
                     android:text="BRAND NAME"
                     android:textSize="8sp"
                     android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textColor="@color/brand_primary"
                     android:letterSpacing="0.05"
                     android:maxLines="1"
                     android:ellipsize="end"/>
