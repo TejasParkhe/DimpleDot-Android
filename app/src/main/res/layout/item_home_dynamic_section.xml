@@ -6,11 +6,9 @@
     android:layout_height="wrap_content"
 
     android:layout_marginVertical="8dp"
-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="24dp"
+
     app:cardElevation="0dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1dp">
+>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -27,11 +25,7 @@
             android:paddingTop="16dp"
             android:paddingBottom="12dp">
 
-            <View
-                android:layout_width="4dp"
-                android:layout_height="24dp"
-                android:backgroundTint="?attr/colorPrimary"
-                android:layout_marginEnd="12dp"/>
+
 
             <TextView
                 android:id="@+id/tvSectionTitle"
