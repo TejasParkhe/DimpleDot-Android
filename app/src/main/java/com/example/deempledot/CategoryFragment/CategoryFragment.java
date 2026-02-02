@@ -60,8 +60,10 @@ public class CategoryFragment extends Fragment {
     // State
     private static final int LEVEL_CATEGORIES = 1;
     private static final int LEVEL_SUBCATEGORIES = 2;
+    private static final int LEVEL_ITEMS_DIRECT = 3;
     private int currentLevel = LEVEL_CATEGORIES;
-    private Category selectedCategory; // Parent of current subcategories view
+    private Category selectedCategory; // Parent of current view
+    private SubCategory selectedSubCategory; // Selected subcategory
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -91,11 +93,11 @@ public class CategoryFragment extends Fragment {
         rvSidebar.setLayoutManager(new LinearLayoutManager(getContext()));
         rvSidebar.setAdapter(sidebarAdapter);
 
-        // Initialize Content Adapter (Starts with SubCategoryAdapter)
+        // Initialize Content Adapter
         subCategoryAdapter = new SubCategoryAdapter(getContext(), currentSubCategories, this::onSubCategoryContentClick);
         itemsAdapter = new ItemsAdapter(getContext(), currentItems, this::onItemContentClick);
 
-        // Setup Search (FIXED: Added 'public' modifier)
+        // Setup Search
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
@@ -110,7 +112,10 @@ public class CategoryFragment extends Fragment {
             }
         });
 
-        searchView.setOnCloseListener(() -> { stopSearch(); return false; });
+        searchView.setOnCloseListener(() -> {
+            stopSearch();
+            return false;
+        });
     }
 
     private void setupBackPress() {
@@ -119,7 +124,7 @@ public class CategoryFragment extends Fragment {
             public void handleOnBackPressed() {
                 if (!searchView.isIconified() && searchView.getQuery().length() > 0) {
                     stopSearch();
-                } else if (currentLevel == LEVEL_SUBCATEGORIES) {
+                } else if (currentLevel == LEVEL_SUBCATEGORIES || currentLevel == LEVEL_ITEMS_DIRECT) {
                     navigateBackToCategories();
                 } else {
                     setEnabled(false);
@@ -182,14 +187,29 @@ public class CategoryFragment extends Fragment {
 
     private void updateContentForCategory(Category category) {
         selectedCategory = category;
-        currentSubCategories.clear();
+        selectedSubCategory = null;
 
-        if (category.getSubcategories() != null) {
-            for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
-                SubCategory sub = entry.getValue();
-                sub.setId(entry.getKey());
-                currentSubCategories.add(sub);
-            }
+        // Check if category has subcategories or items directly
+        if (category.getSubcategories() != null && !category.getSubcategories().isEmpty()) {
+            // Has subcategories - show them
+            showSubCategoriesContent(category);
+        } else if (category.getItems() != null && !category.getItems().isEmpty()) {
+            // Has items directly - show them
+            showDirectItems(category);
+        } else {
+            // No content
+            showEmptyContent();
+        }
+    }
+
+    private void showSubCategoriesContent(Category category) {
+        currentSubCategories.clear();
+        currentItems.clear();
+
+        for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
+            SubCategory sub = entry.getValue();
+            sub.setId(entry.getKey());
+            currentSubCategories.add(sub);
         }
 
         // Show SubCategories in Grid
@@ -200,14 +220,40 @@ public class CategoryFragment extends Fragment {
         toggleEmptyState(currentSubCategories.isEmpty());
     }
 
-    // --- LEVEL 2: SHOW SUBCATEGORIES IN SIDEBAR ---
+    private void showDirectItems(Category category) {
+        currentSubCategories.clear();
+        currentItems.clear();
+
+        for (Map.Entry<String, CategoryItem> entry : category.getItems().entrySet()) {
+            CategoryItem item = entry.getValue();
+            item.setId(entry.getKey());
+            currentItems.add(new java.util.AbstractMap.SimpleEntry<>(entry.getKey(), item));
+        }
+
+        // Show Items directly in Grid
+        rvContent.setLayoutManager(new GridLayoutManager(getContext(), 3));
+        rvContent.setAdapter(itemsAdapter);
+        itemsAdapter.notifyDataSetChanged();
+
+        toggleEmptyState(currentItems.isEmpty());
+    }
+
+    private void showEmptyContent() {
+        currentSubCategories.clear();
+        currentItems.clear();
+        rvContent.setAdapter(null);
+        toggleEmptyState(true);
+    }
+
+    // --- LEVEL 2: SHOW SUBCATEGORIES IN SIDEBAR (when category has subcategories) ---
     private void showSubCategoriesInSidebar(Category parent, SubCategory selectedSub) {
         currentLevel = LEVEL_SUBCATEGORIES;
         selectedCategory = parent;
+        selectedSubCategory = selectedSub;
 
         // Update Header to allow going back
         sidebarHeaderLayout.setVisibility(View.VISIBLE);
-        tvSidebarBackTitle.setText(parent.getName()); // "Back to Fashion" logic
+        tvSidebarBackTitle.setText(parent.getName());
         tvMainTitle.setText(parent.getName());
 
         // Fill Sidebar with Sibling Subcategories
@@ -226,8 +272,8 @@ public class CategoryFragment extends Fragment {
             }
         }
 
-        sidebarAdapter.updateList(sidebarItems); // Resets to 0
-        sidebarAdapter.setSelectedPosition(targetIndex); // Select the clicked one
+        sidebarAdapter.updateList(sidebarItems);
+        sidebarAdapter.setSelectedPosition(targetIndex);
         sidebarAdapter.notifyDataSetChanged();
 
         // Load Items for the selected subcategory
@@ -237,7 +283,11 @@ public class CategoryFragment extends Fragment {
     private void updateContentForItems(SubCategory subCategory) {
         currentItems.clear();
         if (subCategory.getItems() != null) {
-            currentItems.addAll(subCategory.getItems().entrySet());
+            for (Map.Entry<String, CategoryItem> entry : subCategory.getItems().entrySet()) {
+                CategoryItem item = entry.getValue();
+                item.setId(entry.getKey());
+                currentItems.add(new java.util.AbstractMap.SimpleEntry<>(entry.getKey(), item));
+            }
         }
 
         // Show Items in Grid
@@ -253,12 +303,13 @@ public class CategoryFragment extends Fragment {
     // 1. Sidebar Click
     private void onSidebarItemClick(SidebarModel model, int position) {
         if (currentLevel == LEVEL_CATEGORIES) {
-            // User clicked a Category -> Just update right side
+            // User clicked a Category -> Update right side
             Category cat = (Category) model.getOriginalData();
             updateContentForCategory(cat);
-        } else {
+        } else if (currentLevel == LEVEL_SUBCATEGORIES) {
             // User clicked a SubCategory (Level 2) -> Update right side to Items
             SubCategory sub = (SubCategory) model.getOriginalData();
+            selectedSubCategory = sub;
             updateContentForItems(sub);
         }
     }
@@ -299,12 +350,17 @@ public class CategoryFragment extends Fragment {
 
     // --- SEARCH LOGIC ---
     private void performSearch(String query) {
-        if (query.isEmpty()) { stopSearch(); return; }
+        if (query.isEmpty()) {
+            stopSearch();
+            return;
+        }
 
         searchResults.clear();
         String lower = query.toLowerCase().trim();
         for (SearchResult res : allSearchableIndex) {
-            if (res.getName().toLowerCase().contains(lower)) searchResults.add(res);
+            if (res.getName().toLowerCase().contains(lower)) {
+                searchResults.add(res);
+            }
         }
 
         if (searchAdapter == null) {
@@ -313,32 +369,52 @@ public class CategoryFragment extends Fragment {
 
         rvContent.setLayoutManager(new LinearLayoutManager(getContext()));
         rvContent.setAdapter(searchAdapter);
-        searchAdapter.notifyDataSetChanged();
+        searchAdapter.updateList(searchResults);
         toggleEmptyState(searchResults.isEmpty());
     }
 
     private void stopSearch() {
         searchView.setQuery("", false);
         searchView.clearFocus();
-        if (searchView.isIconified()) searchView.setIconified(true);
+        if (searchView.isIconified()) {
+            searchView.setIconified(true);
+        }
 
-        // Restore previous view
+        // Restore previous view based on current level
         if (currentLevel == LEVEL_CATEGORIES && selectedCategory != null) {
             updateContentForCategory(selectedCategory);
-        } else if (currentLevel == LEVEL_SUBCATEGORIES) {
-            // Restore last items view logic if needed, or just go back to categories
-            navigateBackToCategories();
+        } else if (currentLevel == LEVEL_SUBCATEGORIES && selectedCategory != null && selectedSubCategory != null) {
+            showSubCategoriesInSidebar(selectedCategory, selectedSubCategory);
         } else {
             showCategoriesInSidebar();
         }
     }
 
     private void handleSearchResult(SearchResult res) {
+        stopSearch();
+
         if (res.getType() == SearchResult.TYPE_ITEM) {
             onItemContentClick((CategoryItem) res.getSourceObject());
         } else if (res.getType() == SearchResult.TYPE_SUBCATEGORY) {
-            stopSearch();
-            // Complex navigation omitted for simplicity
+            SubCategory sub = (SubCategory) res.getSourceObject();
+            // Find the parent category
+            for (Category cat : allCategories) {
+                if (cat.getSubcategories() != null && cat.getSubcategories().containsKey(sub.getId())) {
+                    showSubCategoriesInSidebar(cat, sub);
+                    break;
+                }
+            }
+        } else if (res.getType() == SearchResult.TYPE_CATEGORY) {
+            Category cat = (Category) res.getSourceObject();
+            // Find and select this category
+            for (int i = 0; i < sidebarItems.size(); i++) {
+                if (sidebarItems.get(i).getId().equals(cat.getId())) {
+                    sidebarAdapter.setSelectedPosition(i);
+                    updateContentForCategory(cat);
+                    rvSidebar.scrollToPosition(i);
+                    break;
+                }
+            }
         }
     }
 
@@ -348,19 +424,57 @@ public class CategoryFragment extends Fragment {
     }
 
     private void buildSearchIndex(Category cat) {
-        allSearchableIndex.add(new SearchResult(cat.getId(), cat.getName(), cat.getIcon(), SearchResult.TYPE_CATEGORY, cat));
+        // Add category to search index
+        allSearchableIndex.add(new SearchResult(
+                cat.getId(),
+                cat.getName(),
+                cat.getIcon(),
+                SearchResult.TYPE_CATEGORY,
+                cat
+        ));
+
+        // Add subcategories if they exist
         if (cat.getSubcategories() != null) {
             for (Map.Entry<String, SubCategory> subEntry : cat.getSubcategories().entrySet()) {
                 SubCategory sub = subEntry.getValue();
                 sub.setId(subEntry.getKey());
-                allSearchableIndex.add(new SearchResult(sub.getId(), sub.getName(), sub.getIcon(), SearchResult.TYPE_SUBCATEGORY, sub));
+                allSearchableIndex.add(new SearchResult(
+                        sub.getId(),
+                        sub.getName(),
+                        sub.getIcon(),
+                        SearchResult.TYPE_SUBCATEGORY,
+                        sub
+                ));
+
+                // Add items within subcategories
                 if (sub.getItems() != null) {
                     for (Map.Entry<String, CategoryItem> itemEntry : sub.getItems().entrySet()) {
                         CategoryItem item = itemEntry.getValue();
                         item.setId(itemEntry.getKey());
-                        allSearchableIndex.add(new SearchResult(item.getId(), item.getName(), item.getIcon(), SearchResult.TYPE_ITEM, item));
+                        allSearchableIndex.add(new SearchResult(
+                                item.getId(),
+                                item.getName(),
+                                item.getIcon(),
+                                SearchResult.TYPE_ITEM,
+                                item
+                        ));
                     }
                 }
+            }
+        }
+
+        // Add direct items if they exist (categories without subcategories)
+        if (cat.getItems() != null) {
+            for (Map.Entry<String, CategoryItem> itemEntry : cat.getItems().entrySet()) {
+                CategoryItem item = itemEntry.getValue();
+                item.setId(itemEntry.getKey());
+                allSearchableIndex.add(new SearchResult(
+                        item.getId(),
+                        item.getName(),
+                        item.getIcon(),
+                        SearchResult.TYPE_ITEM,
+                        item
+                ));
             }
         }
     }

@@ -8,6 +8,7 @@ public class Category {
     private String icon;
     private String color;
     private Map<String, SubCategory> subcategories;
+    private Map<String, CategoryItem> items; // Add this for direct items
 
     public Category() {
         // Required for Firebase
@@ -27,5 +28,13 @@ public class Category {
     public void setColor(String color) { this.color = color; }
 
     public Map<String, SubCategory> getSubcategories() { return subcategories; }
-    public void setSubcategories(Map<String, SubCategory> subcategories) { this.subcategories = subcategories; }
+    public void setSubcategories(Map<String, SubCategory> subcategories) {
+        this.subcategories = subcategories;
+    }
+
+    // Add getter and setter for direct items
+    public Map<String, CategoryItem> getItems() { return items; }
+    public void setItems(Map<String, CategoryItem> items) {
+        this.items = items;
+    }
 }
