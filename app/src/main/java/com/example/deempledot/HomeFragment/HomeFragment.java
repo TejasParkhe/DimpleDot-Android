@@ -456,24 +456,46 @@ public class HomeFragment extends Fragment {
         rvCategories.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         rvCategories.setAdapter(categoryAdapter);
         FirebaseDatabase.getInstance().getReference("Categories").addValueEventListener(new ValueEventListener() {
-            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if(!isAdded()) return;
-                categoryList.clear(); categorySearchData.clear(); allItemsMap.clear();
+                categoryList.clear();
+                categorySearchData.clear();
+                allItemsMap.clear();
+
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     Category cat = ds.getValue(Category.class);
                     if (cat != null) {
-                        cat.setId(ds.getKey()); categoryList.add(cat);
+                        cat.setId(ds.getKey());
+                        categoryList.add(cat);
+
+                        // Add category to search data
                         categorySearchData.add(new SearchResult(cat.getId(), cat.getName(), cat.getIcon(), SearchResult.TYPE_CATEGORY, cat));
+
+                        // Process subcategories if they exist
                         if(cat.getSubcategories() != null) {
                             for(Map.Entry<String,SubCategory> sub : cat.getSubcategories().entrySet()){
                                 categorySearchData.add(new SearchResult(sub.getKey(), sub.getValue().getName(), sub.getValue().getIcon(), SearchResult.TYPE_SUBCATEGORY, sub.getValue()));
+
+                                // Process items within subcategories
                                 if(sub.getValue().getItems() != null) {
                                     for(Map.Entry<String,CategoryItem> item : sub.getValue().getItems().entrySet()){
-                                        CategoryItem ci = item.getValue(); ci.setId(item.getKey());
+                                        CategoryItem ci = item.getValue();
+                                        ci.setId(item.getKey());
                                         categorySearchData.add(new SearchResult(ci.getId(), ci.getName(), ci.getIcon(), SearchResult.TYPE_ITEM, ci));
                                         allItemsMap.put(ci.getId(), ci);
                                     }
                                 }
+                            }
+                        }
+
+                        // NEW: Process direct items if category has them (for categories without subcategories)
+                        if(cat.getItems() != null && !cat.getItems().isEmpty()) {
+                            for(Map.Entry<String,CategoryItem> item : cat.getItems().entrySet()){
+                                CategoryItem ci = item.getValue();
+                                ci.setId(item.getKey());
+                                categorySearchData.add(new SearchResult(ci.getId(), ci.getName(), ci.getIcon(), SearchResult.TYPE_ITEM, ci));
+                                allItemsMap.put(ci.getId(), ci);
                             }
                         }
                     }
@@ -482,7 +504,9 @@ public class HomeFragment extends Fragment {
                 combineSearchData();
                 rebuildDynamicSections();
             }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
