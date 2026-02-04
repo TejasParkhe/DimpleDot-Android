@@ -24,13 +24,13 @@ import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.imageview.ShapeableImageView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -54,7 +54,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     // UI Components
     private TextView tvStatus, tvOrderId, tvTotalAmount, tvETA;
     private RecyclerView rvOrderItems;
-    private CardView btnBack;
+    private MaterialCardView btnBack;
 
     // Bottom Sheet
     private BottomSheetBehavior<NestedScrollView> bottomSheetBehavior;
@@ -63,6 +63,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     // Rider Details UI
     private MaterialCardView cardRiderInfo;
     private TextView tvRiderName, tvRiderBikeDetails;
+    private ShapeableImageView imgRiderProfile; // Changed to ShapeableImageView
     private FloatingActionButton btnCallRider;
     private String riderPhoneNumber;
 
@@ -91,17 +92,18 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         tvETA = findViewById(R.id.tvETA);
         rvOrderItems = findViewById(R.id.rvOrderItems);
         btnBack = findViewById(R.id.btnBack);
-
         bottomSheetLayout = findViewById(R.id.bottom_sheet_layout);
 
+        // Rider UI
         cardRiderInfo = findViewById(R.id.card_rider_info);
         tvRiderName = findViewById(R.id.tv_rider_name);
         tvRiderBikeDetails = findViewById(R.id.tv_rider_bike_no);
+        imgRiderProfile = findViewById(R.id.img_rider_profile);
         btnCallRider = findViewById(R.id.btn_call_rider);
 
         tvOrderId.setText("Order #" + orderId);
-
         rvOrderItems.setLayoutManager(new LinearLayoutManager(this));
+
         btnBack.setOnClickListener(v -> finish());
 
         btnCallRider.setOnClickListener(v -> {
@@ -117,7 +119,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
 
     private void setupBottomSheet() {
         bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetLayout);
-        bottomSheetBehavior.setPeekHeight(380);
+        bottomSheetBehavior.setPeekHeight(450); // Adjusted for better visibility
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
     }
 
@@ -177,56 +179,39 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     private void loadRiderInfo(String riderId) {
         if (riderId == null) return;
 
-        Log.d("TrackOrder", "Fetching details for Rider ID: " + riderId);
-
         DatabaseReference riderDb = FirebaseDatabase.getInstance().getReference("delivery_men").child(riderId);
 
         riderDb.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists()) {
-                    // Default values
                     String name = "Delivery Partner";
                     riderPhoneNumber = "Unavailable";
                     String bikeNo = "";
                     String vehicleType = "Vehicle";
+                    String profileImgUrl = null;
 
-                    // --- STRATEGY 1: Try nested objects (personal_details/vehicle_details) ---
+                    // 1. Fetch Personal Details
                     if (snapshot.hasChild("personal_details")) {
                         DataSnapshot personal = snapshot.child("personal_details");
                         String fName = personal.child("full_name").getValue(String.class);
                         String phone = personal.child("mobile_number").getValue(String.class);
-
-                        if (fName != null) name = fName;
-                        if (phone != null) riderPhoneNumber = phone;
-                    }
-                    // --- STRATEGY 2: Fallback to direct children (if data is flat) ---
-                    else {
-                        String fName = snapshot.child("name").getValue(String.class); // check 'name'
-                        if (fName == null) fName = snapshot.child("full_name").getValue(String.class); // check 'full_name'
-
-                        String phone = snapshot.child("phone").getValue(String.class); // check 'phone'
-                        if (phone == null) phone = snapshot.child("mobile_number").getValue(String.class); // check 'mobile_number'
+                        profileImgUrl = personal.child("profile_image").getValue(String.class);
 
                         if (fName != null) name = fName;
                         if (phone != null) riderPhoneNumber = phone;
                     }
 
-                    // --- Vehicle Details Logic ---
+                    // 2. Fetch Vehicle Details
                     if (snapshot.hasChild("vehicle_details")) {
                         DataSnapshot vehicle = snapshot.child("vehicle_details");
                         String vNum = vehicle.child("vehicle_number").getValue(String.class);
                         String vType = vehicle.child("vehicle_type").getValue(String.class);
-
                         if (vNum != null) bikeNo = vNum;
                         if (vType != null) vehicleType = vType;
-                    } else {
-                        // Fallback for flat vehicle data
-                        String vNum = snapshot.child("vehicle_number").getValue(String.class);
-                        if (vNum != null) bikeNo = vNum;
                     }
 
-                    // --- UI Updates ---
+                    // 3. Update UI
                     tvRiderName.setText(name);
 
                     if (!bikeNo.isEmpty()) {
@@ -236,19 +221,26 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                         tvRiderBikeDetails.setVisibility(View.GONE);
                     }
 
+                    // 4. Load Profile Image with Glide
+                    if (profileImgUrl != null && !profileImgUrl.isEmpty() && !profileImgUrl.equals("default")) {
+                        Glide.with(TrackOrderActivity.this)
+                                .load(profileImgUrl)
+                                .placeholder(R.drawable.ic_delivery_man)
+                                .error(R.drawable.ic_delivery_man)
+                                .into(imgRiderProfile);
+                    } else {
+                        imgRiderProfile.setImageResource(R.drawable.ic_delivery_man);
+                    }
+
                     cardRiderInfo.setVisibility(View.VISIBLE);
-                    Log.d("TrackOrder", "Rider Info Loaded: " + name);
 
                 } else {
-                    Log.e("TrackOrder", "Rider ID not found: " + riderId);
                     cardRiderInfo.setVisibility(View.GONE);
                 }
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.e("TrackOrder", "Database Error: " + error.getMessage());
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
@@ -306,7 +298,8 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
-        mMap.setPadding(0, 0, 0, 350);
+        // Padding moved up to accommodate bottom sheet peek
+        mMap.setPadding(0, 0, 0, 450);
     }
 
     @Override

@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5">
+    android:background="?attr/colorSurface">
 
     <fragment
         android:id="@+id/map"
@@ -18,18 +18,19 @@
         android:id="@+id/btnBack"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_margin="24dp"
+        android:layout_margin="16dp"
+        android:layout_marginTop="40dp"
         android:clickable="true"
         android:focusable="true"
         app:cardCornerRadius="24dp"
-        app:cardElevation="6dp"
-        app:cardBackgroundColor="@android:color/white">
+        app:cardElevation="8dp"
+        app:cardBackgroundColor="?attr/colorSurface">
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_arrow_back"
-            app:tint="#212121"/>
+            app:tint="?attr/colorOnSurface"/>
     </com.google.android.material.card.MaterialCardView>
 
     <androidx.core.widget.NestedScrollView
@@ -37,8 +38,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_bottom_sheet_rounded"
-        android:fillViewport="true"
+        android:backgroundTint="?attr/colorSurface"
         android:elevation="16dp"
+        android:fillViewport="true"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
         <LinearLayout
@@ -50,10 +52,11 @@
             <View
                 android:layout_width="40dp"
                 android:layout_height="4dp"
-                android:background="#E0E0E0"
+                android:background="?attr/colorOutlineVariant"
                 android:layout_gravity="center"
                 android:layout_marginTop="12dp"
-                android:layout_marginBottom="16dp"/>
+                android:layout_marginBottom="20dp"
+                android:alpha="0.5"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -72,51 +75,46 @@
                         android:id="@+id/tvStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Processing..."
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="#212121"/>
+                        tools:text="On the way"
+                        android:textSize="22sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="?attr/colorOnSurface"/>
 
                     <TextView
                         android:id="@+id/tvOrderId"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Order #..."
+                        tools:text="Order #8291"
                         android:textSize="14sp"
-                        android:textColor="#757575"/>
+                        android:layout_marginTop="4dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvETA"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="-- min"
+                    tools:text="15 min"
                     android:background="@drawable/bg_eta_badge"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
-                    android:textColor="#00C853"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="?attr/colorPrimary"
                     android:textStyle="bold"
-                    android:visibility="invisible"/>
+                    android:visibility="visible"/>
             </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#EEEEEE"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"/>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_rider_info"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                app:cardCornerRadius="16dp"
+                android:layout_marginTop="20dp"
+                app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="#E0E0E0"
-                app:cardBackgroundColor="#F9F9F9"
-                android:visibility="gone">
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:cardBackgroundColor="?attr/colorSurfaceContainer">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -125,13 +123,14 @@
                     android:padding="16dp"
                     android:gravity="center_vertical">
 
-                    <ImageView
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
-                        android:src="@drawable/ic_delivery_man"
-                        app:tint="#FFFFFF"
-                        android:background="@drawable/bg_circle_green"
-                        android:padding="10dp"/>
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/img_rider_profile"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_person"
+                        android:background="?attr/colorSurfaceVariant"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Circle"/>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -143,40 +142,41 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DELIVERY PARTNER"
+                            android:text="YOUR DELIVERY PARTNER"
                             android:textSize="10sp"
-                            android:letterSpacing="0.05"
-                            android:textColor="#757575"
+                            android:letterSpacing="0.08"
+                            android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"/>
 
                         <TextView
                             android:id="@+id/tv_rider_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Rider Name"
-                            android:textSize="16sp"
+                            tools:text="Rajesh Kumar"
+                            android:textSize="17sp"
                             android:textStyle="bold"
-                            android:textColor="#212121"/>
+                            android:layout_marginTop="2dp"
+                            android:textColor="?attr/colorOnSurface"/>
 
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
-                            android:layout_marginTop="2dp">
+                            android:layout_marginTop="4dp">
                             <ImageView
                                 android:layout_width="14dp"
                                 android:layout_height="14dp"
                                 android:src="@drawable/ic_delivery_bike"
-                                app:tint="#616161"/>
+                                app:tint="?attr/colorOutline"/>
                             <TextView
                                 android:id="@+id/tv_rider_bike_no"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                tools:text="Bike • MH 12 AB 1234"
+                                tools:text="Honda Activa • MH 15 AB 1234"
                                 android:textSize="13sp"
-                                android:textColor="#616161"
-                                android:layout_marginStart="4dp"/>
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:layout_marginStart="6dp"/>
                         </LinearLayout>
                     </LinearLayout>
 
@@ -185,30 +185,45 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         app:fabSize="mini"
-                        app:backgroundTint="#FFFFFF"
-                        app:tint="#00C853"
+                        app:backgroundTint="?attr/colorSecondaryContainer"
+                        app:tint="?attr/colorOnSecondaryContainer"
                         android:src="@drawable/ic_phone"
-                        app:elevation="2dp"/>
+                        app:elevation="0dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:background="?attr/colorSurfaceContainerHigh"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Order Details"
-                android:textSize="16sp"
+                android:text="Order Items"
+                android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#212121"
+                android:textColor="?attr/colorOnSurface"
                 android:layout_marginStart="24dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="8dp"/>
+                android:layout_marginBottom="12dp"/>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvOrderItems"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
-                android:nestedScrollingEnabled="false"/>
+                android:nestedScrollingEnabled="false"
+                tools:listitem="@layout/item_checkout_product"/>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutlineVariant"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="16dp"
+                android:alpha="0.5"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -223,16 +238,15 @@
                     android:layout_weight="1"
                     android:text="Total Amount"
                     android:textSize="16sp"
-                    android:textColor="#424242"
-                    android:textStyle="bold"/>
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
 
                 <TextView
                     android:id="@+id/tvTotalAmount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="₹0.00"
-                    android:textSize="18sp"
-                    android:textColor="#212121"
+                    tools:text="₹1,240.00"
+                    android:textSize="20sp"
+                    android:textColor="?attr/colorOnSurface"
                     android:textStyle="bold"/>
             </LinearLayout>
 
