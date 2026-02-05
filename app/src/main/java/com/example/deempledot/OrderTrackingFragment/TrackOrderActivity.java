@@ -1,17 +1,21 @@
 package com.example.deempledot.OrderTrackingFragment;
 
-import android.animation.ValueAnimator;
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.location.Location;
 import android.net.Uri;
+import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,6 +26,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -52,6 +57,14 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,14 +77,13 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     private String orderId;
     private ValueEventListener orderListener, riderLocationListener;
 
-    // Map Elements
     private Marker riderMarker, customerMarker;
     private Polyline routePolyline;
     private LatLng customerLatLng, riderLatLng;
-    private boolean isFirstMapUpdate = true;
+    private boolean isRouteDrawn = false;
 
     // UI Elements
-    private TextView tvStatus, tvOrderId, tvTotalAmount, tvETA;
+    private TextView tvStatus, tvOrderId, tvTotalAmount, tvETA, tvDistance;
     private RecyclerView rvOrderItems;
     private View btnBack;
     private BottomSheetBehavior<NestedScrollView> bottomSheetBehavior;
@@ -105,18 +117,28 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     private void initializeViews() {
         btnBack = findViewById(R.id.btnBack);
         tvStatus = findViewById(R.id.tvStatus);
+
+        // Ensure these IDs match the NEW XML
+        tvDistance = findViewById(R.id.tvDistance);
         tvOrderId = findViewById(R.id.tvOrderId);
+
         tvTotalAmount = findViewById(R.id.tvTotalAmount);
         tvETA = findViewById(R.id.tvETA);
+
         rvOrderItems = findViewById(R.id.rvOrderItems);
         bottomSheetLayout = findViewById(R.id.bottom_sheet_layout);
+
         cardRiderInfo = findViewById(R.id.card_rider_info);
         tvRiderName = findViewById(R.id.tv_rider_name);
         tvRiderBikeDetails = findViewById(R.id.tv_rider_bike_no);
         imgRiderProfile = findViewById(R.id.img_rider_profile);
         btnCallRider = findViewById(R.id.btn_call_rider);
 
-        tvOrderId.setText("Order #" + orderId);
+        // Safe set text
+        if (tvOrderId != null) {
+            tvOrderId.setText("Order #" + orderId);
+        }
+
         rvOrderItems.setLayoutManager(new LinearLayoutManager(this));
 
         btnBack.setOnClickListener(v -> finish());
@@ -146,16 +168,20 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         }
     }
 
-    // --- HELPER: Fixes "Failed to decode image" for Vector Drawables ---
-    private BitmapDescriptor bitmapDescriptorFromVector(Context context, int vectorResId) {
-        Drawable vectorDrawable = ContextCompat.getDrawable(context, vectorResId);
-        if (vectorDrawable == null) return BitmapDescriptorFactory.defaultMarker();
+    @Override
+    public void onMapReady(@NonNull GoogleMap googleMap) {
+        mMap = googleMap;
+        mMap.setPadding(0, 50, 0, 400);
 
-        vectorDrawable.setBounds(0, 0, vectorDrawable.getIntrinsicWidth(), vectorDrawable.getIntrinsicHeight());
-        Bitmap bitmap = Bitmap.createBitmap(vectorDrawable.getIntrinsicWidth(), vectorDrawable.getIntrinsicHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        vectorDrawable.draw(canvas);
-        return BitmapDescriptorFactory.fromBitmap(bitmap);
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            mMap.setMyLocationEnabled(true);
+        } else {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1001);
+        }
+
+        addCustomerMarker();
     }
 
     private void loadOrderDetails() {
@@ -173,11 +199,17 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                 String status = snapshot.child("status").getValue(String.class);
                 Double total = snapshot.child("total").getValue(Double.class);
 
-                // Load Customer Location
-                if (customerLatLng == null && snapshot.hasChild("address")) {
-                    Double destLat = snapshot.child("address").child("latitude").getValue(Double.class);
-                    Double destLng = snapshot.child("address").child("longitude").getValue(Double.class);
-                    if (destLat != null && destLng != null) {
+                if (customerLatLng == null) {
+                    Double destLat = null, destLng = null;
+                    if (snapshot.hasChild("address") && snapshot.child("address").hasChild("latitude")) {
+                        destLat = snapshot.child("address").child("latitude").getValue(Double.class);
+                        destLng = snapshot.child("address").child("longitude").getValue(Double.class);
+                    } else if (snapshot.hasChild("latitude")) {
+                        destLat = snapshot.child("latitude").getValue(Double.class);
+                        destLng = snapshot.child("longitude").getValue(Double.class);
+                    }
+
+                    if (destLat != null && destLng != null && destLat != 0.0) {
                         customerLatLng = new LatLng(destLat, destLng);
                         addCustomerMarker();
                     }
@@ -186,7 +218,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                 tvStatus.setText(status != null ? status : "Processing");
                 tvTotalAmount.setText("₹" + (total != null ? new DecimalFormat("#,##0.00").format(total) : "0.00"));
 
-                // Check Delivery Assignment
                 boolean isAssigned = false;
                 String deliveryBoyId = null;
 
@@ -218,6 +249,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
             riderRef.removeEventListener(riderLocationListener);
         }
         if (riderMarker != null) riderMarker.remove();
+        if (routePolyline != null) routePolyline.remove();
     }
 
     private void loadRiderInfo(String riderId) {
@@ -235,17 +267,14 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                     if (snapshot.hasChild("personal_details")) {
                         DataSnapshot personal = snapshot.child("personal_details");
                         name = personal.child("full_name").getValue(String.class);
-
-                        // --- FIX: Handle Long/String Mobile Number Safely ---
                         Object mobileObj = personal.child("mobile_number").getValue();
                         riderPhoneNumber = mobileObj != null ? String.valueOf(mobileObj) : "Unavailable";
-
                         profileImgUrl = personal.child("profile_image").getValue(String.class);
                     }
                     if (snapshot.hasChild("vehicle_details")) {
                         DataSnapshot vehicle = snapshot.child("vehicle_details");
                         bikeNo = vehicle.child("vehicle_number").getValue(String.class);
-                        vehicleType = vehicle.child("vehicle_name").getValue(String.class);
+                        vehicleType = vehicle.child("vehicle_type").getValue(String.class);
                     }
 
                     tvRiderName.setText(name != null ? name : "Delivery Partner");
@@ -253,7 +282,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
 
                     if (profileImgUrl != null && !profileImgUrl.isEmpty()) {
                         Glide.with(TrackOrderActivity.this).load(profileImgUrl)
-                                .placeholder(R.drawable.ic_person) // Ensure this exists or change
+                                .placeholder(R.drawable.ic_person)
                                 .into(imgRiderProfile);
                     }
                     cardRiderInfo.setVisibility(View.VISIBLE);
@@ -268,7 +297,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         List<Map<String, Object>> itemList = new ArrayList<>();
         for (DataSnapshot itemDs : itemsSnapshot.getChildren()) {
             try {
-                // Safely cast to Map
                 Map<String, Object> itemMap = (Map<String, Object>) itemDs.getValue();
                 if (itemMap != null) itemList.add(itemMap);
             } catch (Exception e) { e.printStackTrace(); }
@@ -276,7 +304,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         rvOrderItems.setAdapter(new OrderItemsAdapter(itemList));
     }
 
-    // --- REALTIME RIDER TRACKING ---
     private void trackRiderLocation(String riderId) {
         if (riderLocationListener != null && riderRef != null) {
             riderRef.removeEventListener(riderLocationListener);
@@ -288,7 +315,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!snapshot.exists()) return;
 
-                // Get Lat/Lng as Double (Numbers in JSON)
                 Double lat = snapshot.child("current_latitude").getValue(Double.class);
                 Double lng = snapshot.child("current_longitude").getValue(Double.class);
 
@@ -297,21 +323,20 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                     riderLatLng = newPos;
 
                     if (riderMarker == null) {
-                        // First time: Add marker and zoom
                         riderMarker = mMap.addMarker(new MarkerOptions()
                                 .position(newPos)
-                                .title("Rider")
-                                .icon(bitmapDescriptorFromVector(TrackOrderActivity.this, R.drawable.ic_delivery_bike)) // Use your Vector Icon
+                                .title("Delivery Partner")
+                                .icon(getMarkerIconFromDrawable(TrackOrderActivity.this, R.drawable.ic_delivery_bike))
                                 .anchor(0.5f, 0.5f)
                                 .flat(true));
-                        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(newPos, 16f));
                     } else {
-                        // Subsequent updates: Animate smooth movement
                         animateMarker(riderMarker, newPos);
                     }
 
-                    updateMapCamera(); // Update route line and camera bounds
-                    calculateDistance();
+                    if (!isRouteDrawn && customerLatLng != null) {
+                        requestRoute(riderLatLng, customerLatLng);
+                        isRouteDrawn = true;
+                    }
                 }
             }
             @Override
@@ -319,10 +344,137 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         });
     }
 
+    private void requestRoute(LatLng origin, LatLng dest) {
+        String url = getDirectionsUrl(origin, dest);
+        new FetchURL().execute(url);
+    }
+
+    private String getDirectionsUrl(LatLng origin, LatLng dest) {
+        String str_origin = "origin=" + origin.latitude + "," + origin.longitude;
+        String str_dest = "destination=" + dest.latitude + "," + dest.longitude;
+        String key = "key=" + getString(R.string.google_maps_key);
+        String parameters = str_origin + "&" + str_dest + "&mode=driving&" + key;
+        return "https://maps.googleapis.com/maps/api/directions/json?" + parameters;
+    }
+
+    private class FetchURL extends AsyncTask<String, Void, String> {
+        @Override
+        protected String doInBackground(String... strings) {
+            String data = "";
+            try {
+                URL url = new URL(strings[0]);
+                HttpURLConnection urlConnection = (HttpURLConnection) url.openConnection();
+                urlConnection.connect();
+                InputStream iStream = urlConnection.getInputStream();
+                BufferedReader br = new BufferedReader(new InputStreamReader(iStream));
+                StringBuffer sb = new StringBuffer();
+                String line = "";
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+                data = sb.toString();
+                br.close();
+                iStream.close();
+                urlConnection.disconnect();
+            } catch (Exception e) {
+                Log.d("Exception", e.toString());
+            }
+            return data;
+        }
+
+        @Override
+        protected void onPostExecute(String s) {
+            new ParserTask().execute(s);
+        }
+    }
+
+    private class ParserTask extends AsyncTask<String, Integer, List<LatLng>> {
+        String distance = "";
+        String duration = "";
+
+        @Override
+        protected List<LatLng> doInBackground(String... jsonData) {
+            JSONObject jObject;
+            List<LatLng> routes = new ArrayList<>();
+            try {
+                jObject = new JSONObject(jsonData[0]);
+                JSONArray jRoutes = jObject.getJSONArray("routes");
+
+                JSONArray legs = jRoutes.getJSONObject(0).getJSONArray("legs");
+                JSONObject leg = legs.getJSONObject(0);
+                distance = leg.getJSONObject("distance").getString("text");
+                duration = leg.getJSONObject("duration").getString("text");
+
+                String polyline = jRoutes.getJSONObject(0).getJSONObject("overview_polyline").getString("points");
+                routes = decodePoly(polyline);
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return routes;
+        }
+
+        @Override
+        protected void onPostExecute(List<LatLng> points) {
+            if (points != null && !points.isEmpty()) {
+                if (routePolyline != null) routePolyline.remove();
+
+                PolylineOptions lineOptions = new PolylineOptions();
+                lineOptions.addAll(points);
+                lineOptions.width(12);
+                lineOptions.color(Color.BLUE);
+                lineOptions.geodesic(true);
+
+                routePolyline = mMap.addPolyline(lineOptions);
+
+                tvETA.setText(duration);
+                tvETA.setVisibility(View.VISIBLE);
+                tvDistance.setText(distance + " away");
+
+                LatLngBounds.Builder builder = new LatLngBounds.Builder();
+                for (LatLng latLng : points) builder.include(latLng);
+                try {
+                    mMap.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 150));
+                } catch (Exception e) {}
+            }
+        }
+    }
+
+    private List<LatLng> decodePoly(String encoded) {
+        List<LatLng> poly = new ArrayList<>();
+        int index = 0, len = encoded.length();
+        int lat = 0, lng = 0;
+
+        while (index < len) {
+            int b, shift = 0, result = 0;
+            do {
+                b = encoded.charAt(index++) - 63;
+                result |= (b & 0x1f) << shift;
+                shift += 5;
+            } while (b >= 0x20);
+            int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+            lat += dlat;
+
+            shift = 0;
+            result = 0;
+            do {
+                b = encoded.charAt(index++) - 63;
+                result |= (b & 0x1f) << shift;
+                shift += 5;
+            } while (b >= 0x20);
+            int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+            lng += dlng;
+
+            LatLng p = new LatLng((((double) lat / 1E5)), (((double) lng / 1E5)));
+            poly.add(p);
+        }
+        return poly;
+    }
+
     private void animateMarker(final Marker marker, final LatLng toPosition) {
         final Handler handler = new Handler(Looper.getMainLooper());
         final long start = System.currentTimeMillis();
-        final long duration = 1000; // Animation duration in ms
+        final long duration = 1500;
         final LatLng startLatLng = marker.getPosition();
         final float startRotation = marker.getRotation();
         final float toRotation = getBearing(startLatLng, toPosition);
@@ -333,15 +485,11 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
             public void run() {
                 long elapsed = System.currentTimeMillis() - start;
                 float t = interpolator.getInterpolation((float) elapsed / duration);
-
                 double lng = t * toPosition.longitude + (1 - t) * startLatLng.longitude;
                 double lat = t * toPosition.latitude + (1 - t) * startLatLng.latitude;
                 marker.setPosition(new LatLng(lat, lng));
-
-                // Smooth rotation
                 float rot = t * toRotation + (1 - t) * startRotation;
                 marker.setRotation(-rot > 180 ? rot / 2 : rot);
-
                 if (t < 1.0) handler.postDelayed(this, 16);
                 else marker.setPosition(toPosition);
             }
@@ -366,63 +514,24 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         if (mMap != null && customerLatLng != null && customerMarker == null) {
             customerMarker = mMap.addMarker(new MarkerOptions()
                     .position(customerLatLng)
-                    .title("Delivery Location")
+                    .title("Home")
                     .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED)));
         }
     }
 
-    private void updateMapCamera() {
-        if (riderLatLng == null || customerLatLng == null || mMap == null) return;
-
-        // Draw Route Line
-        if (routePolyline != null) routePolyline.remove();
-        routePolyline = mMap.addPolyline(new PolylineOptions()
-                .add(riderLatLng, customerLatLng)
-                .width(12)
-                .color(Color.BLUE)
-                .geodesic(true)); // Draws straight line (Curved on globe)
-
-        // Adjust Camera to fit both points if this is the first update
-        if (isFirstMapUpdate) {
-            try {
-                LatLngBounds.Builder builder = new LatLngBounds.Builder();
-                builder.include(riderLatLng);
-                builder.include(customerLatLng);
-                LatLngBounds bounds = builder.build();
-
-                int width = getResources().getDisplayMetrics().widthPixels;
-                int height = getResources().getDisplayMetrics().heightPixels;
-                int padding = (int) (width * 0.20); // 20% padding
-
-                mMap.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, width, height, padding));
-                isFirstMapUpdate = false;
-            } catch (Exception e) { e.printStackTrace(); }
+    private BitmapDescriptor getMarkerIconFromDrawable(Context context, int drawableId) {
+        Drawable drawable = ContextCompat.getDrawable(context, drawableId);
+        if (drawable == null) return BitmapDescriptorFactory.defaultMarker();
+        if (drawable instanceof BitmapDrawable) {
+            Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
+            return BitmapDescriptorFactory.fromBitmap(Bitmap.createScaledBitmap(bitmap, 120, 120, false));
+        } else {
+            Bitmap bitmap = Bitmap.createBitmap(drawable.getIntrinsicWidth(), drawable.getIntrinsicHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+            drawable.draw(canvas);
+            return BitmapDescriptorFactory.fromBitmap(bitmap);
         }
-    }
-
-    private void calculateDistance() {
-        if (riderLatLng == null || customerLatLng == null) return;
-        float[] results = new float[1];
-        Location.distanceBetween(riderLatLng.latitude, riderLatLng.longitude,
-                customerLatLng.latitude, customerLatLng.longitude, results);
-
-        float distanceInMeters = results[0];
-        // Avg speed approx 30km/h => ~8.33 m/s
-        int timeInSeconds = (int) (distanceInMeters / 8.3);
-        int minutes = timeInSeconds / 60;
-
-        if (minutes < 1) tvETA.setText("Arriving Now");
-        else tvETA.setText(minutes + " mins away");
-
-        tvETA.setVisibility(View.VISIBLE);
-    }
-
-    @Override
-    public void onMapReady(@NonNull GoogleMap googleMap) {
-        mMap = googleMap;
-        // Padding for bottom sheet (Left, Top, Right, Bottom)
-        mMap.setPadding(0, 0, 0, 400);
-        addCustomerMarker();
     }
 
     @Override
@@ -432,49 +541,34 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         if (riderRef != null && riderLocationListener != null) riderRef.removeEventListener(riderLocationListener);
     }
 
-    // --- INNER ADAPTER CLASS ---
+    // Adapter code (OrderItemsAdapter)
     private static class OrderItemsAdapter extends RecyclerView.Adapter<OrderItemsAdapter.ViewHolder> {
         private final List<Map<String, Object>> items;
         OrderItemsAdapter(List<Map<String, Object>> items) { this.items = items; }
-
         @NonNull @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_checkout_product, parent, false);
             return new ViewHolder(view);
         }
-
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Map<String, Object> item = items.get(position);
-
             String name = (String) item.get("name");
             String imageUrl = (String) item.get("imageUrl");
-
-            // Robust Price Handling
             Object priceObj = item.get("price");
             double price = 0.0;
             if (priceObj instanceof Double) price = (Double) priceObj;
             else if (priceObj instanceof Long) price = ((Long) priceObj).doubleValue();
-            else if (priceObj instanceof String) try { price = Double.parseDouble((String) priceObj); } catch(Exception e){}
-
-            // Robust Quantity Handling
             Object qtyObj = item.get("quantity");
             int quantity = 1;
             if (qtyObj instanceof Long) quantity = ((Long) qtyObj).intValue();
             else if (qtyObj instanceof Integer) quantity = (Integer) qtyObj;
-
             holder.tvName.setText(name);
             holder.tvPrice.setText("₹" + new DecimalFormat("#,##0").format(price));
             holder.tvQuantity.setText("Qty: " + quantity);
-
-            Glide.with(holder.itemView.getContext())
-                    .load(imageUrl)
-                    .placeholder(R.drawable.ic_launcher_background) // Ensure this resource exists
-                    .into(holder.imgProduct);
+            Glide.with(holder.itemView.getContext()).load(imageUrl).placeholder(R.drawable.ic_launcher_background).into(holder.imgProduct);
         }
-
         @Override public int getItemCount() { return items.size(); }
-
         static class ViewHolder extends RecyclerView.ViewHolder {
             ImageView imgProduct;
             TextView tvName, tvPrice, tvQuantity;

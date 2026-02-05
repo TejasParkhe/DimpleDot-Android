@@ -58,16 +58,27 @@
                         android:layout_height="wrap_content"
                         tools:text="On the way"
                         android:textSize="22sp"
+                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:textColor="?attr/colorOnSurface"/>
+
+                    <TextView
+                        android:id="@+id/tvDistance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        tools:text="5.2 km away"
+                        android:textSize="14sp"
+                        android:layout_marginTop="2dp"
+                        android:textColor="?attr/colorPrimary"
+                        android:textStyle="bold"/>
 
                     <TextView
                         android:id="@+id/tvOrderId"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        tools:text="Order #8291"
-                        android:textSize="14sp"
-                        android:layout_marginTop="4dp"
+                        tools:text="Order #1234"
+                        android:textSize="12sp"
+                        android:layout_marginTop="2dp"
                         android:textColor="?attr/colorOnSurfaceVariant"/>
                 </LinearLayout>
 
@@ -77,7 +88,7 @@
                     android:layout_height="wrap_content"
                     tools:text="15 min"
                     android:background="@drawable/bg_eta_badge"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
                     android:textColor="#FFFFFF"
                     android:backgroundTint="?attr/colorPrimary"
@@ -121,22 +132,12 @@
                         android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="YOUR DELIVERY PARTNER"
-                            android:textSize="10sp"
-                            android:letterSpacing="0.08"
-                            android:textColor="?attr/colorPrimary"
-                            android:textStyle="bold"/>
-
-                        <TextView
                             android:id="@+id/tv_rider_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             tools:text="Rajesh Kumar"
                             android:textSize="17sp"
                             android:textStyle="bold"
-                            android:layout_marginTop="2dp"
                             android:textColor="?attr/colorOnSurface"/>
 
                         <LinearLayout
@@ -154,7 +155,7 @@
                                 android:id="@+id/tv_rider_bike_no"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                tools:text="Honda Activa • MH 15 AB 1234"
+                                tools:text="Honda • MH 15 AB 1234"
                                 android:textSize="13sp"
                                 android:textColor="?attr/colorOnSurfaceVariant"
                                 android:layout_marginStart="6dp"/>
@@ -179,16 +180,6 @@
                 android:background="?attr/colorSurfaceContainerHigh"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="16dp"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Order Items"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"
-                android:layout_marginStart="24dp"
-                android:layout_marginBottom="12dp"/>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvOrderItems"
@@ -239,12 +230,13 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_margin="16dp"
-        android:layout_marginTop="40dp"
+        android:layout_marginTop="50dp"
+        android:layout_gravity="start|top"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
         app:cardCornerRadius="24dp"
-        app:cardElevation="20dp"
+        app:cardElevation="8dp"
         app:cardBackgroundColor="?attr/colorSurface">
         <ImageView
             android:layout_width="24dp"
