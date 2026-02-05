@@ -14,6 +14,7 @@
         android:background="?attr/colorSurface"
         app:elevation="0dp">
 
+
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbarTracking"
             android:layout_width="match_parent"
@@ -53,7 +54,8 @@
                         android:id="@+id/map_preview"
                         android:name="com.google.android.gms.maps.SupportMapFragment"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                        android:layout_height="match_parent"
+                        tools:context=".OrderTrackingFragment.OrderTrackingFragment" />
 
                     <View
                         android:layout_width="match_parent"

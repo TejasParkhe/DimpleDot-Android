@@ -3,7 +3,6 @@ package com.example.deempledot.OrderTrackingFragment;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,7 +12,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.cardview.widget.CardView;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -24,6 +22,7 @@ import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
@@ -51,7 +50,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     private ValueEventListener orderListener, riderLocationListener;
     private Marker riderMarker;
 
-    // UI Components
     private TextView tvStatus, tvOrderId, tvTotalAmount, tvETA;
     private RecyclerView rvOrderItems;
     private MaterialCardView btnBack;
@@ -60,10 +58,10 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     private BottomSheetBehavior<NestedScrollView> bottomSheetBehavior;
     private NestedScrollView bottomSheetLayout;
 
-    // Rider Details UI
+    // Rider UI
     private MaterialCardView cardRiderInfo;
     private TextView tvRiderName, tvRiderBikeDetails;
-    private ShapeableImageView imgRiderProfile; // Changed to ShapeableImageView
+    private ShapeableImageView imgRiderProfile;
     private FloatingActionButton btnCallRider;
     private String riderPhoneNumber;
 
@@ -94,7 +92,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         btnBack = findViewById(R.id.btnBack);
         bottomSheetLayout = findViewById(R.id.bottom_sheet_layout);
 
-        // Rider UI
         cardRiderInfo = findViewById(R.id.card_rider_info);
         tvRiderName = findViewById(R.id.tv_rider_name);
         tvRiderBikeDetails = findViewById(R.id.tv_rider_bike_no);
@@ -119,15 +116,18 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
 
     private void setupBottomSheet() {
         bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetLayout);
-        bottomSheetBehavior.setPeekHeight(450); // Adjusted for better visibility
+        bottomSheetBehavior.setPeekHeight(400);
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
     }
 
     private void setupMap() {
+        // Correctly retrieving the fragment using SupportFragmentManager
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.map);
         if (mapFragment != null) {
             mapFragment.getMapAsync(this);
+        } else {
+            Toast.makeText(this, "Error initializing map", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -149,7 +149,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                 tvStatus.setText(status != null ? status : "Processing");
                 tvTotalAmount.setText("₹" + (total != null ? new DecimalFormat("#,##0.00").format(total) : "0.00"));
 
-                // Check assignment
                 boolean isAssigned = false;
                 String deliveryBoyId = null;
 
@@ -166,6 +165,11 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                 } else {
                     cardRiderInfo.setVisibility(View.GONE);
                     tvETA.setVisibility(View.INVISIBLE);
+                    // Stop tracking if unassigned
+                    if (riderRef != null && riderLocationListener != null) {
+                        riderRef.removeEventListener(riderLocationListener);
+                    }
+                    if (riderMarker != null) riderMarker.remove();
                 }
 
                 loadItems(snapshot.child("items"));
@@ -177,10 +181,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     }
 
     private void loadRiderInfo(String riderId) {
-        if (riderId == null) return;
-
         DatabaseReference riderDb = FirebaseDatabase.getInstance().getReference("delivery_men").child(riderId);
-
         riderDb.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -191,54 +192,35 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                     String vehicleType = "Vehicle";
                     String profileImgUrl = null;
 
-                    // 1. Fetch Personal Details
                     if (snapshot.hasChild("personal_details")) {
                         DataSnapshot personal = snapshot.child("personal_details");
-                        String fName = personal.child("full_name").getValue(String.class);
-                        String phone = personal.child("mobile_number").getValue(String.class);
+                        name = personal.child("full_name").getValue(String.class);
+                        riderPhoneNumber = personal.child("mobile_number").getValue(String.class);
                         profileImgUrl = personal.child("profile_image").getValue(String.class);
-
-                        if (fName != null) name = fName;
-                        if (phone != null) riderPhoneNumber = phone;
                     }
 
-                    // 2. Fetch Vehicle Details
                     if (snapshot.hasChild("vehicle_details")) {
                         DataSnapshot vehicle = snapshot.child("vehicle_details");
-                        String vNum = vehicle.child("vehicle_number").getValue(String.class);
-                        String vType = vehicle.child("vehicle_type").getValue(String.class);
-                        if (vNum != null) bikeNo = vNum;
-                        if (vType != null) vehicleType = vType;
+                        bikeNo = vehicle.child("vehicle_number").getValue(String.class);
+                        vehicleType = vehicle.child("vehicle_type").getValue(String.class);
                     }
 
-                    // 3. Update UI
-                    tvRiderName.setText(name);
-
-                    if (!bikeNo.isEmpty()) {
-                        tvRiderBikeDetails.setText(vehicleType + " • " + bikeNo);
+                    tvRiderName.setText(name != null ? name : "Delivery Partner");
+                    if (bikeNo != null && !bikeNo.isEmpty()) {
+                        tvRiderBikeDetails.setText((vehicleType != null ? vehicleType : "Vehicle") + " • " + bikeNo);
                         tvRiderBikeDetails.setVisibility(View.VISIBLE);
                     } else {
                         tvRiderBikeDetails.setVisibility(View.GONE);
                     }
 
-                    // 4. Load Profile Image with Glide
-                    if (profileImgUrl != null && !profileImgUrl.isEmpty() && !profileImgUrl.equals("default")) {
-                        Glide.with(TrackOrderActivity.this)
-                                .load(profileImgUrl)
+                    if (profileImgUrl != null && !profileImgUrl.isEmpty()) {
+                        Glide.with(TrackOrderActivity.this).load(profileImgUrl)
                                 .placeholder(R.drawable.ic_delivery_man)
-                                .error(R.drawable.ic_delivery_man)
                                 .into(imgRiderProfile);
-                    } else {
-                        imgRiderProfile.setImageResource(R.drawable.ic_delivery_man);
                     }
-
                     cardRiderInfo.setVisibility(View.VISIBLE);
-
-                } else {
-                    cardRiderInfo.setVisibility(View.GONE);
                 }
             }
-
             @Override
             public void onCancelled(@NonNull DatabaseError error) {}
         });
@@ -250,7 +232,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         }
 
         riderRef = FirebaseDatabase.getInstance().getReference("delivery_men").child(riderId).child("live_status");
-
         riderLocationListener = riderRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -259,31 +240,23 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
 
                 if (lat != null && lng != null && mMap != null) {
                     LatLng riderPos = new LatLng(lat, lng);
+
                     if (riderMarker == null) {
                         riderMarker = mMap.addMarker(new MarkerOptions()
                                 .position(riderPos)
-                                .title("Delivery Partner")
-                                .icon(bitmapDescriptorFromVector(TrackOrderActivity.this, R.drawable.ic_delivery_bike)));
+                                .title("Driver")
+                                .icon(BitmapDescriptorFactory.fromResource(R.drawable.ic_delivery_bike))); // Make sure this resource exists
                     } else {
                         riderMarker.setPosition(riderPos);
                     }
-                    mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(riderPos, 16f));
+
+                    mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(riderPos, 15f));
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {}
         });
-    }
-
-    private com.google.android.gms.maps.model.BitmapDescriptor bitmapDescriptorFromVector(android.content.Context context, int vectorResId) {
-        android.graphics.drawable.Drawable vectorDrawable = androidx.core.content.ContextCompat.getDrawable(context, vectorResId);
-        if (vectorDrawable == null) return null;
-        vectorDrawable.setBounds(0, 0, vectorDrawable.getIntrinsicWidth(), vectorDrawable.getIntrinsicHeight());
-        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(vectorDrawable.getIntrinsicWidth(), vectorDrawable.getIntrinsicHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
-        vectorDrawable.draw(canvas);
-        return com.google.android.gms.maps.model.BitmapDescriptorFactory.fromBitmap(bitmap);
     }
 
     private void loadItems(DataSnapshot itemsSnapshot) {
@@ -298,8 +271,9 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
-        // Padding moved up to accommodate bottom sheet peek
-        mMap.setPadding(0, 0, 0, 450);
+        // Padding for BottomSheet (Left, Top, Right, Bottom)
+        // 400 pixels padding at bottom so Google Logo and center point are visible above sheet
+        mMap.setPadding(0, 0, 0, 400);
     }
 
     @Override
@@ -312,7 +286,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
     // --- ADAPTER ---
     private static class OrderItemsAdapter extends RecyclerView.Adapter<OrderItemsAdapter.ViewHolder> {
         private final List<Map<String, Object>> items;
-
         OrderItemsAdapter(List<Map<String, Object>> items) { this.items = items; }
 
         @NonNull @Override
@@ -324,16 +297,21 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Map<String, Object> item = items.get(position);
+
+            // Safely handle types
             String name = (String) item.get("name");
             String imageUrl = (String) item.get("imageUrl");
 
-            long quantity = 0;
-            if (item.get("quantity") instanceof Long) quantity = (Long) item.get("quantity");
-            else if (item.get("quantity") instanceof Integer) quantity = (Integer) item.get("quantity");
-
+            Object priceObj = item.get("price");
             double price = 0.0;
-            if (item.get("price") instanceof Double) price = (Double) item.get("price");
-            else if (item.get("price") instanceof Long) price = ((Long) item.get("price")).doubleValue();
+            if (priceObj instanceof Double) price = (Double) priceObj;
+            else if (priceObj instanceof Long) price = ((Long) priceObj).doubleValue();
+            else if (priceObj instanceof String) try { price = Double.parseDouble((String) priceObj); } catch(Exception e){}
+
+            Object qtyObj = item.get("quantity");
+            int quantity = 1;
+            if (qtyObj instanceof Long) quantity = ((Long) qtyObj).intValue();
+            else if (qtyObj instanceof Integer) quantity = (Integer) qtyObj;
 
             holder.tvName.setText(name);
             holder.tvPrice.setText("₹" + new DecimalFormat("#,##0").format(price));
@@ -341,7 +319,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
 
             Glide.with(holder.itemView.getContext())
                     .load(imageUrl)
-                    .placeholder(R.drawable.placeholder_image)
+                    .placeholder(R.drawable.ic_launcher_background)
                     .into(holder.imgProduct);
         }
 
@@ -350,7 +328,6 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
         static class ViewHolder extends RecyclerView.ViewHolder {
             ImageView imgProduct;
             TextView tvName, tvPrice, tvQuantity;
-
             public ViewHolder(@NonNull View itemView) {
                 super(itemView);
                 imgProduct = itemView.findViewById(R.id.img_product);

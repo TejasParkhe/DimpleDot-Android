@@ -25,6 +25,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
+
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyBZKq-Ingc8nOwmo8alPeaRJH7hGRf75hQ" />
         <activity
             android:name=".SupportActivity.RaiseTicketActivity"
             android:exported="false" />
@@ -38,9 +42,7 @@
             android:name=".OrderTrackingFragment.TrackOrderActivity"
             android:exported="false" />
 
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="df0e3d5151a68ad0bef0823348134e08" />
+
 
         <activity
             android:name=".FlashScreenActivity.SplashActivity"
