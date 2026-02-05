@@ -245,7 +245,7 @@ public class TrackOrderActivity extends AppCompatActivity implements OnMapReadyC
                     if (snapshot.hasChild("vehicle_details")) {
                         DataSnapshot vehicle = snapshot.child("vehicle_details");
                         bikeNo = vehicle.child("vehicle_number").getValue(String.class);
-                        vehicleType = vehicle.child("vehicle_type").getValue(String.class);
+                        vehicleType = vehicle.child("vehicle_name").getValue(String.class);
                     }
 
                     tvRiderName.setText(name != null ? name : "Delivery Partner");
