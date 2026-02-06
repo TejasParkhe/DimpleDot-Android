@@ -2,7 +2,7 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/main"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
@@ -15,477 +15,297 @@
         android:background="?attr/colorSurface"
         app:elevation="0dp">
 
-        <com.google.android.material.appbar.MaterialToolbar
+        <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurface"
             app:contentInsetStart="0dp"
-            app:contentInsetStartWithNavigation="0dp">
+            app:contentInsetEnd="0dp">
 
-            <LinearLayout
+            <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:paddingHorizontal="8dp"
-                android:gravity="center_vertical">
-
-                <!-- Search Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="8dp">
-
-                        <ImageView
-                            android:id="@+id/btnSearch"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_search"
-                            android:tint="?attr/colorOnSurfaceVariant"
-                            android:contentDescription="Search"
-                            android:clickable="true"
-                            android:focusable="true"/>
-
-                        <EditText
-                            android:id="@+id/etSearch"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:background="@android:color/transparent"
-                            android:hint="Search products..."
-                            android:maxLines="1"
-                            android:inputType="text"
-                            android:textSize="14sp"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textColorHint="?attr/colorOnSurfaceVariant"/>
-
-                        <ImageView
-                            android:id="@+id/btnClearSearch"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_close"
-                            android:tint="?attr/colorOnSurfaceVariant"
-                            android:contentDescription="Clear search"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:visibility="gone"/>
-
-                    </LinearLayout>
-
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Wishlist Icon -->
-                <ImageView
-                    android:id="@+id/btnWishlist"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_favorite_outline"
-                    android:tint="?attr/colorOnSurface"
-                    android:contentDescription="Wishlist"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:layout_marginEnd="12dp"/>
-
-                <!-- Cart Icon with Badge -->
-                <RelativeLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content">
-
-                    <ImageView
-                        android:id="@+id/btnCart"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_shopping_cart"
-                        android:tint="?attr/colorOnSurface"
-                        android:contentDescription="Cart"
-                        android:clickable="true"
-                        android:focusable="true"/>
-
-                    <TextView
-                        android:id="@+id/cartBadge"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_alignTop="@id/btnCart"
-                        android:layout_alignEnd="@id/btnCart"
-                        android:gravity="center"
-                        android:text="0"
-                        android:textSize="10sp"
-                        android:textColor="@android:color/white"
-                        android:visibility="gone"/>
-
-                </RelativeLayout>
-
-            </LinearLayout>
-
-        </com.google.android.material.appbar.MaterialToolbar>
-
-        <!-- Filter & Sort Bar (Only show for products view) -->
-        <LinearLayout
-            android:id="@+id/filterBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingVertical="8dp"
-            android:paddingHorizontal="16dp"
-            android:background="?attr/colorSurface"
-            android:visibility="gone">
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none">
+                android:paddingHorizontal="8dp">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:id="@+id/layoutToolbarNormal"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- Filter Button -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnFilter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:text="Filters"
-                        app:icon="@drawable/ic_filter"
-                        app:iconGravity="start"
-                        app:iconSize="18dp"
-                        app:iconPadding="0dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"/>
+                    <ImageView
+                        android:id="@+id/btnBack"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_arrow_back"
+                        app:tint="?attr/colorOnSurface"/>
 
-                    <!-- Sort Button -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSort"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:text="Sort"
-                        app:icon="@drawable/ic_sort"
-                        app:iconGravity="start"
-                        app:iconSize="18dp"
-                        app:iconPadding="0dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:layout_marginStart="8dp"/>
+                    <TextView
+                        android:id="@+id/tvToolbarTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="Products"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textColor="?attr/colorOnSurface"/>
 
-                    <!-- Active Filters Chips -->
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipPriceRange"
+                    <LinearLayout
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="Price Range"
-                        app:closeIconVisible="true"
-                        android:layout_marginStart="8dp"
-                        android:visibility="gone"/>
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipBrand"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="Brand"
-                        app:closeIconVisible="true"
-                        android:layout_marginStart="8dp"
-                        android:visibility="gone"/>
+                        <ImageView
+                            android:id="@+id/btnSearchIcon"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_search"
+                            app:tint="?attr/colorOnSurface"/>
 
+                        <ImageView
+                            android:id="@+id/btnWishlistIcon"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_favorite_outline"
+                            app:tint="?attr/colorOnSurface"/>
+
+                        <ImageView
+                            android:id="@+id/btnCartIcon"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_shopping_cart"
+                            app:tint="?attr/colorOnSurface"/>
+                    </LinearLayout>
                 </LinearLayout>
 
-            </HorizontalScrollView>
+                <LinearLayout
+                    android:id="@+id/layoutToolbarSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:background="?attr/colorSurface"
+                    android:visibility="gone"
+                    android:orientation="horizontal">
 
-            <!-- Active Filters Summary -->
-            <TextView
-                android:id="@+id/tvActiveFilters"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textAppearance="?attr/textAppearanceCaption"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:visibility="gone"/>
+                    <ImageView
+                        android:id="@+id/btnCloseSearch"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_arrow_back"
+                        app:tint="?attr/colorOnSurface"/>
 
-        </LinearLayout>
+                    <EditText
+                        android:id="@+id/etSearchQuery"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:hint="Search in this category..."
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingHorizontal="8dp"
+                        android:textSize="16sp"/>
 
+                    <ImageView
+                        android:id="@+id/btnClearText"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_close"
+                        app:tint="?attr/colorOnSurfaceVariant"/>
+                </LinearLayout>
+
+            </RelativeLayout>
+        </androidx.appcompat.widget.Toolbar>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant"
+            android:alpha="0.2"/>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Main Content Area -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <!-- Left Sidebar for Categories -->
         <LinearLayout
-            android:id="@+id/sidebarContainer"
             android:layout_width="100dp"
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:background="?attr/colorSurfaceContainer">
 
+            <LinearLayout
+                android:id="@+id/btnSidebarBack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="12dp"
+                android:background="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="?attr/colorPrimary"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Categories"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/colorPrimary"/>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutlineVariant"
+                android:alpha="0.5"/>
+
             <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/sidebarRecyclerView"
+                android:id="@+id/rvSidebar"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scrollbars="none"
-                android:paddingVertical="8dp"/>
-
+                android:clipToPadding="false"
+                android:paddingBottom="80dp"
+                android:scrollbars="none"/>
         </LinearLayout>
 
-        <!-- Divider -->
         <View
             android:layout_width="1dp"
             android:layout_height="match_parent"
             android:background="?attr/colorOutlineVariant"
-            android:alpha="0.5"/>
+            android:alpha="0.2"/>
 
-        <!-- Right Content Area -->
-        <FrameLayout
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:orientation="vertical"
             android:background="?attr/colorSurface">
 
-            <!-- Content RecyclerView (for subcategories, items) -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/contentRecyclerView"
+            <HorizontalScrollView
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:padding="8dp"
-                android:scrollbars="none"/>
-
-            <!-- Products Grid -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:padding="8dp"
-                android:scrollbars="none"
-                android:visibility="gone"/>
-
-            <!-- Empty State for Products -->
-            <LinearLayout
-                android:id="@+id/emptyState"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="32dp"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:src="@drawable/ic_empty_cart"
-                    android:tint="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.5"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="No products found"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Try changing filters or search term"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            </LinearLayout>
-
-            <!-- Empty State for Content (subcategories/items) -->
-            <LinearLayout
-                android:id="@+id/contentEmptyState"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="32dp"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:src="@drawable/ic_folder_empty"
-                    android:tint="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.5"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="No items found"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Try selecting a different category"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            </LinearLayout>
-
-            <!-- Loading Indicator -->
-            <ProgressBar
-                android:id="@+id/loadingIndicator"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="gone"/>
+                android:scrollbars="none"
+                android:paddingVertical="8dp"
+                android:paddingHorizontal="8dp"
+                android:clipToPadding="false">
 
-        </FrameLayout>
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipSort"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sort"
+                        app:chipIcon="@drawable/ic_sort"
+                        style="@style/Widget.Material3.Chip.Assist"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPrice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Price"
+                        android:layout_marginStart="8dp"
+                        style="@style/Widget.Material3.Chip.Filter"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipDiscount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Discount"
+                        android:layout_marginStart="8dp"
+                        android:checkable="true"
+                        style="@style/Widget.Material3.Chip.Filter"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipRating"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4★ &amp; above"
+                        android:layout_marginStart="8dp"
+                        android:checkable="true"
+                        style="@style/Widget.Material3.Chip.Filter"/>
+
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutlineVariant"
+                android:alpha="0.2"/>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvProducts"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:padding="8dp"
+                    android:paddingBottom="80dp"
+                    android:scrollbars="vertical"/>
+
+                <ProgressBar
+                    android:id="@+id/loadingIndicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:visibility="gone"/>
+
+                <LinearLayout
+                    android:id="@+id/emptyState"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:src="@drawable/ic_search"
+                        app:tint="?attr/colorOnSurfaceVariant"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No products found"
+                        android:layout_marginTop="8dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Floating Cart Bar (Only show for products view) -->
     <include
-        android:id="@+id/layout_cart_bar"
+        android:id="@+id/layout_floating_cart"
         layout="@layout/layout_floating_cart_bar"
-        android:layout_width="0dp"
-        android:layout_height="65dp"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="16dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
-
-    <!-- Filter Dialog -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardFilterDialog"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:visibility="gone"
-        app:cardElevation="8dp"
-        app:layout_anchor="@id/filterBar"
-        app:layout_anchorGravity="bottom">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Filter Products"
-                android:textAppearance="?attr/textAppearanceTitleLarge"
-                android:layout_marginBottom="16dp"/>
-
-            <!-- Price Range -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Price Range"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:layout_marginBottom="8dp"/>
-
-            <com.google.android.material.slider.RangeSlider
-                android:id="@+id/priceSlider"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:valueFrom="0"
-                android:valueTo="10000"
-                android:stepSize="100"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="16dp">
-
-                <TextView
-                    android:id="@+id/tvMinPrice"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Min: ₹0"
-                    android:textAppearance="?attr/textAppearanceBodySmall"/>
-
-                <TextView
-                    android:id="@+id/tvMaxPrice"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Max: ₹10,000"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textAlignment="textEnd"/>
-
-            </LinearLayout>
-
-            <!-- Brands -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Brands"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:layout_marginBottom="8dp"/>
-
-            <androidx.core.widget.NestedScrollView
-                android:layout_width="match_parent"
-                android:layout_height="150dp">
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipGroupBrands"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"/>
-
-            </androidx.core.widget.NestedScrollView>
-
-            <!-- Action Buttons -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnResetFilter"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:text="Reset"
-                    android:layout_marginEnd="8dp"/>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnApplyFilter"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    style="@style/Widget.Material3.Button"
-                    android:text="Apply"/>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
+        android:layout_gravity="bottom"
+        android:visibility="gone"/>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
