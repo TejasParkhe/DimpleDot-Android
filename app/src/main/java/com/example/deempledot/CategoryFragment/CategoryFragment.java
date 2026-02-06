@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -15,7 +14,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.deempledot.ProductListActivity.ProductListActivity;
+import com.example.deempledot.ProductListSideBar.ProductListSideBar;
 import com.example.deempledot.R;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -38,11 +37,11 @@ public class CategoryFragment extends Fragment {
     private SubCategoryAdapter subCategoryAdapter;
     private ItemsAdapter itemsAdapter;
 
-    // Data
+    // Data lists
     private final List<Category> allCategories = new ArrayList<>();
     private final List<SidebarModel> sidebarItems = new ArrayList<>();
 
-    // Content Data
+    // Content Data for Grid
     private final List<SubCategory> currentSubCategories = new ArrayList<>();
     private final List<Map.Entry<String, CategoryItem>> currentItems = new ArrayList<>();
 
@@ -64,12 +63,13 @@ public class CategoryFragment extends Fragment {
         tvMainTitle = view.findViewById(R.id.tvMainTitle);
         tvMainTitle.setText("All Categories");
 
-        // Sidebar (Categories)
+        // 1. Sidebar (Main Categories)
         sidebarAdapter = new SidebarAdapter(getContext(), sidebarItems, this::onSidebarCategoryClick);
         rvSidebar.setLayoutManager(new LinearLayoutManager(getContext()));
         rvSidebar.setAdapter(sidebarAdapter);
 
-        // Content (SubCategories or Items Grid)
+        // 2. Content (SubCategories OR Items Grid)
+        // We initialize both adapters but attach them dynamically
         subCategoryAdapter = new SubCategoryAdapter(getContext(), currentSubCategories, this::onSubCategoryClick);
         itemsAdapter = new ItemsAdapter(getContext(), currentItems, this::onDirectItemClick);
     }
@@ -91,6 +91,7 @@ public class CategoryFragment extends Fragment {
                         loadingIndicator.setVisibility(View.GONE);
                         showCategoriesInSidebar();
                     }
+
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
                         loadingIndicator.setVisibility(View.GONE);
@@ -105,18 +106,20 @@ public class CategoryFragment extends Fragment {
         }
         sidebarAdapter.updateList(sidebarItems);
 
-        // Default select first
+        // Default select the first category if available
         if (!allCategories.isEmpty()) {
             onSidebarCategoryClick(sidebarItems.get(0), 0);
         }
     }
 
-    // 1. User Clicks Left Sidebar (Category) -> Update Right Grid
+    /**
+     * Triggered when user clicks a Main Category on the Left Sidebar
+     */
     private void onSidebarCategoryClick(SidebarModel model, int position) {
         sidebarAdapter.setSelectedPosition(position);
         selectedCategory = (Category) model.getOriginalData();
 
-        // If Category has SubCategories -> Show SubCat Grid
+        // SCENARIO A: Category has SubCategories (e.g., Fashion -> Men, Women)
         if (selectedCategory.getSubcategories() != null && !selectedCategory.getSubcategories().isEmpty()) {
             currentSubCategories.clear();
             for (Map.Entry<String, SubCategory> entry : selectedCategory.getSubcategories().entrySet()) {
@@ -128,7 +131,7 @@ public class CategoryFragment extends Fragment {
             rvContent.setAdapter(subCategoryAdapter);
             subCategoryAdapter.notifyDataSetChanged();
         }
-        // If Category has Direct Items -> Show Item Grid
+        // SCENARIO B: Category has Direct Items (e.g., Grocery -> Rice, Oil)
         else if (selectedCategory.getItems() != null && !selectedCategory.getItems().isEmpty()) {
             currentItems.clear();
             for (Map.Entry<String, CategoryItem> entry : selectedCategory.getItems().entrySet()) {
@@ -139,24 +142,34 @@ public class CategoryFragment extends Fragment {
             rvContent.setLayoutManager(new GridLayoutManager(getContext(), 3));
             rvContent.setAdapter(itemsAdapter);
             itemsAdapter.notifyDataSetChanged();
-        } else {
+        }
+        // SCENARIO C: Empty Category
+        else {
             rvContent.setAdapter(null);
         }
     }
 
-    // 2. User Clicks Right Grid (SubCategory) -> GO TO PRODUCTS ACTIVITY
+    /**
+     * Triggered when user clicks a SubCategory in the Right Grid.
+     * Action: Open ProductListSideBar, passing the Category and SubCategory IDs.
+     * The Activity will then load the *Items* of this SubCategory in its sidebar.
+     */
     private void onSubCategoryClick(SubCategory subCategory) {
-        Intent intent = new Intent(getContext(), ProductListActivity.class);
+        Intent intent = new Intent(getContext(), ProductListSideBar.class);
         intent.putExtra("CAT_ID", selectedCategory.getId());
         intent.putExtra("SUB_ID", subCategory.getId());
         startActivity(intent);
     }
 
-    // 3. User Clicks Right Grid (Direct Item) -> GO TO PRODUCTS ACTIVITY
+    /**
+     * Triggered when user clicks a Direct Item in the Right Grid.
+     * Action: Open ProductListSideBar, passing Category and specific Item ID.
+     * The Activity will load sibling items in sidebar and select this one.
+     */
     private void onDirectItemClick(CategoryItem item) {
-        Intent intent = new Intent(getContext(), ProductListActivity.class);
+        Intent intent = new Intent(getContext(), ProductListSideBar.class);
         intent.putExtra("CAT_ID", selectedCategory.getId());
-        intent.putExtra("ITEM_ID", item.getId()); // To select this specific item
+        intent.putExtra("ITEM_ID", item.getId()); // Pass specific ID to auto-select
         startActivity(intent);
     }
 }

@@ -56,6 +56,7 @@ import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
 import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
+import com.example.deempledot.ProductListSideBar.ProductListSideBar;
 import com.example.deempledot.R;
 import com.example.deempledot.VideoImageModel.VideoImageAdapter;
 import com.example.deempledot.VideoImageModel.VideoImageModel;
@@ -731,7 +732,7 @@ public class HomeFragment extends Fragment {
             holder.tvName.setText(item.getName());
             Glide.with(context).load(item.getIcon()).placeholder(R.drawable.ic_category).into(holder.imgIcon);
             holder.itemView.setOnClickListener(v -> {
-                Intent intent = new Intent(context, ProductListActivity.class);
+                Intent intent = new Intent(context, ProductListSideBar.class);
                 intent.putExtra("title", item.getName());
                 context.startActivity(intent);
             });

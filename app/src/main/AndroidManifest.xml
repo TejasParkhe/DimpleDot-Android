@@ -25,10 +25,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
+        <activity
+            android:name=".ProductListSideBar.ProductListSideBar"
+            android:exported="false" />
+        <activity
+            android:name=".ProductListSideBar.ProductListBar"
+            android:exported="false" />
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyBZKq-Ingc8nOwmo8alPeaRJH7hGRf75hQ" />
+
         <activity
             android:name=".SupportActivity.RaiseTicketActivity"
             android:exported="false" />
@@ -41,9 +48,6 @@
         <activity
             android:name=".OrderTrackingFragment.TrackOrderActivity"
             android:exported="false" />
-
-
-
         <activity
             android:name=".FlashScreenActivity.SplashActivity"
             android:exported="false" />
