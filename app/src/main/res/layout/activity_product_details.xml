@@ -35,7 +35,7 @@
                     android:layout_height="match_parent" />
 
                 <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/tabLayout"
+                    android:id="@+id/tabLayout_indicator"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
@@ -134,15 +134,16 @@
                     android:layout_height="wrap_content"
                     android:text="BRAND NAME"
                     android:letterSpacing="0.1"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="?attr/colorPrimary"/>
+                    android:textColor="@color/accent_color"/>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:gravity="top">
+                    android:gravity="top"
+                    android:layout_marginTop="4dp">
 
                     <TextView
                         android:id="@+id/tv_product_name"
@@ -304,79 +305,6 @@
                     android:background="?attr/colorOutlineVariant"
                     android:alpha="0.2"/>
             </LinearLayout>
-
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="20dp"
-                android:layout_marginTop="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Description"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurface"/>
-
-                <TextView
-                    android:id="@+id/tv_description"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Detailed description..."
-                    android:lineSpacingMultiplier="1.4"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <LinearLayout
-                    android:id="@+id/layout_benefits"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="20dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Benefits"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorOnSurface"/>
-                    <TextView
-                        android:id="@+id/tv_benefits"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Benefits text..."
-                        android:lineSpacingMultiplier="1.4"
-                        android:textColor="?attr/colorOnSurfaceVariant"/>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/layout_how_to_use"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="20dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="How To Use"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorOnSurface"/>
-                    <TextView
-                        android:id="@+id/tv_how_to_use"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Directions..."
-                        android:lineSpacingMultiplier="1.4"
-                        android:textColor="?attr/colorOnSurfaceVariant"/>
-                </LinearLayout>
-            </LinearLayout>
-
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_ingredients"
                 android:layout_width="match_parent"
@@ -408,6 +336,46 @@
                         android:textColor="?attr/colorOnSurfaceVariant"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tab_layout_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:tabMode="fixed"
+                app:tabGravity="fill"
+                app:tabSelectedTextColor="@color/brand_primary"
+                app:tabTextColor="?attr/colorOnSurfaceVariant"
+                app:tabIndicatorColor="@color/deemple_accent">
+
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Description" />
+
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Benefits" />
+
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="How to Use" />
+            </com.google.android.material.tabs.TabLayout>
+
+            <TextView
+                android:id="@+id/tv_tab_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="16dp"
+                android:text="Product description..."
+                android:lineSpacingExtra="4dp"
+                android:textSize="15sp"
+                android:textColor="?attr/colorOnSurface"/>
+
+
 
             <LinearLayout
                 android:id="@+id/layout_tags"

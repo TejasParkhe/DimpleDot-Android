@@ -50,7 +50,7 @@ public class ProductDetailsActivity extends AppCompatActivity {
     private DatabaseReference databaseReference, cartReference, wishlistReference;
 
     private ViewPager2 viewPager;
-    private TabLayout tabLayout;
+    private TabLayout tabLayoutIndicator, tabLayoutInfo;
     private ImageView btnBack, btnShare, btnWishlist;
     private View btnCartContainer;
 
@@ -62,13 +62,15 @@ public class ProductDetailsActivity extends AppCompatActivity {
 
     private TextView tvBrandName, tvProductName, tvShortDesc, tvRating, tvReviewCount, tvSoldCount;
     private TextView tvPrice, tvOriginalPrice, tvDiscountBadge;
-    private TextView tvDescription, tvBenefits, tvHowToUse, tvIngredients;
+
+    // Changed: Single text view for switching content
+    private TextView tvTabContent;
+    private TextView tvIngredients;
 
     private LinearLayout layoutSizeContainer, layoutTags;
     private TextView tvSizeValue;
     private ChipGroup chipGroupTags;
 
-    private LinearLayout layoutBenefits, layoutHowToUse;
     private View cardIngredients;
 
     private MaterialButton btnAddToCart, btnBuyNow;
@@ -116,7 +118,8 @@ public class ProductDetailsActivity extends AppCompatActivity {
 
     private void initViews() {
         viewPager = findViewById(R.id.viewPager);
-        tabLayout = findViewById(R.id.tabLayout);
+        tabLayoutIndicator = findViewById(R.id.tabLayout_indicator);
+        tabLayoutInfo = findViewById(R.id.tab_layout_info);
         btnBack = findViewById(R.id.btn_back);
         btnShare = findViewById(R.id.btn_share);
         btnCartContainer = findViewById(R.id.btn_cart_container);
@@ -135,13 +138,9 @@ public class ProductDetailsActivity extends AppCompatActivity {
         tvOriginalPrice = findViewById(R.id.tv_original_price);
         tvDiscountBadge = findViewById(R.id.tv_discount_badge);
 
-        tvDescription = findViewById(R.id.tv_description);
-        tvBenefits = findViewById(R.id.tv_benefits);
-        tvHowToUse = findViewById(R.id.tv_how_to_use);
+        tvTabContent = findViewById(R.id.tv_tab_content);
         tvIngredients = findViewById(R.id.tv_ingredients);
 
-        layoutBenefits = findViewById(R.id.layout_benefits);
-        layoutHowToUse = findViewById(R.id.layout_how_to_use);
         cardIngredients = findViewById(R.id.card_ingredients);
 
         layoutSizeContainer = findViewById(R.id.layout_size_container);
@@ -170,14 +169,10 @@ public class ProductDetailsActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCartUpdated() {
-
-            }
+            public void onCartUpdated() { }
 
             @Override
-            public void onWishlistUpdated() {
-
-            }
+            public void onWishlistUpdated() { }
         });
         rvRelatedProducts.setAdapter(relatedAdapter);
 
@@ -249,6 +244,35 @@ public class ProductDetailsActivity extends AppCompatActivity {
         btnBuyNow.setOnClickListener(v -> addToCart(true));
         btnWishlist.setOnClickListener(v -> toggleWishlist());
         btnShare.setOnClickListener(v -> { /* Share Logic */ });
+
+        setupInfoTabs();
+    }
+
+    // Logic to handle tab switching
+    private void setupInfoTabs() {
+        tabLayoutInfo.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                if (currentProduct == null) return;
+
+                switch (tab.getPosition()) {
+                    case 0: // Description
+                        String desc = currentProduct.getDescription();
+                        tvTabContent.setText((desc != null && !desc.isEmpty()) ? desc : "No description available.");
+                        break;
+                    case 1: // Benefits
+                        String ben = currentProduct.getBenefits();
+                        tvTabContent.setText((ben != null && !ben.isEmpty()) ? ben : "No benefits listed.");
+                        break;
+                    case 2: // How to Use
+                        String use = currentProduct.getHowToUse();
+                        tvTabContent.setText((use != null && !use.isEmpty()) ? use : "Usage instructions not available.");
+                        break;
+                }
+            }
+            @Override public void onTabUnselected(TabLayout.Tab tab) {}
+            @Override public void onTabReselected(TabLayout.Tab tab) {}
+        });
     }
 
     private void loadProductData() {
@@ -286,7 +310,15 @@ public class ProductDetailsActivity extends AppCompatActivity {
 
     private void updateUI(Product product) {
         tvProductName.setText(product.getName());
-        tvBrandName.setText("PREMIUM BRAND");
+
+        // Dynamic Brand Name
+        if (product.getBrandId() != null && !product.getBrandId().isEmpty()) {
+            tvBrandName.setText(product.getBrandId().toUpperCase());
+            tvBrandName.setVisibility(View.VISIBLE);
+        } else {
+            tvBrandName.setVisibility(View.GONE);
+        }
+
         if (product.getShortDescription() != null && !product.getShortDescription().isEmpty()) {
             tvShortDesc.setText(product.getShortDescription());
             tvShortDesc.setVisibility(View.VISIBLE);
@@ -303,20 +335,13 @@ public class ProductDetailsActivity extends AppCompatActivity {
             layoutSizeContainer.setVisibility(View.GONE);
         }
 
-        tvDescription.setText(product.getDescription());
-
-        if (product.getBenefits() != null && !product.getBenefits().isEmpty()) {
-            tvBenefits.setText(product.getBenefits());
-            layoutBenefits.setVisibility(View.VISIBLE);
-        } else {
-            layoutBenefits.setVisibility(View.GONE);
-        }
-
-        if (product.getHowToUse() != null && !product.getHowToUse().isEmpty()) {
-            tvHowToUse.setText(product.getHowToUse());
-            layoutHowToUse.setVisibility(View.VISIBLE);
-        } else {
-            layoutHowToUse.setVisibility(View.GONE);
+        // Default to showing description in the tab content area
+        String desc = product.getDescription();
+        tvTabContent.setText((desc != null && !desc.isEmpty()) ? desc : "No description available.");
+        // Reset tab selection to 0
+        if(tabLayoutInfo.getTabCount() > 0) {
+            TabLayout.Tab tab = tabLayoutInfo.getTabAt(0);
+            if(tab != null) tab.select();
         }
 
         if (product.getIngredients() != null && !product.getIngredients().isEmpty()) {
@@ -362,8 +387,8 @@ public class ProductDetailsActivity extends AppCompatActivity {
             images.addAll(product.getImages().getGallery().values());
         }
         imageSliderAdapter.updateImages(images);
-        new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {}).attach();
-        if (images.size() <= 1) tabLayout.setVisibility(View.GONE);
+        new TabLayoutMediator(tabLayoutIndicator, viewPager, (tab, position) -> {}).attach();
+        if (images.size() <= 1) tabLayoutIndicator.setVisibility(View.GONE);
     }
 
     private void checkIfInWishlist() {
