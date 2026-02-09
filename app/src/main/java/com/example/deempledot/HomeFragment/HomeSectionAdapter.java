@@ -20,6 +20,7 @@ import com.example.deempledot.CategoryFragment.CategoryItem;
 import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
+import com.example.deempledot.ProductListSideBar.ProductListSideBar;
 import com.example.deempledot.R;
 
 import java.util.ArrayList;
@@ -30,10 +31,18 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
     private final Context context;
     private final List<HomeSectionModel> sectionList;
     private final RecyclerView.RecycledViewPool viewPool = new RecyclerView.RecycledViewPool();
+    private OnSectionItemClickListener itemClickListener;
 
-    public HomeSectionAdapter(Context context, List<HomeSectionModel> sectionList) {
+    // Define the interface
+    public interface OnSectionItemClickListener {
+        void onCategoryItemClick(CategoryItem categoryItem);
+        void onProductClick(Product product);
+    }
+
+    public HomeSectionAdapter(Context context, List<HomeSectionModel> sectionList, OnSectionItemClickListener listener) {
         this.context = context;
         this.sectionList = sectionList;
+        this.itemClickListener = listener;
     }
 
     @NonNull
@@ -43,7 +52,6 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
         return new SectionViewHolder(view);
     }
 
-
     @Override
     public void onBindViewHolder(@NonNull SectionViewHolder holder, int position) {
         HomeSectionModel section = sectionList.get(position);
@@ -51,13 +59,13 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
 
         if (section.isProductSection()) {
             // Setup product grid
-            SectionProductAdapter productAdapter = new SectionProductAdapter(context, section.getProducts());
+            SectionProductAdapter productAdapter = new SectionProductAdapter(context, section.getProducts(), itemClickListener);
             GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 4);
             holder.rvItems.setLayoutManager(gridLayoutManager);
             holder.rvItems.setAdapter(productAdapter);
         } else {
             // Setup category item grid
-            SectionItemAdapter itemAdapter = new SectionItemAdapter(context, section.getItems());
+            SectionItemAdapter itemAdapter = new SectionItemAdapter(context, section.getItems(), itemClickListener);
             GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 4);
             holder.rvItems.setLayoutManager(gridLayoutManager);
             holder.rvItems.setAdapter(itemAdapter);
@@ -87,10 +95,12 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
     private class SectionItemAdapter extends RecyclerView.Adapter<SectionItemAdapter.ItemViewHolder> {
         private final Context context;
         private final List<CategoryItem> items;
+        private final OnSectionItemClickListener clickListener;
 
-        public SectionItemAdapter(Context context, List<CategoryItem> items) {
+        public SectionItemAdapter(Context context, List<CategoryItem> items, OnSectionItemClickListener listener) {
             this.context = context;
             this.items = items;
+            this.clickListener = listener;
         }
 
         @NonNull
@@ -113,13 +123,8 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
                     .into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {
-                if (item.getProductList() != null && !item.getProductList().isEmpty()) {
-                    Intent intent = new Intent(context, ProductListActivity.class);
-                    intent.putExtra("title", item.getName());
-                    intent.putStringArrayListExtra("productIds", new ArrayList<>(item.getProductList().keySet()));
-                    context.startActivity(intent);
-                } else {
-                    Toast.makeText(context, "No products available", Toast.LENGTH_SHORT).show();
+                if (clickListener != null) {
+                    clickListener.onCategoryItemClick(item);
                 }
             });
         }
@@ -145,10 +150,12 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
     private class SectionProductAdapter extends RecyclerView.Adapter<SectionProductAdapter.ProductViewHolder> {
         private final Context context;
         private final List<Product> products;
+        private final OnSectionItemClickListener clickListener;
 
-        public SectionProductAdapter(Context context, List<Product> products) {
+        public SectionProductAdapter(Context context, List<Product> products, OnSectionItemClickListener listener) {
             this.context = context;
             this.products = products;
+            this.clickListener = listener;
         }
 
         @NonNull
@@ -171,9 +178,9 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
                     .into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {
-                Intent intent = new Intent(context, ProductDetailsActivity.class);
-                intent.putExtra("productId", product.getId());
-                context.startActivity(intent);
+                if (clickListener != null) {
+                    clickListener.onProductClick(product);
+                }
             });
         }
 

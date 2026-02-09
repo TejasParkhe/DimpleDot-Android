@@ -83,7 +83,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class HomeFragment extends Fragment {
+public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSectionItemClickListener {
 
     // UI Components
     private ViewPager2 viewPagerBanner;
@@ -176,7 +176,7 @@ public class HomeFragment extends Fragment {
         fetchVideoBannerData();
         setupDiscountBanners();
 
-        // 2. Setup The Horizontal Product Sections
+        // 2. Setup The Horizontal Product Sections (optional - keep if you want both)
         setupDynamicProductSection("HomeSections/NewArrivals", layoutNewArrivals, tvTitleNewArrivals, rvNewArrivals, btnViewAllNew);
         setupDynamicProductSection("HomeSections/SpecialOffers", layoutSpecialOffers, tvTitleSpecialOffers, rvSpecialOffers, btnViewAllSpecial);
         setupDynamicProductSection("HomeSections/BestSelling", layoutBestSelling, tvTitleBestSelling, rvBestSelling, btnViewAllBest);
@@ -230,9 +230,9 @@ public class HomeFragment extends Fragment {
         layoutAddressHeader = root.findViewById(R.id.layoutAddressHeader);
         homeContentLayout = root.findViewById(R.id.homeContentLayout);
 
-        // Grid
+        // Grid - Pass 'this' as click listener
         rvDynamicSections = root.findViewById(R.id.rvDynamicSections);
-        homeSectionAdapter = new HomeSectionAdapter(getContext(), dynamicSectionList);
+        homeSectionAdapter = new HomeSectionAdapter(getContext(), dynamicSectionList, this);
         rvDynamicSections.setLayoutManager(new LinearLayoutManager(getContext()));
         rvDynamicSections.setAdapter(homeSectionAdapter);
 
@@ -265,6 +265,134 @@ public class HomeFragment extends Fragment {
         btnCart.setOnClickListener(v -> startActivity(new Intent(getActivity(), CartActivity.class)));
         btnWishList.setOnClickListener(v -> startActivity(new Intent(getActivity(), WishlistActivity.class)));
     }
+
+    // --- DYNAMIC SECTION ITEM CLICK HANDLERS ---
+
+    @Override
+    public void onCategoryItemClick(CategoryItem categoryItem) {
+        // Find which category this item belongs to
+        findCategoryAndOpenProductListSideBar(categoryItem);
+    }
+
+    @Override
+    public void onProductClick(Product product) {
+        // Open product details for product items
+        Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
+        intent.putExtra("productId", product.getId());
+        startActivity(intent);
+    }
+
+    private void findCategoryAndOpenProductListSideBar(CategoryItem clickedItem) {
+        FirebaseDatabase.getInstance().getReference("Categories")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        String categoryId = null;
+                        String categoryName = null;
+                        String itemId = clickedItem.getId();
+
+                        // Search through all categories
+                        for (DataSnapshot catSnap : snapshot.getChildren()) {
+                            Category category = catSnap.getValue(Category.class);
+                            if (category != null) {
+                                // Check direct items
+                                if (category.getItems() != null && category.getItems().containsKey(itemId)) {
+                                    categoryId = catSnap.getKey();
+                                    categoryName = category.getName();
+                                    break;
+                                }
+
+                                // Check items in subcategories
+                                if (category.getSubcategories() != null) {
+                                    for (Map.Entry<String, SubCategory> subEntry : category.getSubcategories().entrySet()) {
+                                        SubCategory subCategory = subEntry.getValue();
+                                        if (subCategory.getItems() != null && subCategory.getItems().containsKey(itemId)) {
+                                            categoryId = catSnap.getKey();
+                                            categoryName = category.getName();
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if (categoryId != null) break;
+                        }
+
+                        if (categoryId != null) {
+                            openProductListSideBar(categoryId, categoryName, itemId, clickedItem);
+                        } else {
+                            Toast.makeText(getContext(), "Category not found", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Toast.makeText(getContext(), "Error loading category", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void openProductListSideBar(String categoryId, String categoryName, String itemId, CategoryItem clickedItem) {
+        Intent intent = new Intent(getActivity(), ProductListSideBar.class);
+        intent.putExtra("CAT_ID", categoryId);
+        intent.putExtra("title", categoryName);
+        intent.putExtra("ITEM_ID", itemId);
+
+        // Check if category has subcategories or direct items
+        FirebaseDatabase.getInstance().getReference("Categories").child(categoryId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        Category category = snapshot.getValue(Category.class);
+                        if (category != null) {
+                            // Determine mode
+                            if (category.getSubcategories() != null && !category.getSubcategories().isEmpty()) {
+                                // Category has subcategories (like Makeup)
+                                intent.putExtra("mode", "CATEGORY_WITH_SUBCATEGORIES");
+                                // Need to find which subcategory contains this item
+                                String subCategoryId = findSubCategoryId(category, itemId);
+                                if (subCategoryId != null) {
+                                    intent.putExtra("SUB_ID", subCategoryId);
+                                }
+                            } else if (category.getItems() != null && !category.getItems().isEmpty()) {
+                                // Category has direct items (like Skincare)
+                                intent.putExtra("mode", "CATEGORY_WITH_ITEMS");
+                            }
+                            startActivity(intent);
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Toast.makeText(getContext(), "Error loading category details", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private String findSubCategoryId(Category category, String itemId) {
+        if (category.getSubcategories() != null) {
+            for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
+                SubCategory subCategory = entry.getValue();
+                if (subCategory.getItems() != null && subCategory.getItems().containsKey(itemId)) {
+                    return entry.getKey();
+                }
+            }
+        }
+        return null;
+    }
+
+    // --- REST OF THE HomeFragment CODE REMAINS THE SAME ---
+    // (All the existing methods: setupDynamicProductSection, loadLimitedProducts,
+    // setupDiscountBanners, fetchVideoBannerData, onProductClicked, openProductList,
+    // fetchCategories, fetchDynamicStructure, rebuildDynamicSections, setupSearchLogic,
+    // showSearchMode, fetchProductSections, loadSectionProducts, removeExistingSection,
+    // performSearch, handleSearchResultClick, hideKeyboard, combineSearchData,
+    // fetchProductsForSearch, setupMainBanner, startAutoSlide, handleMainBannerClick,
+    // checkUserAddressStatus, requestLocationPermission, checkGpsAndStartTracking,
+    // startContinuousTracking, setupLocationLogic, updateLiveLocation, onPause, onResume,
+    // and HomeCategoryAdapter inner class)
+
+    // [Keep all existing methods exactly as they were, only adding the new methods above]
+    // [I'm not repeating all the existing methods here to save space, but they should remain unchanged]
 
     private void setupDynamicProductSection(String nodePath, View containerView, TextView titleView, RecyclerView rv, View viewAllBtn) {
         List<Product> productList = new ArrayList<>();
@@ -665,8 +793,8 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         } else if (result.getType() == SearchResult.TYPE_ITEM) {
             CategoryItem item = (CategoryItem) result.getSourceObject();
-            if (item.getProductList() != null)
-                openProductList(item.getName(), new ArrayList<>(item.getProductList().keySet()));
+            // Find category and open ProductListSideBar
+            findCategoryAndOpenProductListSideBar(item);
         } else {
             Intent intent = new Intent(getContext(), ProductListActivity.class);
             intent.putExtra("title", result.getName());
