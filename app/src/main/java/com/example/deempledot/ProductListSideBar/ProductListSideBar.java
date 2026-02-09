@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -32,7 +31,6 @@ import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
 import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.WishlistActivity.WishlistActivity;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
@@ -66,15 +64,15 @@ public class ProductListSideBar extends AppCompatActivity implements
 
     // --- Data ---
     private List<SidebarModel> sidebarItemsList = new ArrayList<>();
-    private List<Product> allLoadedProducts = new ArrayList<>(); // Master list
-    private List<Product> displayedProducts = new ArrayList<>(); // Filtered list
+    private List<Product> allLoadedProducts = new ArrayList<>();
+    private List<Product> displayedProducts = new ArrayList<>();
 
     // --- Firebase ---
     private DatabaseReference categoriesRef, productsRef, cartRef;
     private FirebaseAuth auth;
 
     // --- State ---
-    private String categoryId, subCategoryId, selectedItemId;
+    private String categoryId, mode;
     private ValueEventListener cartListener;
 
     // --- Filters ---
@@ -85,18 +83,25 @@ public class ProductListSideBar extends AppCompatActivity implements
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_product_list_side_bar);
 
-        // Get Intent Data passed from CategoryFragment
+        // Get Intent Data
         Intent intent = getIntent();
         categoryId = intent.getStringExtra("CAT_ID");
-        subCategoryId = intent.getStringExtra("SUB_ID");
-        selectedItemId = intent.getStringExtra("ITEM_ID");
+        String title = intent.getStringExtra("title");
+        mode = intent.getStringExtra("mode"); // "CATEGORY_WITH_SUBCATEGORIES" or "CATEGORY_WITH_ITEMS"
 
         initFirebase();
         initViews();
         setupSearch();
         setupFilters();
 
-        loadSidebarItems();
+        // Set toolbar title
+        if (title != null) {
+            tvToolbarTitle.setText(title);
+        }
+
+        // Load content based on mode
+        loadContent();
+
         setupFloatingCart();
     }
 
@@ -128,19 +133,19 @@ public class ProductListSideBar extends AppCompatActivity implements
         cardFloatingCart = findViewById(R.id.layout_floating_cart);
         tvCartCountText = findViewById(R.id.tv_cart_count_text);
 
-        // Setup Sidebar (Left) - Items
+        // Setup Sidebar
         rvSidebar.setLayoutManager(new LinearLayoutManager(this));
         sidebarAdapter = new SidebarAdapter(this, sidebarItemsList, this);
         rvSidebar.setAdapter(sidebarAdapter);
 
-        // Setup Products (Right) - Grid
+        // Setup Products Grid
         rvProducts.setLayoutManager(new GridLayoutManager(this, 2));
         productAdapter = new ProductAdapter(displayedProducts, this);
         rvProducts.setAdapter(productAdapter);
 
         // Click Listeners
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-        findViewById(R.id.btnSidebarBack).setOnClickListener(v -> finish()); // Top of sidebar acts as back
+        findViewById(R.id.btnSidebarBack).setOnClickListener(v -> finish());
 
         findViewById(R.id.btnWishlistIcon).setOnClickListener(v ->
                 startActivity(new Intent(this, WishlistActivity.class)));
@@ -150,99 +155,151 @@ public class ProductListSideBar extends AppCompatActivity implements
         cardFloatingCart.setOnClickListener(openCart);
     }
 
-    // --- DATA LOADING ---
+    // --- CONTENT LOADING ---
 
     /**
-     * Loads the Sidebar with "CategoryItems" (e.g., Rice, Oil) based on the passed IDs.
-     * 1. If SubCategory ID exists -> Load items from that SubCategory.
-     * 2. If only Category ID exists -> Load items directly from Category.
+     * Load content based on the mode
      */
-    private void loadSidebarItems() {
-        if (categoryId == null) return;
+    private void loadContent() {
+        if (categoryId == null || mode == null) {
+            Toast.makeText(this, "Error loading category", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
         loadingIndicator.setVisibility(View.VISIBLE);
 
-        DatabaseReference targetRef = categoriesRef.child(categoryId);
-        targetRef.addListenerForSingleValueEvent(new ValueEventListener() {
+        categoriesRef.child(categoryId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Category cat = snapshot.getValue(Category.class);
-                if (cat == null) {
+                Category category = snapshot.getValue(Category.class);
+                if (category == null) {
                     loadingIndicator.setVisibility(View.GONE);
+                    Toast.makeText(ProductListSideBar.this, "Category not found", Toast.LENGTH_SHORT).show();
+                    finish();
                     return;
                 }
 
                 sidebarItemsList.clear();
-                String title = cat.getName();
-                Map<String, CategoryItem> itemsMap = null;
 
-                // Path 1: User came from a SubCategory (e.g., Fashion -> Men)
-                // We need to show items like Shirts, Pants
-                if (subCategoryId != null && cat.getSubcategories() != null) {
-                    SubCategory sub = cat.getSubcategories().get(subCategoryId);
-                    if (sub != null) {
-                        title = sub.getName(); // Toolbar title becomes "Men"
-                        itemsMap = sub.getItems();
-                    }
-                }
-                // Path 2: User came from direct Category Item (e.g., Grocery -> Rice)
-                // We need to show items like Rice, Oil, Dals
-                else {
-                    itemsMap = cat.getItems();
+                if (mode.equals("CATEGORY_WITH_SUBCATEGORIES")) {
+                    // Load subcategories in sidebar (e.g., Makeup -> Face, Eyes, Lips, etc.)
+                    loadSubcategories(category);
+                } else if (mode.equals("CATEGORY_WITH_ITEMS")) {
+                    // Load direct items in sidebar (e.g., Skincare -> Cleansers, Serums, etc.)
+                    loadDirectItems(category);
                 }
 
-                // Populate Sidebar List
-                if (itemsMap != null) {
-                    for (Map.Entry<String, CategoryItem> entry : itemsMap.entrySet()) {
-                        CategoryItem item = entry.getValue();
-                        item.setId(entry.getKey());
-                        sidebarItemsList.add(new SidebarModel(item.getId(), item.getName(), item.getIcon(), item));
-                    }
-                }
-
-                // Update UI
-                tvToolbarTitle.setText(title);
                 sidebarAdapter.updateList(sidebarItemsList);
                 loadingIndicator.setVisibility(View.GONE);
 
-                // Auto Select Item Logic
+                // Auto-select first item if available
                 if (!sidebarItemsList.isEmpty()) {
-                    int pos = 0; // Default to first item
-
-                    // If a specific item was clicked in the previous screen, find its position
-                    if (selectedItemId != null) {
-                        for (int i = 0; i < sidebarItemsList.size(); i++) {
-                            if (sidebarItemsList.get(i).getId().equals(selectedItemId)) {
-                                pos = i;
-                                break;
-                            }
-                        }
-                    }
-
-                    // Trigger click to load products for the selected item
-                    sidebarAdapter.setSelectedPosition(pos);
-                    onSidebarClick(sidebarItemsList.get(pos), pos);
+                    sidebarAdapter.setSelectedPosition(0);
+                    onSidebarClick(sidebarItemsList.get(0), 0);
                 } else {
                     emptyState.setVisibility(View.VISIBLE);
                 }
             }
 
-            @Override public void onCancelled(@NonNull DatabaseError error) {
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
                 loadingIndicator.setVisibility(View.GONE);
+                Toast.makeText(ProductListSideBar.this, "Error loading category", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     /**
-     * Triggered when clicking a Sidebar Item (e.g., "Rice").
-     * Loads the products for that specific item.
+     * Load subcategories (for categories like Makeup)
+     */
+    private void loadSubcategories(Category category) {
+        if (category.getSubcategories() != null && !category.getSubcategories().isEmpty()) {
+            for (Map.Entry<String, SubCategory> entry : category.getSubcategories().entrySet()) {
+                SubCategory subCategory = entry.getValue();
+                subCategory.setId(entry.getKey());
+                sidebarItemsList.add(new SidebarModel(
+                        subCategory.getId(),
+                        subCategory.getName(),
+                        subCategory.getIcon(),
+                        subCategory
+                ));
+            }
+        }
+    }
+
+    /**
+     * Load direct items (for categories like Skincare)
+     */
+    private void loadDirectItems(Category category) {
+        if (category.getItems() != null && !category.getItems().isEmpty()) {
+            for (Map.Entry<String, CategoryItem> entry : category.getItems().entrySet()) {
+                CategoryItem item = entry.getValue();
+                item.setId(entry.getKey());
+                sidebarItemsList.add(new SidebarModel(
+                        item.getId(),
+                        item.getName(),
+                        item.getIcon(),
+                        item
+                ));
+            }
+        }
+    }
+
+    /**
+     * Handle sidebar item click
      */
     @Override
     public void onSidebarClick(SidebarModel model, int position) {
         sidebarAdapter.setSelectedPosition(position);
-        CategoryItem item = (CategoryItem) model.getOriginalData();
-        loadProductsForItem(item);
+
+        if (mode.equals("CATEGORY_WITH_SUBCATEGORIES")) {
+            // Sidebar item is a SubCategory
+            SubCategory subCategory = (SubCategory) model.getOriginalData();
+            loadProductsForSubCategory(subCategory);
+        } else if (mode.equals("CATEGORY_WITH_ITEMS")) {
+            // Sidebar item is a direct CategoryItem
+            CategoryItem item = (CategoryItem) model.getOriginalData();
+            loadProductsForItem(item);
+        }
     }
 
+    /**
+     * Load products for a subcategory (like Face -> Foundation, Concealer, etc.)
+     */
+    private void loadProductsForSubCategory(SubCategory subCategory) {
+        loadingIndicator.setVisibility(View.VISIBLE);
+        allLoadedProducts.clear();
+        displayedProducts.clear();
+        productAdapter.notifyDataSetChanged();
+        emptyState.setVisibility(View.GONE);
+
+        if (subCategory.getItems() == null || subCategory.getItems().isEmpty()) {
+            loadingIndicator.setVisibility(View.GONE);
+            emptyState.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        // Get all product IDs from all items in this subcategory
+        List<String> allProductIds = new ArrayList<>();
+        for (CategoryItem item : subCategory.getItems().values()) {
+            if (item.getProductList() != null) {
+                allProductIds.addAll(item.getProductList().keySet());
+            }
+        }
+
+        if (allProductIds.isEmpty()) {
+            loadingIndicator.setVisibility(View.GONE);
+            emptyState.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        loadProductsByIds(allProductIds);
+    }
+
+    /**
+     * Load products for a specific item (like Skincare -> Serums)
+     */
     private void loadProductsForItem(CategoryItem item) {
         loadingIndicator.setVisibility(View.VISIBLE);
         allLoadedProducts.clear();
@@ -256,29 +313,47 @@ public class ProductListSideBar extends AppCompatActivity implements
             return;
         }
 
-        List<String> ids = new ArrayList<>(item.getProductList().keySet());
-        final int total = ids.size();
+        List<String> productIds = new ArrayList<>(item.getProductList().keySet());
+        loadProductsByIds(productIds);
+    }
+
+    /**
+     * Load products by their IDs
+     */
+    private void loadProductsByIds(List<String> productIds) {
+        final int total = productIds.size();
+        if (total == 0) {
+            loadingIndicator.setVisibility(View.GONE);
+            emptyState.setVisibility(View.VISIBLE);
+            return;
+        }
+
         final int[] loaded = {0};
 
-        // Fetch Product details for every product ID in the Item's list
-        for (String pid : ids) {
+        for (String pid : productIds) {
             productsRef.child(pid).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    Product p = snapshot.getValue(Product.class);
-                    if (p != null) {
-                        p.setId(snapshot.getKey());
-                        allLoadedProducts.add(p);
+                    Product product = snapshot.getValue(Product.class);
+                    if (product != null) {
+                        product.setId(snapshot.getKey());
+                        allLoadedProducts.add(product);
                     }
+                    loaded[0]++;
+
+                    if (loaded[0] == total) {
+                        loadingIndicator.setVisibility(View.GONE);
+                        applyFilters();
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
                     loaded[0]++;
                     if (loaded[0] == total) {
                         loadingIndicator.setVisibility(View.GONE);
-                        applyFilters(); // Apply search/sort and display
+                        applyFilters();
                     }
-                }
-                @Override public void onCancelled(@NonNull DatabaseError error) {
-                    loaded[0]++;
-                    if (loaded[0] == total) loadingIndicator.setVisibility(View.GONE);
                 }
             });
         }
@@ -358,38 +433,45 @@ public class ProductListSideBar extends AppCompatActivity implements
     }
 
     private void showPriceFilterDialog() {
-        Toast.makeText(this, "Price filter functionality", Toast.LENGTH_SHORT).show();
+        // Implement price filter dialog
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Filter by Price")
+                .setMessage("Price filter functionality will be implemented soon")
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private void applyFilters() {
         String query = etSearchQuery.getText().toString().toLowerCase().trim();
         displayedProducts.clear();
 
-        for (Product p : allLoadedProducts) {
-            // Search Query
-            boolean matchesSearch = p.getName().toLowerCase().contains(query);
-            // Filters
-            boolean matchesDiscount = !chipDiscount.isChecked() || p.getDiscount() > 0;
-            boolean matchesRating = !chipRating.isChecked() || p.getRating() >= 4.0;
+        for (Product product : allLoadedProducts) {
+            boolean matchesSearch = product.getName().toLowerCase().contains(query);
+            boolean matchesDiscount = !chipDiscount.isChecked() || product.getDiscount() > 0;
+            boolean matchesRating = !chipRating.isChecked() || product.getRating() >= 4.0;
 
             if (matchesSearch && matchesDiscount && matchesRating) {
-                displayedProducts.add(p);
+                displayedProducts.add(product);
             }
         }
 
-        // Sorting
+        // Apply sorting
         switch (currentSortType) {
             case "LOW_HIGH":
-                Collections.sort(displayedProducts, (p1, p2) -> Double.compare(p1.getDiscountedPrice(), p2.getDiscountedPrice()));
+                Collections.sort(displayedProducts, (p1, p2) ->
+                        Double.compare(p1.getDiscountedPrice(), p2.getDiscountedPrice()));
                 break;
             case "HIGH_LOW":
-                Collections.sort(displayedProducts, (p1, p2) -> Double.compare(p2.getDiscountedPrice(), p1.getDiscountedPrice()));
+                Collections.sort(displayedProducts, (p1, p2) ->
+                        Double.compare(p2.getDiscountedPrice(), p1.getDiscountedPrice()));
                 break;
             case "RATING":
-                Collections.sort(displayedProducts, (p1, p2) -> Double.compare(p2.getRating(), p1.getRating()));
+                Collections.sort(displayedProducts, (p1, p2) ->
+                        Double.compare(p2.getRating(), p1.getRating()));
                 break;
             case "DISCOUNT":
-                Collections.sort(displayedProducts, (p1, p2) -> Double.compare(p2.getDiscount(), p1.getDiscount()));
+                Collections.sort(displayedProducts, (p1, p2) ->
+                        Double.compare(p2.getDiscount(), p1.getDiscount()));
                 break;
         }
 
@@ -433,6 +515,7 @@ public class ProductListSideBar extends AppCompatActivity implements
         }
     }
 
+    // --- PRODUCT CLICK LISTENERS ---
     @Override
     public void onProductClick(Product product) {
         Intent intent = new Intent(this, ProductDetailsActivity.class);
@@ -447,6 +530,13 @@ public class ProductListSideBar extends AppCompatActivity implements
         }
     }
 
-    @Override public void onCartUpdated() {}
-    @Override public void onWishlistUpdated() {}
+    @Override
+    public void onCartUpdated() {
+        // Handle cart updates if needed
+    }
+
+    @Override
+    public void onWishlistUpdated() {
+        // Handle wishlist updates if needed
+    }
 }
