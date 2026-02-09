@@ -78,6 +78,7 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -674,6 +675,8 @@ public class HomeFragment extends Fragment {
     }
 
     // --- MAIN BANNER ---
+    // In HomeFragment.java - Update the setupMainBanner() method
+
     private void setupMainBanner() {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
         viewPagerBanner.setAdapter(bannerAdapter);
@@ -693,13 +696,25 @@ public class HomeFragment extends Fragment {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
                 bannerList.clear();
+                List<Banner> unsortedList = new ArrayList<>();
+
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     Banner b = ds.getValue(Banner.class);
                     if (b != null) {
                         b.setId(ds.getKey());
-                        bannerList.add(b);
+                        unsortedList.add(b);
                     }
                 }
+
+                // Sort banners by rank (ascending order)
+                Collections.sort(unsortedList, (b1, b2) -> {
+                    // Handle null ranks (banners without rank field)
+                    Integer rank1 = b1.getRank() != null ? b1.getRank() : Integer.MAX_VALUE;
+                    Integer rank2 = b2.getRank() != null ? b2.getRank() : Integer.MAX_VALUE;
+                    return rank1.compareTo(rank2);
+                });
+
+                bannerList.addAll(unsortedList);
                 bannerAdapter.notifyDataSetChanged();
             }
 
