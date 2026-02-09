@@ -75,7 +75,7 @@ public class CategoryFragment extends Fragment {
                                 List<DisplayItem> displayItems = new ArrayList<>();
 
                                 // Case 1: Has SubCategories
-                                if (cat.getSubcategories() != null) {
+                                if (cat.getSubcategories() != null && !cat.getSubcategories().isEmpty()) {
                                     for (Map.Entry<String, SubCategory> entry : cat.getSubcategories().entrySet()) {
                                         SubCategory sub = entry.getValue();
                                         displayItems.add(new DisplayItem(
@@ -88,7 +88,7 @@ public class CategoryFragment extends Fragment {
                                     }
                                 }
                                 // Case 2: No SubCategories, but has Direct Items
-                                else if (cat.getItems() != null) {
+                                else if (cat.getItems() != null && !cat.getItems().isEmpty()) {
                                     for (Map.Entry<String, CategoryItem> entry : cat.getItems().entrySet()) {
                                         CategoryItem item = entry.getValue();
                                         displayItems.add(new DisplayItem(
@@ -125,12 +125,15 @@ public class CategoryFragment extends Fragment {
     private void onGridItemClick(DisplayItem item) {
         Intent intent = new Intent(getContext(), ProductListSideBar.class);
         intent.putExtra("CAT_ID", item.getParentCategoryId());
+        intent.putExtra("title", item.getName());
 
         if (item.isSubCategory()) {
-            // Clicked a SubCategory
+            // Clicked a SubCategory - Show items from this subcategory
+            intent.putExtra("mode", "CATEGORY_WITH_SUBCATEGORIES");
             intent.putExtra("SUB_ID", item.getId());
         } else {
-            // Clicked a Direct Item
+            // Clicked a Direct Item - Show products from this item
+            intent.putExtra("mode", "CATEGORY_WITH_ITEMS");
             intent.putExtra("ITEM_ID", item.getId());
         }
 

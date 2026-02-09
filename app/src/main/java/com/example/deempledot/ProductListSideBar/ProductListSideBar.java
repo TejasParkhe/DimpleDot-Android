@@ -42,6 +42,7 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -72,7 +73,7 @@ public class ProductListSideBar extends AppCompatActivity implements
     private FirebaseAuth auth;
 
     // --- State ---
-    private String categoryId, mode;
+    private String categoryId, mode, subCategoryId, itemId;
     private ValueEventListener cartListener;
 
     // --- Filters ---
@@ -88,6 +89,8 @@ public class ProductListSideBar extends AppCompatActivity implements
         categoryId = intent.getStringExtra("CAT_ID");
         String title = intent.getStringExtra("title");
         mode = intent.getStringExtra("mode"); // "CATEGORY_WITH_SUBCATEGORIES" or "CATEGORY_WITH_ITEMS"
+        subCategoryId = intent.getStringExtra("SUB_ID");
+        itemId = intent.getStringExtra("ITEM_ID");
 
         initFirebase();
         initViews();
@@ -193,13 +196,8 @@ public class ProductListSideBar extends AppCompatActivity implements
                 sidebarAdapter.updateList(sidebarItemsList);
                 loadingIndicator.setVisibility(View.GONE);
 
-                // Auto-select first item if available
-                if (!sidebarItemsList.isEmpty()) {
-                    sidebarAdapter.setSelectedPosition(0);
-                    onSidebarClick(sidebarItemsList.get(0), 0);
-                } else {
-                    emptyState.setVisibility(View.VISIBLE);
-                }
+                // Auto-select the item that was clicked from CategoryFragment
+                selectClickedItem();
             }
 
             @Override
@@ -208,6 +206,39 @@ public class ProductListSideBar extends AppCompatActivity implements
                 Toast.makeText(ProductListSideBar.this, "Error loading category", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    /**
+     * Select the item that was clicked from CategoryFragment
+     */
+    private void selectClickedItem() {
+        if (sidebarItemsList.isEmpty()) {
+            emptyState.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        int selectedPosition = 0;
+
+        if (mode.equals("CATEGORY_WITH_SUBCATEGORIES") && subCategoryId != null) {
+            // Find the clicked subcategory
+            for (int i = 0; i < sidebarItemsList.size(); i++) {
+                if (sidebarItemsList.get(i).getId().equals(subCategoryId)) {
+                    selectedPosition = i;
+                    break;
+                }
+            }
+        } else if (mode.equals("CATEGORY_WITH_ITEMS") && itemId != null) {
+            // Find the clicked item
+            for (int i = 0; i < sidebarItemsList.size(); i++) {
+                if (sidebarItemsList.get(i).getId().equals(itemId)) {
+                    selectedPosition = i;
+                    break;
+                }
+            }
+        }
+
+        sidebarAdapter.setSelectedPosition(selectedPosition);
+        onSidebarClick(sidebarItemsList.get(selectedPosition), selectedPosition);
     }
 
     /**
@@ -282,7 +313,10 @@ public class ProductListSideBar extends AppCompatActivity implements
 
         // Get all product IDs from all items in this subcategory
         List<String> allProductIds = new ArrayList<>();
-        for (CategoryItem item : subCategory.getItems().values()) {
+        Map<String, CategoryItem> items = subCategory.getItems();
+
+        for (Map.Entry<String, CategoryItem> entry : items.entrySet()) {
+            CategoryItem item = entry.getValue();
             if (item.getProductList() != null) {
                 allProductIds.addAll(item.getProductList().keySet());
             }
@@ -329,6 +363,7 @@ public class ProductListSideBar extends AppCompatActivity implements
         }
 
         final int[] loaded = {0};
+        allLoadedProducts.clear();
 
         for (String pid : productIds) {
             productsRef.child(pid).addListenerForSingleValueEvent(new ValueEventListener() {
