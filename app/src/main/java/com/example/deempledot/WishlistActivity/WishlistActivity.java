@@ -34,34 +34,29 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
     private LinearLayout layoutEmpty;
     private ProgressBar progressBar;
     private DatabaseReference wishlistRef;
-    private MaterialButton btnStartShopping; // Corrected type
+    private MaterialButton btnStartShopping;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_wishlist);
 
-        // 1. Setup Toolbar
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // 2. Initialize Views
         recyclerView = findViewById(R.id.recyclerView);
         layoutEmpty = findViewById(R.id.layoutEmpty);
         progressBar = findViewById(R.id.progressBar);
         btnStartShopping = findViewById(R.id.btnStartShopping);
 
-        // 3. Setup RecyclerView
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         wishlistList = new ArrayList<>();
         adapter = new WishlistAdapter(this, wishlistList, this);
         recyclerView.setAdapter(adapter);
 
-        // 4. Add Swipe to Delete Feature
         setupSwipeToDelete();
 
-        // 5. Firebase Setup
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() != null) {
             wishlistRef = FirebaseDatabase.getInstance()
@@ -74,13 +69,11 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
             finish();
         }
 
-        // Empty State Action
         btnStartShopping.setOnClickListener(v -> finish());
     }
 
     private void loadWishlist() {
         progressBar.setVisibility(View.VISIBLE);
-
         wishlistRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -88,11 +81,10 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     Wishlist item = ds.getValue(Wishlist.class);
                     if (item != null) {
-                        item.setProductId(ds.getKey()); // Ensure ID matches key
+                        item.setProductId(ds.getKey());
                         wishlistList.add(item);
                     }
                 }
-
                 adapter.notifyDataSetChanged();
                 progressBar.setVisibility(View.GONE);
                 checkEmptyState();
@@ -118,15 +110,11 @@ public class WishlistActivity extends AppCompatActivity implements WishlistAdapt
                 int position = viewHolder.getAdapterPosition();
                 Wishlist deletedItem = wishlistList.get(position);
 
-                // Call adapter to remove
                 adapter.removeItem(position);
 
-                // Show Undo Snackbar
-                Snackbar.make(recyclerView, "Item removed from wishlist", Snackbar.LENGTH_LONG)
-                        .setAction("Undo", v -> {
-                            // Restore to Firebase
-                            wishlistRef.child(deletedItem.getProductId()).setValue(deletedItem);
-                        }).show();
+                Snackbar.make(recyclerView, "Item removed", Snackbar.LENGTH_LONG)
+                        .setAction("Undo", v -> wishlistRef.child(deletedItem.getProductId()).setValue(deletedItem))
+                        .show();
             }
         }).attachToRecyclerView(recyclerView);
     }

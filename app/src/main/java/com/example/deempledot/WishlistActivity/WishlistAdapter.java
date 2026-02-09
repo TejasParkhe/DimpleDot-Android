@@ -32,7 +32,7 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
     private OnWishlistActionListener listener;
 
     public interface OnWishlistActionListener {
-        void onItemRemoved(); // Notify activity to check if list is empty
+        void onItemRemoved();
     }
 
     public WishlistAdapter(Context context, List<Wishlist> wishlistItems, OnWishlistActionListener listener) {
@@ -44,7 +44,6 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        // Updated to use the new layout file
         View view = LayoutInflater.from(context).inflate(R.layout.item_wishlist_product, parent, false);
         return new ViewHolder(view);
     }
@@ -54,25 +53,18 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
         Wishlist item = wishlistItems.get(position);
         DecimalFormat df = new DecimalFormat("#,##0");
 
-        // 1. Set Product Name
         holder.tvName.setText(item.getName());
 
-        // 2. Price Logic
         double originalPrice = item.getPrice();
         double discount = item.getDiscount();
         double discountedPrice = originalPrice - (originalPrice * discount / 100);
 
-        // Set Selling Price
         holder.tvPrice.setText("₹" + df.format(discountedPrice));
 
-        // Set Original Price & Discount Badge
         if (discount > 0) {
             holder.tvOriginal.setText("₹" + df.format(originalPrice));
-            // Add Strikethrough effect
             holder.tvOriginal.setPaintFlags(holder.tvOriginal.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
             holder.tvOriginal.setVisibility(View.VISIBLE);
-
-            // Show Badge with cast to int
             holder.tvDiscountBadge.setText((int)discount + "% OFF");
             holder.tvDiscountBadge.setVisibility(View.VISIBLE);
         } else {
@@ -80,24 +72,19 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
             holder.tvDiscountBadge.setVisibility(View.GONE);
         }
 
-        // 3. Load Image
         Glide.with(context)
                 .load(item.getImageUrl())
-                .placeholder(R.drawable.placeholder_image) // Ensure this drawable exists
+                .placeholder(R.drawable.placeholder_image)
                 .centerCrop()
                 .into(holder.imgProduct);
 
-        // 4. Click Listener: Go to Product Details [NEW]
         holder.itemView.setOnClickListener(v -> {
             Intent intent = new Intent(context, ProductDetailsActivity.class);
             intent.putExtra("productId", item.getProductId());
             context.startActivity(intent);
         });
 
-        // 5. Move to Cart Button
         holder.btnAddToCart.setOnClickListener(v -> moveToCart(item, position));
-
-        // 6. Delete Button
         holder.btnDelete.setOnClickListener(v -> removeItem(position));
     }
 
@@ -108,26 +95,21 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
         String uid = auth.getCurrentUser().getUid();
         DatabaseReference cartRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Cart");
 
-        // Create product object for Cart
         Product cartProduct = new Product();
         cartProduct.setId(item.getProductId());
         cartProduct.setName(item.getName());
-        cartProduct.setPrice(item.getPrice()); // Save Original Price
+        cartProduct.setPrice(item.getPrice());
         cartProduct.setDiscount(item.getDiscount());
         cartProduct.setQuantity(1);
 
-        // Map the single wishlist image back to the 'main' image field expected by Cart
         Product.Images images = new Product.Images();
         images.setMain(item.getImageUrl());
         cartProduct.setImages(images);
 
-        // Save to Firebase Cart
         cartRef.child(item.getProductId()).setValue(cartProduct).addOnSuccessListener(aVoid -> {
             Toast.makeText(context, "Moved to Cart", Toast.LENGTH_SHORT).show();
-            removeItem(position); // Remove from Wishlist after adding to Cart
-        }).addOnFailureListener(e -> {
-            Toast.makeText(context, "Failed to move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        });
+            removeItem(position);
+        }).addOnFailureListener(e -> Toast.makeText(context, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     public void removeItem(int position) {
@@ -163,7 +145,6 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
-            // Bind views from item_wishlist_product.xml
             imgProduct = itemView.findViewById(R.id.imgProduct);
             tvName = itemView.findViewById(R.id.tvProductName);
             tvPrice = itemView.findViewById(R.id.tvPrice);
