@@ -42,7 +42,6 @@ import com.bumptech.glide.Glide;
 import com.example.deempledot.AddressBookActivity.AddressBookActivity;
 import com.example.deempledot.Banner.Banner;
 import com.example.deempledot.Banner.BannerAdapter;
-// IMPORT ADDED FOR ANIMATION
 import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.CategoryFragment.Category;
@@ -92,7 +91,6 @@ public class HomeFragment extends Fragment {
     private RecyclerView rvCategories, rvDiscountBanners, rvSpecialOffers, rvNewArrivals, rvBestSelling, rvExtraSection, rvVideoImages;
     private RecyclerView rvDynamicSections;
 
-
     // Titles (Dynamic)
     private TextView tvTitleSpecialOffers, tvTitleNewArrivals, tvTitleBestSelling, tvTitleExtra, tvDiscountTitle, tvVideoBannerTitle, tvLogo;
     private View btnViewAllSpecial, btnViewAllNew, btnViewAllBest, btnViewAllExtra;
@@ -121,7 +119,6 @@ public class HomeFragment extends Fragment {
     // Banner Data
     private BannerAdapter bannerAdapter;
     private final List<Banner> bannerList = new ArrayList<>();
-
 
     // Video Data
     private VideoImageAdapter videoImageAdapter;
@@ -174,12 +171,12 @@ public class HomeFragment extends Fragment {
         setupMainBanner();
         fetchCategories();
         fetchDynamicStructure();
+        fetchProductSections();
         fetchProductsForSearch();
         fetchVideoBannerData();
         setupDiscountBanners();
 
-        // 2. Setup The Dynamic Product Sections
-        // Passing the layout container to control visibility
+        // 2. Setup The Horizontal Product Sections
         setupDynamicProductSection("HomeSections/NewArrivals", layoutNewArrivals, tvTitleNewArrivals, rvNewArrivals, btnViewAllNew);
         setupDynamicProductSection("HomeSections/SpecialOffers", layoutSpecialOffers, tvTitleSpecialOffers, rvSpecialOffers, btnViewAllSpecial);
         setupDynamicProductSection("HomeSections/BestSelling", layoutBestSelling, tvTitleBestSelling, rvBestSelling, btnViewAllBest);
@@ -229,7 +226,7 @@ public class HomeFragment extends Fragment {
         imgTrendingBanner = root.findViewById(R.id.imgTrendingBanner);
         rvVideoImages = root.findViewById(R.id.rvVideoImages);
         btnWishList = root.findViewById(R.id.btn_wishlist);
-        btnCart = root.findViewById(R.id.btnCart); // Target for Animation
+        btnCart = root.findViewById(R.id.btnCart);
         layoutAddressHeader = root.findViewById(R.id.layoutAddressHeader);
         homeContentLayout = root.findViewById(R.id.homeContentLayout);
 
@@ -239,26 +236,26 @@ public class HomeFragment extends Fragment {
         rvDynamicSections.setLayoutManager(new LinearLayoutManager(getContext()));
         rvDynamicSections.setAdapter(homeSectionAdapter);
 
-
         tvLogo = root.findViewById(R.id.tvLogo);
 
         SpannableString spannable = new SpannableString("DimpleDot");
 
-// Deemple color
+        // Deemple color
         spannable.setSpan(
-                new ForegroundColorSpan(Color.parseColor("#C5A065")), // blue
-                0, 6, // Deemple
+                new ForegroundColorSpan(Color.parseColor("#C5A065")),
+                0, 6,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
 
-// Dot color
+        // Dot color
         spannable.setSpan(
-                new ForegroundColorSpan(Color.parseColor("#F48FB1")), // orange/red
-                6, 9, // Dot
+                new ForegroundColorSpan(Color.parseColor("#F48FB1")),
+                6, 9,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
 
         tvLogo.setText(spannable);
+
         // Search
         etSearchInput = root.findViewById(R.id.etSearchInput);
         btnCloseSearch = root.findViewById(R.id.btnCloseSearch);
@@ -269,12 +266,9 @@ public class HomeFragment extends Fragment {
         btnWishList.setOnClickListener(v -> startActivity(new Intent(getActivity(), WishlistActivity.class)));
     }
 
-    // --- 1. DYNAMIC PRODUCT SECTION LOGIC ---
     private void setupDynamicProductSection(String nodePath, View containerView, TextView titleView, RecyclerView rv, View viewAllBtn) {
         List<Product> productList = new ArrayList<>();
 
-        // --- FIX STARTS HERE ---
-        // Replacing 'this::onProductClicked' with full implementation
         ProductAdapter adapter = new ProductAdapter(productList, new ProductAdapter.OnProductClickListener() {
             @Override
             public void onProductClick(Product product) {
@@ -283,23 +277,17 @@ public class HomeFragment extends Fragment {
 
             @Override
             public void onAddToCartClick(Product product, ImageView sourceImage) {
-                // Animate from the product image to the cart button in the header
                 if (getActivity() != null && btnCart != null) {
                     AddToCartAnimation.animate(getActivity(), sourceImage, btnCart);
                 }
             }
 
             @Override
-            public void onCartUpdated() {
-
-            }
+            public void onCartUpdated() {}
 
             @Override
-            public void onWishlistUpdated() {
-
-            }
+            public void onWishlistUpdated() {}
         });
-        // --- FIX ENDS HERE ---
 
         rv.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rv.setAdapter(adapter);
@@ -310,7 +298,6 @@ public class HomeFragment extends Fragment {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
 
-                // 1. Check if we have products
                 ArrayList<String> idList = new ArrayList<>();
                 if (snapshot.hasChild("productList")) {
                     for (DataSnapshot idSnap : snapshot.child("productList").getChildren()) {
@@ -321,28 +308,23 @@ public class HomeFragment extends Fragment {
                     }
                 }
 
-                // 2. Control Visibility based on data existence
                 if (idList.isEmpty()) {
                     containerView.setVisibility(View.GONE);
                 } else {
                     containerView.setVisibility(View.VISIBLE);
 
-                    // 3. Set Dynamic Title
                     String title = snapshot.child("title").getValue(String.class);
                     if (title != null) titleView.setText(title);
 
-                    // 4. Load Products
                     loadLimitedProducts(idList, productList, adapter);
 
-                    // 5. Setup View All Button
                     String finalTitle = title != null ? title : "Products";
                     viewAllBtn.setOnClickListener(v -> openProductList(finalTitle, idList));
                 }
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
@@ -350,7 +332,7 @@ public class HomeFragment extends Fragment {
         targetList.clear();
         adapter.notifyDataSetChanged();
         DatabaseReference productsRef = FirebaseDatabase.getInstance().getReference("Products");
-        int limit = Math.min(ids.size(), 8); // Load only first 8 for home screen
+        int limit = Math.min(ids.size(), 8);
         for (int i = 0; i < limit; i++) {
             productsRef.child(ids.get(i)).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
@@ -364,25 +346,20 @@ public class HomeFragment extends Fragment {
                 }
 
                 @Override
-                public void onCancelled(@NonNull DatabaseError error) {
-                }
+                public void onCancelled(@NonNull DatabaseError error) {}
             });
         }
     }
 
-    // --- 2. DISCOUNT BANNERS ---
     private void setupDiscountBanners() {
         discountBannerAdapter = new DiscountBannerAdapter(requireContext(), discountList, banner -> {
             if (banner.getProductList() != null && !banner.getProductList().isEmpty()) {
-                openProductList(banner.getTitle(), new ArrayList<>(banner.getProductList().values())); // values() gives IDs
+                openProductList(banner.getTitle(), new ArrayList<>(banner.getProductList().values()));
             }
         });
         rvDiscountBanners.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         rvDiscountBanners.setAdapter(discountBannerAdapter);
 
-        // Fetching from "HomeSections/DiscountBanners" based on user convention
-        // OR simply "DiscountBanners" if it is a root node. I'll use "DiscountBanners" based on JSON snippet.
-        // Update this string if your node is actually under HomeSections/
         FirebaseDatabase.getInstance().getReference("HomeSections/DiscountBanners")
                 .addValueEventListener(new ValueEventListener() {
                     @Override
@@ -390,32 +367,27 @@ public class HomeFragment extends Fragment {
                         if (!isAdded()) return;
                         discountList.clear();
 
-                        // Parse the mixed structure (Title + Objects)
                         for (DataSnapshot ds : snapshot.getChildren()) {
                             if (ds.getKey().equals("title")) {
                                 String title = ds.getValue(String.class);
                                 if (title != null) tvDiscountTitle.setText(title);
                             } else {
-                                // It is a banner object (e.g. db_01)
                                 DiscountBanner b = ds.getValue(DiscountBanner.class);
                                 if (b != null) discountList.add(b);
                             }
                         }
                         discountBannerAdapter.notifyDataSetChanged();
 
-                        // Visibility toggle
                         int vis = discountList.isEmpty() ? View.GONE : View.VISIBLE;
                         rvDiscountBanners.setVisibility(vis);
                         tvDiscountTitle.setVisibility(vis);
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                    }
+                    public void onCancelled(@NonNull DatabaseError error) {}
                 });
     }
 
-    // --- 3. VIDEO BANNER LOGIC ---
     private void fetchVideoBannerData() {
         FirebaseDatabase.getInstance().getReference("VideoBanners").child("banner_1")
                 .addValueEventListener(new ValueEventListener() {
@@ -447,8 +419,7 @@ public class HomeFragment extends Fragment {
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                    }
+                    public void onCancelled(@NonNull DatabaseError error) {}
                 });
 
         videoImageAdapter = new VideoImageAdapter(videoImageList, model -> {
@@ -459,7 +430,6 @@ public class HomeFragment extends Fragment {
         rvVideoImages.setAdapter(videoImageAdapter);
     }
 
-    // --- HELPERS ---
     private void onProductClicked(Product product) {
         Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
         intent.putExtra("productId", product.getId());
@@ -473,7 +443,6 @@ public class HomeFragment extends Fragment {
         startActivity(intent);
     }
 
-    // --- 4. CATEGORIES & GRID ---
     private void fetchCategories() {
         categoryAdapter = new HomeCategoryAdapter(requireContext(), categoryList);
         rvCategories.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
@@ -492,15 +461,12 @@ public class HomeFragment extends Fragment {
                         cat.setId(ds.getKey());
                         categoryList.add(cat);
 
-                        // Add category to search data
                         categorySearchData.add(new SearchResult(cat.getId(), cat.getName(), cat.getIcon(), SearchResult.TYPE_CATEGORY, cat));
 
-                        // Process subcategories if they exist
                         if (cat.getSubcategories() != null) {
                             for (Map.Entry<String, SubCategory> sub : cat.getSubcategories().entrySet()) {
                                 categorySearchData.add(new SearchResult(sub.getKey(), sub.getValue().getName(), sub.getValue().getIcon(), SearchResult.TYPE_SUBCATEGORY, sub.getValue()));
 
-                                // Process items within subcategories
                                 if (sub.getValue().getItems() != null) {
                                     for (Map.Entry<String, CategoryItem> item : sub.getValue().getItems().entrySet()) {
                                         CategoryItem ci = item.getValue();
@@ -512,7 +478,6 @@ public class HomeFragment extends Fragment {
                             }
                         }
 
-                        // NEW: Process direct items if category has them (for categories without subcategories)
                         if (cat.getItems() != null && !cat.getItems().isEmpty()) {
                             for (Map.Entry<String, CategoryItem> item : cat.getItems().entrySet()) {
                                 CategoryItem ci = item.getValue();
@@ -529,8 +494,7 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
@@ -553,8 +517,7 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
@@ -572,7 +535,6 @@ public class HomeFragment extends Fragment {
         homeSectionAdapter.notifyDataSetChanged();
     }
 
-    // --- SEARCH ---
     private void setupSearchLogic() {
         searchResultsAdapter = new SearchResultsAdapter(filteredResults, this::handleSearchResultClick);
         rvSearchResults.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -589,12 +551,10 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
-            public void afterTextChanged(Editable s) {
-            }
+            public void afterTextChanged(Editable s) {}
         });
         btnCloseSearch.setOnClickListener(v -> {
             etSearchInput.setText("");
@@ -608,6 +568,82 @@ public class HomeFragment extends Fragment {
         homeContentLayout.setVisibility(show ? View.GONE : View.VISIBLE);
         rvSearchResults.setVisibility(show ? View.VISIBLE : View.GONE);
         btnCloseSearch.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void fetchProductSections() {
+        String[] sections = {"BestSelling", "NewArrivals", "SpecialOffers", "ExtraSection"};
+
+        for (String sectionName : sections) {
+            DatabaseReference sectionRef = FirebaseDatabase.getInstance()
+                    .getReference("HomeSections")
+                    .child(sectionName);
+
+            sectionRef.addValueEventListener(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (!isAdded()) return;
+
+                    String title = snapshot.child("title").getValue(String.class);
+                    List<String> productIds = new ArrayList<>();
+
+                    if (snapshot.hasChild("productList")) {
+                        for (DataSnapshot idSnap : snapshot.child("productList").getChildren()) {
+                            String pId = idSnap.getKey();
+                            if (idSnap.getValue() instanceof String)
+                                pId = idSnap.getValue(String.class);
+                            if (pId != null) productIds.add(pId);
+                        }
+                    }
+
+                    if (!productIds.isEmpty() && title != null) {
+                        loadSectionProducts(sectionName, title, productIds);
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {}
+            });
+        }
+    }
+
+    private void loadSectionProducts(String sectionName, String title, List<String> productIds) {
+        DatabaseReference productsRef = FirebaseDatabase.getInstance().getReference("Products");
+        List<Product> sectionProducts = new ArrayList<>();
+
+        int limit = Math.min(productIds.size(), 8);
+        for (int i = 0; i < limit; i++) {
+            final int index = i;
+            productsRef.child(productIds.get(i)).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (!isAdded()) return;
+
+                    Product p = snapshot.getValue(Product.class);
+                    if (p != null) {
+                        p.setId(snapshot.getKey());
+                        sectionProducts.add(p);
+
+                        if (sectionProducts.size() == limit) {
+                            removeExistingSection(sectionName);
+                            dynamicSectionList.add(new HomeSectionModel(title, sectionProducts, true));
+                            homeSectionAdapter.notifyDataSetChanged();
+                        }
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {}
+            });
+        }
+    }
+
+    private void removeExistingSection(String sectionName) {
+        for (int i = 0; i < dynamicSectionList.size(); i++) {
+            if (dynamicSectionList.get(i).getTitle().equals(sectionName)) {
+                dynamicSectionList.remove(i);
+                break;
+            }
+        }
     }
 
     private void performSearch(String query) {
@@ -669,13 +705,9 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
-
-    // --- MAIN BANNER ---
-    // In HomeFragment.java - Update the setupMainBanner() method
 
     private void setupMainBanner() {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
@@ -688,8 +720,7 @@ public class HomeFragment extends Fragment {
             page.setScaleY(0.90f + r * 0.10f);
         });
         viewPagerBanner.setPageTransformer(transformer);
-        new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {
-        }).attach();
+        new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {}).attach();
 
         FirebaseDatabase.getInstance().getReference("Banners").addValueEventListener(new ValueEventListener() {
             @Override
@@ -706,9 +737,7 @@ public class HomeFragment extends Fragment {
                     }
                 }
 
-                // Sort banners by rank (ascending order)
                 Collections.sort(unsortedList, (b1, b2) -> {
-                    // Handle null ranks (banners without rank field)
                     Integer rank1 = b1.getRank() != null ? b1.getRank() : Integer.MAX_VALUE;
                     Integer rank2 = b2.getRank() != null ? b2.getRank() : Integer.MAX_VALUE;
                     return rank1.compareTo(rank2);
@@ -719,8 +748,7 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
         startAutoSlide();
     }
@@ -745,7 +773,6 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    // --- LOCATION ---
     private void checkUserAddressStatus() {
         if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
         userAddressRef = FirebaseDatabase.getInstance().getReference("Users")
@@ -764,8 +791,7 @@ public class HomeFragment extends Fragment {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-            }
+            public void onCancelled(@NonNull DatabaseError error) {}
         });
     }
 
@@ -830,11 +856,6 @@ public class HomeFragment extends Fragment {
         startContinuousTracking();
     }
 
-// In HomeFragment.java - Update the HomeCategoryAdapter section
-
-    // In HomeFragment.java - Update the HomeCategoryAdapter section
-
-    // --- INNER ADAPTERS ---
     public static class HomeCategoryAdapter extends RecyclerView.Adapter<HomeCategoryAdapter.ViewHolder> {
         private Context context;
         private List<Category> list;
@@ -857,23 +878,18 @@ public class HomeFragment extends Fragment {
             Glide.with(context).load(item.getIcon()).placeholder(R.drawable.ic_category).into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {
-                // Navigate to ProductListSideBar with appropriate data
                 Intent intent = new Intent(context, ProductListSideBar.class);
-                intent.putExtra("CAT_ID", item.getId());  // Pass category ID
-                intent.putExtra("title", item.getName()); // Pass category name for title
+                intent.putExtra("CAT_ID", item.getId());
+                intent.putExtra("title", item.getName());
 
-                // Pass the structure type (has subcategories or direct items)
                 boolean hasSubcategories = item.getSubcategories() != null && !item.getSubcategories().isEmpty();
                 boolean hasDirectItems = item.getItems() != null && !item.getItems().isEmpty();
 
                 if (hasSubcategories) {
-                    // Category has subcategories (like Makeup)
                     intent.putExtra("mode", "CATEGORY_WITH_SUBCATEGORIES");
                 } else if (hasDirectItems) {
-                    // Category has direct items (like Skincare)
                     intent.putExtra("mode", "CATEGORY_WITH_ITEMS");
                 } else {
-                    // Category has neither (empty)
                     Toast.makeText(context, "No products available", Toast.LENGTH_SHORT).show();
                     return;
                 }

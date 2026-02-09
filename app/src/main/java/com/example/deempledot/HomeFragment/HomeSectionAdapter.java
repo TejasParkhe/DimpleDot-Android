@@ -15,7 +15,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
+import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
 import com.example.deempledot.CategoryFragment.CategoryItem;
+import com.example.deempledot.ProductDetailsActivity.Product;
+import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.ProductListActivity.ProductListActivity;
 import com.example.deempledot.R;
 
@@ -40,20 +43,26 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
         return new SectionViewHolder(view);
     }
 
+
     @Override
     public void onBindViewHolder(@NonNull SectionViewHolder holder, int position) {
         HomeSectionModel section = sectionList.get(position);
         holder.tvTitle.setText(section.getTitle());
 
-        // Setup Inner RecyclerView (The Grid)
-        SectionItemAdapter itemAdapter = new SectionItemAdapter(context, section.getItems());
+        if (section.isProductSection()) {
+            // Setup product grid
+            SectionProductAdapter productAdapter = new SectionProductAdapter(context, section.getProducts());
+            GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 4);
+            holder.rvItems.setLayoutManager(gridLayoutManager);
+            holder.rvItems.setAdapter(productAdapter);
+        } else {
+            // Setup category item grid
+            SectionItemAdapter itemAdapter = new SectionItemAdapter(context, section.getItems());
+            GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 4);
+            holder.rvItems.setLayoutManager(gridLayoutManager);
+            holder.rvItems.setAdapter(itemAdapter);
+        }
 
-        // Use GridLayoutManager with 4 spans (columns)
-        GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 4);
-        holder.rvItems.setLayoutManager(gridLayoutManager);
-        holder.rvItems.setAdapter(itemAdapter);
-
-        // Performance Optimization: Share the view pool
         holder.rvItems.setRecycledViewPool(viewPool);
     }
 
@@ -74,7 +83,7 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
         }
     }
 
-    // --- INNER ADAPTER (For the items inside the grid) ---
+    // --- INNER ADAPTER FOR CATEGORY ITEMS ---
     private class SectionItemAdapter extends RecyclerView.Adapter<SectionItemAdapter.ItemViewHolder> {
         private final Context context;
         private final List<CategoryItem> items;
@@ -96,11 +105,11 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
             CategoryItem item = items.get(position);
             holder.tvName.setText(item.getName());
 
-            // Load Image with Fade Animation for smoothness
+            // Load Image with Fade Animation
             Glide.with(context)
                     .load(item.getIcon())
                     .transition(DrawableTransitionOptions.withCrossFade())
-                    .placeholder(R.drawable.placeholder_image) // Make sure you have a placeholder
+                    .placeholder(R.drawable.placeholder_image)
                     .into(holder.imgIcon);
 
             holder.itemView.setOnClickListener(v -> {
@@ -125,6 +134,59 @@ public class HomeSectionAdapter extends RecyclerView.Adapter<HomeSectionAdapter.
             TextView tvName;
 
             public ItemViewHolder(@NonNull View itemView) {
+                super(itemView);
+                imgIcon = itemView.findViewById(R.id.imgItemIcon);
+                tvName = itemView.findViewById(R.id.tvItemName);
+            }
+        }
+    }
+
+    // --- INNER ADAPTER FOR PRODUCTS ---
+    private class SectionProductAdapter extends RecyclerView.Adapter<SectionProductAdapter.ProductViewHolder> {
+        private final Context context;
+        private final List<Product> products;
+
+        public SectionProductAdapter(Context context, List<Product> products) {
+            this.context = context;
+            this.products = products;
+        }
+
+        @NonNull
+        @Override
+        public ProductViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_section_element, parent, false);
+            return new ProductViewHolder(view);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ProductViewHolder holder, int position) {
+            Product product = products.get(position);
+            holder.tvName.setText(product.getName());
+
+            // Load Image with Fade Animation
+            Glide.with(context)
+                    .load(product.getMainImage())
+                    .transition(DrawableTransitionOptions.withCrossFade())
+                    .placeholder(R.drawable.placeholder_image)
+                    .into(holder.imgIcon);
+
+            holder.itemView.setOnClickListener(v -> {
+                Intent intent = new Intent(context, ProductDetailsActivity.class);
+                intent.putExtra("productId", product.getId());
+                context.startActivity(intent);
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return products.size();
+        }
+
+        class ProductViewHolder extends RecyclerView.ViewHolder {
+            ImageView imgIcon;
+            TextView tvName;
+
+            public ProductViewHolder(@NonNull View itemView) {
                 super(itemView);
                 imgIcon = itemView.findViewById(R.id.imgItemIcon);
                 tvName = itemView.findViewById(R.id.tvItemName);
