@@ -83,7 +83,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSectionItemClickListener {
+public class HomeFragment extends Fragment {
 
     // UI Components
     private ViewPager2 viewPagerBanner;
@@ -132,7 +132,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
     private HomeCategoryAdapter categoryAdapter;
     private final List<Category> categoryList = new ArrayList<>();
 
-    // Dynamic Section Logic
+    // Dynamic Section Logic - FOR BOTH GRID AND HORIZONTAL SECTIONS
     private HomeSectionAdapter homeSectionAdapter;
     private final List<HomeSectionModel> dynamicSectionList = new ArrayList<>();
     private final List<SectionStructure> rawSectionStructures = new ArrayList<>();
@@ -171,12 +171,13 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         setupMainBanner();
         fetchCategories();
         fetchDynamicStructure();
-        fetchProductSections();
+        fetchProductSections(); // Load BestSelling, NewArrivals, etc.
         fetchProductsForSearch();
         fetchVideoBannerData();
         setupDiscountBanners();
 
-        // 2. Setup The Horizontal Product Sections (optional - keep if you want both)
+        // 2. Setup The Horizontal Product Sections (BestSelling, NewArrivals, etc.)
+        // These will show in their dedicated layouts above the grid sections
         setupDynamicProductSection("HomeSections/NewArrivals", layoutNewArrivals, tvTitleNewArrivals, rvNewArrivals, btnViewAllNew);
         setupDynamicProductSection("HomeSections/SpecialOffers", layoutSpecialOffers, tvTitleSpecialOffers, rvSpecialOffers, btnViewAllSpecial);
         setupDynamicProductSection("HomeSections/BestSelling", layoutBestSelling, tvTitleBestSelling, rvBestSelling, btnViewAllBest);
@@ -230,9 +231,9 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         layoutAddressHeader = root.findViewById(R.id.layoutAddressHeader);
         homeContentLayout = root.findViewById(R.id.homeContentLayout);
 
-        // Grid - Pass 'this' as click listener
+        // Grid - For category items from HomeCategoryShow
         rvDynamicSections = root.findViewById(R.id.rvDynamicSections);
-        homeSectionAdapter = new HomeSectionAdapter(getContext(), dynamicSectionList, this);
+        homeSectionAdapter = new HomeSectionAdapter(getContext(), dynamicSectionList, this::handleCategoryItemClick);
         rvDynamicSections.setLayoutManager(new LinearLayoutManager(getContext()));
         rvDynamicSections.setAdapter(homeSectionAdapter);
 
@@ -268,18 +269,9 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
 
     // --- DYNAMIC SECTION ITEM CLICK HANDLERS ---
 
-    @Override
-    public void onCategoryItemClick(CategoryItem categoryItem) {
+    private void handleCategoryItemClick(CategoryItem categoryItem) {
         // Find which category this item belongs to
         findCategoryAndOpenProductListSideBar(categoryItem);
-    }
-
-    @Override
-    public void onProductClick(Product product) {
-        // Open product details for product items
-        Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
-        intent.putExtra("productId", product.getId());
-        startActivity(intent);
     }
 
     private void findCategoryAndOpenProductListSideBar(CategoryItem clickedItem) {
@@ -380,20 +372,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         return null;
     }
 
-    // --- REST OF THE HomeFragment CODE REMAINS THE SAME ---
-    // (All the existing methods: setupDynamicProductSection, loadLimitedProducts,
-    // setupDiscountBanners, fetchVideoBannerData, onProductClicked, openProductList,
-    // fetchCategories, fetchDynamicStructure, rebuildDynamicSections, setupSearchLogic,
-    // showSearchMode, fetchProductSections, loadSectionProducts, removeExistingSection,
-    // performSearch, handleSearchResultClick, hideKeyboard, combineSearchData,
-    // fetchProductsForSearch, setupMainBanner, startAutoSlide, handleMainBannerClick,
-    // checkUserAddressStatus, requestLocationPermission, checkGpsAndStartTracking,
-    // startContinuousTracking, setupLocationLogic, updateLiveLocation, onPause, onResume,
-    // and HomeCategoryAdapter inner class)
-
-    // [Keep all existing methods exactly as they were, only adding the new methods above]
-    // [I'm not repeating all the existing methods here to save space, but they should remain unchanged]
-
+    // --- 1. HORIZONTAL PRODUCT SECTIONS (BestSelling, NewArrivals, etc.) ---
     private void setupDynamicProductSection(String nodePath, View containerView, TextView titleView, RecyclerView rv, View viewAllBtn) {
         List<Product> productList = new ArrayList<>();
 
@@ -479,6 +458,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         }
     }
 
+    // --- 2. DISCOUNT BANNERS ---
     private void setupDiscountBanners() {
         discountBannerAdapter = new DiscountBannerAdapter(requireContext(), discountList, banner -> {
             if (banner.getProductList() != null && !banner.getProductList().isEmpty()) {
@@ -516,6 +496,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
                 });
     }
 
+    // --- 3. VIDEO BANNER LOGIC ---
     private void fetchVideoBannerData() {
         FirebaseDatabase.getInstance().getReference("VideoBanners").child("banner_1")
                 .addValueEventListener(new ValueEventListener() {
@@ -558,6 +539,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         rvVideoImages.setAdapter(videoImageAdapter);
     }
 
+    // --- HELPERS ---
     private void onProductClicked(Product product) {
         Intent intent = new Intent(getActivity(), ProductDetailsActivity.class);
         intent.putExtra("productId", product.getId());
@@ -571,6 +553,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         startActivity(intent);
     }
 
+    // --- 4. CATEGORIES & GRID ---
     private void fetchCategories() {
         categoryAdapter = new HomeCategoryAdapter(requireContext(), categoryList);
         rvCategories.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
@@ -663,41 +646,8 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         homeSectionAdapter.notifyDataSetChanged();
     }
 
-    private void setupSearchLogic() {
-        searchResultsAdapter = new SearchResultsAdapter(filteredResults, this::handleSearchResultClick);
-        rvSearchResults.setLayoutManager(new LinearLayoutManager(getContext()));
-        rvSearchResults.setAdapter(searchResultsAdapter);
-        etSearchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (s.length() > 0) {
-                    performSearch(s.toString());
-                    showSearchMode(true);
-                } else {
-                    showSearchMode(false);
-                }
-            }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {}
-        });
-        btnCloseSearch.setOnClickListener(v -> {
-            etSearchInput.setText("");
-            showSearchMode(false);
-            etSearchInput.clearFocus();
-            hideKeyboard();
-        });
-    }
-
-    private void showSearchMode(boolean show) {
-        homeContentLayout.setVisibility(show ? View.GONE : View.VISIBLE);
-        rvSearchResults.setVisibility(show ? View.VISIBLE : View.GONE);
-        btnCloseSearch.setVisibility(show ? View.VISIBLE : View.GONE);
-    }
-
+    // --- 5. PRODUCT SECTIONS FOR GRID (Alternative approach) ---
+    // This method loads product-based sections and adds them to the dynamic sections list
     private void fetchProductSections() {
         String[] sections = {"BestSelling", "NewArrivals", "SpecialOffers", "ExtraSection"};
 
@@ -752,9 +702,11 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
                         sectionProducts.add(p);
 
                         if (sectionProducts.size() == limit) {
-                            removeExistingSection(sectionName);
-                            dynamicSectionList.add(new HomeSectionModel(title, sectionProducts, true));
-                            homeSectionAdapter.notifyDataSetChanged();
+                            // Add to dynamic sections list (but only show in grid if needed)
+                            // For now, we'll just load them for the horizontal sections above
+                            // If you want to show them in grid too, uncomment below:
+                            // dynamicSectionList.add(new HomeSectionModel(title, sectionProducts, true));
+                            // homeSectionAdapter.notifyDataSetChanged();
                         }
                     }
                 }
@@ -765,13 +717,40 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         }
     }
 
-    private void removeExistingSection(String sectionName) {
-        for (int i = 0; i < dynamicSectionList.size(); i++) {
-            if (dynamicSectionList.get(i).getTitle().equals(sectionName)) {
-                dynamicSectionList.remove(i);
-                break;
+    // --- SEARCH ---
+    private void setupSearchLogic() {
+        searchResultsAdapter = new SearchResultsAdapter(filteredResults, this::handleSearchResultClick);
+        rvSearchResults.setLayoutManager(new LinearLayoutManager(getContext()));
+        rvSearchResults.setAdapter(searchResultsAdapter);
+        etSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (s.length() > 0) {
+                    performSearch(s.toString());
+                    showSearchMode(true);
+                } else {
+                    showSearchMode(false);
+                }
             }
-        }
+
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+        btnCloseSearch.setOnClickListener(v -> {
+            etSearchInput.setText("");
+            showSearchMode(false);
+            etSearchInput.clearFocus();
+            hideKeyboard();
+        });
+    }
+
+    private void showSearchMode(boolean show) {
+        homeContentLayout.setVisibility(show ? View.GONE : View.VISIBLE);
+        rvSearchResults.setVisibility(show ? View.VISIBLE : View.GONE);
+        btnCloseSearch.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     private void performSearch(String query) {
@@ -837,6 +816,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         });
     }
 
+    // --- MAIN BANNER ---
     private void setupMainBanner() {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
         viewPagerBanner.setAdapter(bannerAdapter);
@@ -901,6 +881,7 @@ public class HomeFragment extends Fragment implements HomeSectionAdapter.OnSecti
         }
     }
 
+    // --- LOCATION ---
     private void checkUserAddressStatus() {
         if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
         userAddressRef = FirebaseDatabase.getInstance().getReference("Users")
