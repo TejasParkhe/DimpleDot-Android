@@ -6,6 +6,7 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="0dp"
+    android:layout_margin="4dp"
     android:background="?attr/selectableItemBackground">
 
     <com.google.android.material.card.MaterialCardView
@@ -28,7 +29,7 @@
         android:id="@+id/tvItemName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="2dp"
         android:gravity="center"
         android:maxLines="1"
         android:ellipsize="end"
