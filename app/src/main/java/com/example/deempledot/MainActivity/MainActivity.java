@@ -1,4 +1,4 @@
-package com.example.deempledot;
+package com.example.deempledot.MainActivity;
 
 import android.Manifest;
 import android.content.Context;
@@ -19,12 +19,12 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.deempledot.AccountFragment.AccountFragment;
-import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
 import com.example.deempledot.CardItemsActivity.CartActivity;
 import com.example.deempledot.CategoryFragment.CategoryFragment;
 import com.example.deempledot.HomeFragment.HomeFragment;
 import com.example.deempledot.OrderTrackingFragment.OrderTrackingFragment;
 import com.example.deempledot.ProductDetailsActivity.Product;
+import com.example.deempledot.R;
 import com.example.deempledot.SigninandSignup.LoginActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;

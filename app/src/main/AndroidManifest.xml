@@ -58,7 +58,7 @@
             android:name=".CardItemsActivity.OrderSuccessActivity"
             android:exported="false" />
         <activity
-            android:name=".CardItemsActivity.PaymentActivity"
+            android:name=".PaymentActivity.PaymentActivity"
             android:exported="false" />
         <activity
             android:name=".CardItemsActivity.CartActivity"
@@ -81,7 +81,7 @@
             android:exported="false"
             android:theme="@style/Theme.DeempleDot" />
         <activity
-            android:name=".NotificationPrefActivity"
+            android:name=".NotificationPrefActivity.NotificationPrefActivity"
             android:exported="false" />
         <activity
             android:name=".MyOrdersActivity.MyOrdersActivity"
@@ -102,7 +102,7 @@
             android:name=".SigninandSignup.LoginActivity"
             android:exported="false" />
         <activity
-            android:name=".MainActivity"
+            android:name=".MainActivity.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -24,7 +24,7 @@ import com.example.deempledot.AboutUsActivity.AboutUsActivity;
 import com.example.deempledot.AddressBookActivity.AddressBookActivity;
 import com.example.deempledot.EditProfileActivity.EditProfileActivity;
 import com.example.deempledot.MyOrdersActivity.MyOrdersActivity;
-import com.example.deempledot.NotificationPrefActivity;
+import com.example.deempledot.NotificationPrefActivity.NotificationPrefActivity;
 import com.example.deempledot.PaymentMethodesActivity.PaymentMethodsActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.SigninandSignup.LoginActivity;

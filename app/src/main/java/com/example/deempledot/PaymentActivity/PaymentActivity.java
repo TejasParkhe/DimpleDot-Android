@@ -1,4 +1,4 @@
-package com.example.deempledot.CardItemsActivity;
+package com.example.deempledot.PaymentActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -11,6 +11,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.deempledot.CardItemsActivity.OrderSuccessActivity;
 import com.example.deempledot.ProductDetailsActivity.Product;
 import com.example.deempledot.R;
 import com.google.android.material.appbar.MaterialToolbar;
