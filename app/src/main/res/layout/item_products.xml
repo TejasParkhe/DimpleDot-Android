@@ -245,53 +245,53 @@
 
             </LinearLayout>
 
-            <!-- Add to Cart / Quantity Controls -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="8dp"
                 android:gravity="center">
 
-                <!-- Add to Cart Button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_add_to_cart"
-                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
-                    android:layout_height="33dp"
+                    android:layout_height="38dp"
                     android:text="ADD"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.05"
+                    android:textColor="@android:color/white"
+                    app:backgroundTint="@color/brand_gold"
+                    app:rippleColor="@color/brand_pink"
                     app:cornerRadius="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:visibility="visible"/>
 
-                <!-- Quantity Controls (Hidden by default) -->
                 <LinearLayout
                     android:id="@+id/layout_quantity_controls"
                     android:layout_width="match_parent"
-                    android:layout_height="36dp"
+                    android:layout_height="38dp"
                     android:orientation="horizontal"
                     android:gravity="center"
                     android:background="@drawable/bg_quantity_controls"
+                    android:backgroundTint="?attr/colorSurfaceContainerHigh"
                     android:visibility="gone">
 
-                    <!-- Minus Button -->
                     <TextView
                         android:id="@+id/btn_decrease"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
-                        android:text="-"
+                        android:text="−"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        android:textColor="?attr/colorOnSurface"
+                        android:textColor="@color/brand_pink"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"/>
 
-                    <!-- Quantity Display -->
                     <TextView
                         android:id="@+id/tv_quantity"
                         android:layout_width="0dp"
@@ -300,10 +300,10 @@
                         android:gravity="center"
                         android:text="1"
                         android:textSize="14sp"
+                        android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
                         android:background="@android:color/transparent"/>
 
-                    <!-- Plus Button -->
                     <TextView
                         android:id="@+id/btn_increase"
                         android:layout_width="0dp"
@@ -312,14 +312,13 @@
                         android:gravity="center"
                         android:text="+"
                         android:textSize="18sp"
-                        android:textStyle="normal"
-                        android:textColor="?attr/colorOnSurface"
+                        android:textStyle="bold"
+                        android:textColor="@color/brand_gold"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"/>
 
                 </LinearLayout>
-
             </LinearLayout>
 
         </LinearLayout>
