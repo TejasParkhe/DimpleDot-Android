@@ -131,18 +131,18 @@
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="#F5F5F5"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLowest"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/brand_gold">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                   android:outlineSpotShadowColor="@color/background_color"
-                    android:paddingHorizontal="8dp">
+                    android:paddingHorizontal="12dp">
 
                     <ImageView
                         android:id="@+id/imgSearchIcon"
@@ -159,7 +159,7 @@
                         android:layout_marginStart="12dp"
                         android:background="@null"
                         android:hint="Search products..."
-                        android:textColor="#000000"
+                        android:textColor="?attr/colorOnSurface"
                         android:textColorHint="@color/brand_pink"
                         android:textSize="14sp"
                         android:fontFamily="sans-serif"
@@ -169,11 +169,12 @@
 
                     <ImageView
                         android:id="@+id/btnCloseSearch"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:padding="4dp"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:padding="6dp"
                         android:src="@drawable/ic_close"
-                        app:tint="#757575"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:tint="?attr/colorOnSurfaceVariant"
                         android:visibility="gone"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
