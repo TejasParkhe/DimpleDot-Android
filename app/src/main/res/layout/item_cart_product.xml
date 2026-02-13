@@ -39,7 +39,7 @@
                 android:background="#F0F0F0"
                 android:contentDescription="Product Image"
                 android:scaleType="centerCrop"
-                android:src="@drawable/ic_launcher_background" />
+                android:src="@drawable/logo" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
