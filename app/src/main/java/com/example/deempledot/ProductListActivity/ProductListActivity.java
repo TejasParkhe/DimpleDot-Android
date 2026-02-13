@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -49,34 +50,36 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
 
     // Data
     private ProductAdapter productAdapter;
-    private List<Product> allProducts = new ArrayList<>();
-    private List<Product> displayedProducts = new ArrayList<>();
+    private final List<Product> allProducts = new ArrayList<>();
+    private final List<Product> displayedProducts = new ArrayList<>();
 
     // Firebase
     private DatabaseReference productsRef, cartRef;
     private ValueEventListener cartListener;
 
-    // Filter Logic
+    // Intent Data
     private String intentCategoryId, intentSubCategoryId, intentItemId, intentViewType;
+    private ArrayList<String> intentProductIds; // Added to capture specific IDs
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_product_list);
 
-        // Get Intent Extras
+        // Retrieve Intent Extras
         Intent intent = getIntent();
+        String title = intent.getStringExtra("title");
         intentCategoryId = intent.getStringExtra("CAT_ID");
         intentSubCategoryId = intent.getStringExtra("SUB_ID");
         intentItemId = intent.getStringExtra("ITEM_ID");
-        intentViewType = intent.getStringExtra("VIEW_TYPE"); // e.g. "NEW", "BEST"
+        intentViewType = intent.getStringExtra("VIEW_TYPE");
+        intentProductIds = intent.getStringArrayListExtra("productIds"); // Matches HomeFragment call
 
         initFirebase();
-        initViews();
+        initViews(title);
         setupListeners();
         setupFloatingCart();
 
-        // Load Products
         fetchProducts();
     }
 
@@ -89,7 +92,7 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         }
     }
 
-    private void initViews() {
+    private void initViews(String title) {
         rvProducts = findViewById(R.id.rvProducts);
         progressBarTop = findViewById(R.id.progressBarTop);
         layoutEmptyState = findViewById(R.id.layoutEmptyState);
@@ -104,18 +107,17 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         chipDiscount = findViewById(R.id.chipDiscount);
         chipRating = findViewById(R.id.chipRating);
 
-        // Set Title
-        if (intentViewType != null) {
+        // Set Toolbar Title dynamically
+        if (title != null && !title.isEmpty()) {
+            tvToolbarTitle.setText(title);
+        } else if (intentViewType != null) {
             tvToolbarTitle.setText(intentViewType.equals("NEW") ? "New Arrivals" : "Products");
         } else {
             tvToolbarTitle.setText("Products");
         }
 
-        // --- UPDATED GRID LAYOUT MANAGER (3 Columns) ---
-        // Setting spanCount to 3 ensures 3 products per row
-        GridLayoutManager gridLayoutManager = new GridLayoutManager(this, 3);
-        rvProducts.setLayoutManager(gridLayoutManager);
-
+        // Standard 3-Column Grid for Products
+        rvProducts.setLayoutManager(new GridLayoutManager(this, 3));
         productAdapter = new ProductAdapter(displayedProducts, this);
         rvProducts.setAdapter(productAdapter);
     }
@@ -151,46 +153,62 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         progressBarTop.setVisibility(View.VISIBLE);
         allProducts.clear();
 
-        productsRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                for (DataSnapshot ds : snapshot.getChildren()) {
-                    Product p = ds.getValue(Product.class);
-                    if (p != null) {
-                        p.setId(ds.getKey());
+        // CASE 1: Fetch SPECIFIC products if IDs were passed
+        if (intentProductIds != null && !intentProductIds.isEmpty()) {
+            final int total = intentProductIds.size();
+            final int[] count = {0};
 
-                        boolean match = false;
-
-                        // --- Filtering Logic ---
-                        if (intentViewType != null) {
-                            match = true; // For "All Products" or View All
-                        } else if (intentItemId != null) {
-                            if (p.getTags() != null && p.getTags().containsValue(intentItemId)) match = true;
-                            else match = true; // Fallback
-                        } else if (intentSubCategoryId != null) {
-                            if (p.getTags() != null && p.getTags().containsValue(intentSubCategoryId)) match = true;
-                            else match = true;
-                        } else if (intentCategoryId != null) {
-                            if (p.getTags() != null && p.getTags().containsValue(intentCategoryId)) match = true;
-                            else match = true;
-                        } else {
-                            match = true; // Fallback
-                        }
-
-                        if (match) {
+            for (String pid : intentProductIds) {
+                productsRef.child(pid).addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        Product p = snapshot.getValue(Product.class);
+                        if (p != null) {
+                            p.setId(snapshot.getKey());
                             allProducts.add(p);
                         }
+                        count[0]++;
+                        if (count[0] == total) finishLoading();
                     }
-                }
-                progressBarTop.setVisibility(View.INVISIBLE);
-                applyFilters(etSearchQuery.getText().toString());
-            }
 
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                progressBarTop.setVisibility(View.INVISIBLE);
+                    @Override public void onCancelled(@NonNull DatabaseError error) {
+                        count[0]++;
+                        if (count[0] == total) finishLoading();
+                    }
+                });
             }
-        });
+        }
+        // CASE 2: Fetch ALL products and apply category/view filters
+        else {
+            productsRef.addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    for (DataSnapshot ds : snapshot.getChildren()) {
+                        Product p = ds.getValue(Product.class);
+                        if (p != null) {
+                            p.setId(ds.getKey());
+                            if (shouldIncludeProduct(p)) allProducts.add(p);
+                        }
+                    }
+                    finishLoading();
+                }
+
+                @Override public void onCancelled(@NonNull DatabaseError error) { finishLoading(); }
+            });
+        }
+    }
+
+    private boolean shouldIncludeProduct(Product p) {
+        // Simple filter logic for categories and tags
+        if (intentItemId != null) return p.getTags() != null && p.getTags().containsValue(intentItemId);
+        if (intentSubCategoryId != null) return p.getTags() != null && p.getTags().containsValue(intentSubCategoryId);
+        if (intentCategoryId != null) return p.getTags() != null && p.getTags().containsValue(intentCategoryId);
+        return true; // Default: show all
+    }
+
+    private void finishLoading() {
+        progressBarTop.setVisibility(View.INVISIBLE);
+        applyFilters(etSearchQuery.getText().toString());
     }
 
     private void applyFilters(String query) {
@@ -209,13 +227,8 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
             }
         }
 
-        if (displayedProducts.isEmpty()) {
-            layoutEmptyState.setVisibility(View.VISIBLE);
-            rvProducts.setVisibility(View.GONE);
-        } else {
-            layoutEmptyState.setVisibility(View.GONE);
-            rvProducts.setVisibility(View.VISIBLE);
-        }
+        layoutEmptyState.setVisibility(displayedProducts.isEmpty() ? View.VISIBLE : View.GONE);
+        rvProducts.setVisibility(displayedProducts.isEmpty() ? View.GONE : View.VISIBLE);
         productAdapter.notifyDataSetChanged();
     }
 
@@ -253,7 +266,7 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
                 }
                 if (count > 0) {
                     layoutFloatingCart.setVisibility(View.VISIBLE);
-                    tvCartCountText.setText(count + " Items | ₹" + (int)total);
+                    tvCartCountText.setText(String.format("%d Items | ₹%.0f", count, total));
                 } else {
                     layoutFloatingCart.setVisibility(View.GONE);
                 }
@@ -262,15 +275,13 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
         });
     }
 
-    @Override
-    public void onProductClick(Product product) {
+    @Override public void onProductClick(Product product) {
         Intent intent = new Intent(this, ProductDetailsActivity.class);
         intent.putExtra("productId", product.getId());
         startActivity(intent);
     }
 
-    @Override
-    public void onAddToCartClick(Product product, ImageView sourceImage) {
+    @Override public void onAddToCartClick(Product product, ImageView sourceImage) {
         if (layoutFloatingCart.getVisibility() == View.VISIBLE) {
             AddToCartAnimation.animate(this, sourceImage, layoutFloatingCart);
         }
@@ -282,8 +293,6 @@ public class ProductListActivity extends AppCompatActivity implements ProductAda
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (cartRef != null && cartListener != null) {
-            cartRef.removeEventListener(cartListener);
-        }
+        if (cartRef != null && cartListener != null) cartRef.removeEventListener(cartListener);
     }
 }
