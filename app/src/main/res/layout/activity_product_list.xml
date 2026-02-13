@@ -154,39 +154,41 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:padding="4dp"
-            android:paddingBottom="80dp"/>
+            android:paddingBottom="100dp"/> <LinearLayout
+        android:id="@+id/layoutEmptyState"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
 
-        <LinearLayout
-            android:id="@+id/layoutEmptyState"
-            android:layout_width="match_parent"
+        <ImageView
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@drawable/ic_search"
+            app:tint="?attr/colorOnSurfaceVariant"
+            android:alpha="0.5"/>
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <ImageView
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:src="@drawable/ic_search"
-                app:tint="?attr/colorOnSurfaceVariant"
-                android:alpha="0.5"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="No products found"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-        </LinearLayout>
+            android:layout_marginTop="16dp"
+            android:text="No products found"
+            android:textColor="?attr/colorOnSurfaceVariant"/>
+    </LinearLayout>
     </FrameLayout>
 
-    <include
+    <LinearLayout
         android:id="@+id/layout_floating_cart"
-        layout="@layout/layout_floating_cart_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:visibility="gone"/>
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <include layout="@layout/layout_floating_cart_bar" />
+    </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
