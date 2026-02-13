@@ -69,7 +69,7 @@
                         tools:text="5.2 km away"
                         android:textSize="14sp"
                         android:layout_marginTop="2dp"
-                        android:textColor="?attr/colorPrimary"
+                        android:textColor="@color/accent_color"
                         android:textStyle="bold"/>
 
                     <TextView
@@ -90,8 +90,8 @@
                     android:background="@drawable/bg_eta_badge"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="?attr/colorPrimary"
+                    android:textColor="?attr/colorOnSurface"
+                    android:backgroundTint="@color/accent"
                     android:textStyle="bold"
                     android:visibility="visible"/>
             </LinearLayout>
