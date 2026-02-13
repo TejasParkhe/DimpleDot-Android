@@ -4,6 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginHorizontal="2dp"
     android:layout_marginBottom="16dp"
     app:cardCornerRadius="16dp"
     app:cardElevation="2dp"
@@ -20,29 +21,21 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
-                <ImageView
-                    android:id="@+id/img_product_thumb"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_launcher_background"/>
-            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/img_product_thumb"
+                android:layout_width="70dp"
+                android:layout_height="70dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/logo"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.SmallComponent"/>
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="16dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -52,8 +45,6 @@
                     android:text="Product Name"
                     android:textStyle="bold"
                     android:textSize="16sp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
                     android:textColor="?attr/colorOnSurface"/>
 
                 <TextView
@@ -61,52 +52,48 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="₹1,299"
-                    android:textSize="14sp"
-                    android:layout_marginTop="2dp"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
+                    android:textColor="@color/brand_gold"
+                    android:textStyle="bold"
+                    android:textSize="14sp"/>
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="4dp">
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:background="@drawable/bg_status_capsule">
+
                     <ImageView
                         android:id="@+id/img_status_dot"
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
                         android:src="@drawable/bg_circle_surface"
-                        app:tint="?attr/colorPrimary"/>
+                        app:tint="@color/brand_gold"/>
+
                     <TextView
                         android:id="@+id/tv_order_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Processing"
                         android:layout_marginStart="6dp"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
-                        android:textColor="?attr/colorPrimary"/>
+                        android:textColor="@color/brand_gold"/>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="16dp"
-            android:background="?attr/colorOutlineVariant"
-            android:alpha="0.5"/>
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_track_item"
-            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="16dp"
             android:text="Track Order"
-            android:textSize="14sp"
-            android:textColor="@color/brand_primary"
-            app:backgroundTint="?attr/colorSurfaceContainerHigh"
-            app:cornerRadius="20dp"
+            android:textColor="@android:color/white"
+            app:backgroundTint="@color/brand_gold"
+            app:cornerRadius="22dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"/>
 
