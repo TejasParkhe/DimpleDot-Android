@@ -65,7 +65,7 @@ public class WishlistAdapter extends RecyclerView.Adapter<WishlistAdapter.ViewHo
             holder.tvOriginal.setText("₹" + df.format(originalPrice));
             holder.tvOriginal.setPaintFlags(holder.tvOriginal.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
             holder.tvOriginal.setVisibility(View.VISIBLE);
-            holder.tvDiscountBadge.setText((int)discount + "% OFF");
+            holder.tvDiscountBadge.setText((int)discount + "% off");
             holder.tvDiscountBadge.setVisibility(View.VISIBLE);
         } else {
             holder.tvOriginal.setVisibility(View.GONE);

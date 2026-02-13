@@ -41,13 +41,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="20% OFF"
-                android:textSize="10sp"
+                android:textSize="8sp"
                 android:textStyle="bold"
-                android:textColor="@android:color/white"
-                android:background="@drawable/bg_badge_black_transparent"
+                android:textColor="@color/red_700"
+
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="2dp"
-                android:layout_margin="6dp"
+                android:layout_margin="2dp"
                 android:layout_gravity="top|start"/>
         </FrameLayout>
 
