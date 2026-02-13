@@ -13,6 +13,9 @@ public class CategoryItem {
     public CategoryItem() {
         // Required for Firebase
     }
+    private int rank; // Add this field
+    public int getRank() { return rank; }
+    public void setRank(int rank) { this.rank = rank; }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }

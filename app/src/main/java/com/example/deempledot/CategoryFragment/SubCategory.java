@@ -11,6 +11,9 @@ public class SubCategory {
     public SubCategory() {
         // Required for Firebase
     }
+    private int rank; // Add this field
+    public int getRank() { return rank; }
+    public void setRank(int rank) { this.rank = rank; }
 
     // Getters and Setters
     public String getId() { return id; }
