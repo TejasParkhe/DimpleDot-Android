@@ -3,6 +3,7 @@ package com.example.deempledot.ProductDetailsActivity;
 import android.content.Intent;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -38,9 +39,13 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.text.DecimalFormat;
+import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class ProductDetailsActivity extends AppCompatActivity {
 
@@ -284,10 +289,17 @@ public class ProductDetailsActivity extends AppCompatActivity {
                         currentProduct.setId(snapshot.getKey());
                         updateUI(currentProduct);
                         checkIfInWishlist();
+
+                        // Add this line to save to recently viewed
+                        addToRecentlyViewed(currentProduct.getId());
+
+                        Log.d("ProductDetails", "Product loaded and added to recently viewed: " + currentProduct.getId());
                     }
                 }
             }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
+            @Override public void onCancelled(@NonNull DatabaseError error) {
+                Log.e("ProductDetails", "Error loading product: " + error.getMessage());
+            }
         });
     }
 
@@ -305,6 +317,67 @@ public class ProductDetailsActivity extends AppCompatActivity {
                 relatedAdapter.notifyDataSetChanged();
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+    private void addToRecentlyViewed(String productId) {
+        if (auth.getCurrentUser() == null) {
+            Log.d("ProductDetails", "User not logged in, not saving to recently viewed");
+            return;
+        }
+
+        DatabaseReference recentRef = FirebaseDatabase.getInstance().getReference("Users")
+                .child(auth.getCurrentUser().getUid())
+                .child("RecentlyViewed");
+
+        // Store current timestamp
+        long currentTime = System.currentTimeMillis();
+        recentRef.child(productId).setValue(currentTime)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("ProductDetails", "Added to recently viewed: " + productId);
+                    // After adding, check and maintain only 20 items
+                    maintainRecentViewsLimit(recentRef);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("ProductDetails", "Failed to add to recently viewed: " + e.getMessage());
+                });
+    }
+
+    private void maintainRecentViewsLimit(DatabaseReference recentRef) {
+        recentRef.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.getChildrenCount() > 20) {
+                    // Convert to list for sorting
+                    List<Map.Entry<String, Long>> entries = new ArrayList<>();
+                    for (DataSnapshot ds : snapshot.getChildren()) {
+                        String productId = ds.getKey();
+                        Long timestamp = ds.getValue(Long.class);
+                        if (productId != null && timestamp != null) {
+                            entries.add(new AbstractMap.SimpleEntry<>(productId, timestamp));
+                        }
+                    }
+
+                    // Sort by timestamp (oldest first)
+                    Collections.sort(entries, new Comparator<Map.Entry<String, Long>>() {
+                        @Override
+                        public int compare(Map.Entry<String, Long> o1, Map.Entry<String, Long> o2) {
+                            return o1.getValue().compareTo(o2.getValue());
+                        }
+                    });
+
+                    // Remove oldest items until only 20 remain
+                    int itemsToRemove = entries.size() - 20;
+                    for (int i = 0; i < itemsToRemove; i++) {
+                        recentRef.child(entries.get(i).getKey()).removeValue();
+                        Log.d("ProductDetails", "Removed old recently viewed: " + entries.get(i).getKey());
+                    }
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.e("ProductDetails", "Error maintaining recent views limit: " + error.getMessage());
+            }
         });
     }
 
@@ -334,6 +407,8 @@ public class ProductDetailsActivity extends AppCompatActivity {
         } else {
             layoutSizeContainer.setVisibility(View.GONE);
         }
+
+
 
         // Default to showing description in the tab content area
         String desc = product.getDescription();

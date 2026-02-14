@@ -14,7 +14,6 @@
         android:background="?attr/colorSurface"
         app:elevation="0dp">
 
-
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbarTracking"
             android:layout_width="match_parent"
@@ -36,6 +35,7 @@
             android:orientation="vertical"
             android:paddingBottom="80dp">
 
+            <!-- Map Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardMapContainer"
                 android:layout_width="match_parent"
@@ -108,6 +108,7 @@
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Quick Action Buttons -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -223,6 +224,9 @@
                 </LinearLayout>
             </LinearLayout>
 
+
+
+            <!-- Active Deliveries Section -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -281,6 +285,51 @@
                     android:text="No active orders"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+
+            <!-- Recently Viewed Section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                        android:id="@+id/tv_recently_viewed_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Recently Viewed"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/colorOnSurface"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="View All"
+                        android:textSize="12sp"
+                        android:textColor="@color/brand_gold"
+                        android:visibility="gone"/>
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_recently_viewed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="12dp"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone"
+                    tools:visibility="visible"
+                    tools:listitem="@layout/item_products"/>
             </LinearLayout>
 
         </LinearLayout>

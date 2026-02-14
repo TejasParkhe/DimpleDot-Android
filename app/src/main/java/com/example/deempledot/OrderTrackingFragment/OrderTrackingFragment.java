@@ -2,6 +2,9 @@ package com.example.deempledot.OrderTrackingFragment;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +23,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.deempledot.MyOrdersActivity.MyOrdersActivity;
 import com.example.deempledot.MyOrdersActivity.Order;
+import com.example.deempledot.ProductDetailsActivity.Product;
+import com.example.deempledot.ProductDetailsActivity.ProductAdapter;
+import com.example.deempledot.ProductDetailsActivity.ProductDetailsActivity;
 import com.example.deempledot.SupportActivity.SupportActivity;
 import com.example.deempledot.WishlistActivity.WishlistActivity;
 import com.example.deempledot.R;
@@ -40,19 +46,35 @@ import com.google.firebase.database.ValueEventListener;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class OrderTrackingFragment extends Fragment implements OnMapReadyCallback {
 
-    private RecyclerView rvRecentOrders;
-    private ActiveOrdersAdapter adapter;
+    private static final String TAG = "OrderTrackingFragment";
+
+    private RecyclerView rvRecentOrders, rvRecentlyViewed;
+    private ActiveOrdersAdapter activeOrdersAdapter;
+    private ProductAdapter recentlyViewedAdapter;
     private LinearLayout layoutEmptyState;
     private View btnWishlist, btnOrderHistory, btnSupport;
-    private TextView tvActiveCount, tvMapEta;
+    private TextView tvActiveCount, tvMapEta, tvRecentlyViewedTitle;
 
     private List<Order> activeOrdersList;
-    private DatabaseReference ordersRef;
+    private List<Product> recentlyViewedList;
+    private List<String> recentProductIds;
+    private DatabaseReference ordersRef, recentViewRef, productsRef;
     private GoogleMap mMap;
+    private FirebaseAuth auth;
+
+    private ValueEventListener recentViewListener;
+    private boolean isFragmentVisible = true;
 
     public OrderTrackingFragment() {}
 
@@ -61,8 +83,8 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
         View view = inflater.inflate(R.layout.fragment_order_tracking, container, false);
 
         initViews(view);
-        setupRecyclerView();
-        fetchActiveOrders();
+        setupRecyclerViews();
+        initFirebase();
         setupListeners();
 
         return view;
@@ -71,12 +93,35 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // Initialize Map in onViewCreated to ensure the view hierarchy is ready
         initializeMap();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        isFragmentVisible = true;
+        if (auth.getCurrentUser() != null) {
+            fetchActiveOrders();
+            setupRecentlyViewedListener();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        isFragmentVisible = false;
+        // Remove listener to prevent memory leaks
+        if (recentViewRef != null && recentViewListener != null) {
+            recentViewRef.removeEventListener(recentViewListener);
+        }
+    }
+
+    private void initFirebase() {
+        auth = FirebaseAuth.getInstance();
+        productsRef = FirebaseDatabase.getInstance().getReference("Products");
+    }
+
     private void initializeMap() {
-        // Use getChildFragmentManager() because this is a Fragment inside a Fragment
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
                 .findFragmentById(R.id.map_preview);
 
@@ -87,25 +132,55 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
 
     private void initViews(View view) {
         rvRecentOrders = view.findViewById(R.id.rv_recent_orders);
+        rvRecentlyViewed = view.findViewById(R.id.rv_recently_viewed);
         layoutEmptyState = view.findViewById(R.id.layout_empty_state);
         btnWishlist = view.findViewById(R.id.btn_wishlist);
         btnOrderHistory = view.findViewById(R.id.btn_order_history);
         btnSupport = view.findViewById(R.id.btn_support);
         tvActiveCount = view.findViewById(R.id.tv_active_count);
         tvMapEta = view.findViewById(R.id.tv_map_eta);
+        tvRecentlyViewedTitle = view.findViewById(R.id.tv_recently_viewed_title);
     }
 
-    private void setupRecyclerView() {
+    private void setupRecyclerViews() {
+        // Active Orders RecyclerView (vertical)
         rvRecentOrders.setLayoutManager(new LinearLayoutManager(getContext()));
         rvRecentOrders.setHasFixedSize(false);
         activeOrdersList = new ArrayList<>();
-        adapter = new ActiveOrdersAdapter(activeOrdersList);
-        rvRecentOrders.setAdapter(adapter);
+        activeOrdersAdapter = new ActiveOrdersAdapter(activeOrdersList);
+        rvRecentOrders.setAdapter(activeOrdersAdapter);
+
+        // Recently Viewed RecyclerView (horizontal)
+        rvRecentlyViewed.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvRecentlyViewed.setHasFixedSize(true);
+        recentlyViewedList = new ArrayList<>();
+        recentProductIds = new ArrayList<>();
+
+        recentlyViewedAdapter = new ProductAdapter(recentlyViewedList, new ProductAdapter.OnProductClickListener() {
+            @Override
+            public void onProductClick(Product product) {
+                Intent intent = new Intent(getContext(), ProductDetailsActivity.class);
+                intent.putExtra("productId", product.getId());
+                startActivity(intent);
+            }
+
+            @Override
+            public void onAddToCartClick(Product product, ImageView sourceImage) {
+                Toast.makeText(getContext(), "Added to cart", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onCartUpdated() { }
+
+            @Override
+            public void onWishlistUpdated() { }
+        });
+
+        rvRecentlyViewed.setAdapter(recentlyViewedAdapter);
     }
 
     private void fetchActiveOrders() {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) return;
+        if (auth.getCurrentUser() == null || !isFragmentVisible) return;
 
         String uid = auth.getCurrentUser().getUid();
         ordersRef = FirebaseDatabase.getInstance().getReference("Users").child(uid).child("Orders");
@@ -113,7 +188,7 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
         ordersRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!isAdded()) return; // Check if fragment is attached
+                if (!isAdded() || !isFragmentVisible) return;
 
                 activeOrdersList.clear();
                 for (DataSnapshot ds : snapshot.getChildren()) {
@@ -128,20 +203,207 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
                             }
                         }
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        Log.e(TAG, "Error parsing order: " + e.getMessage());
                     }
                 }
                 Collections.reverse(activeOrdersList);
-                updateUI();
+                updateActiveOrdersUI();
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {}
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.e(TAG, "Error fetching orders: " + error.getMessage());
+            }
         });
     }
 
-    private void updateUI() {
-        adapter.notifyDataSetChanged();
+    private void setupRecentlyViewedListener() {
+        if (auth.getCurrentUser() == null) {
+            hideRecentlyViewedSection();
+            return;
+        }
+
+        String uid = auth.getCurrentUser().getUid();
+        recentViewRef = FirebaseDatabase.getInstance().getReference("Users")
+                .child(uid)
+                .child("RecentlyViewed");
+
+        // Remove existing listener if any
+        if (recentViewListener != null) {
+            recentViewRef.removeEventListener(recentViewListener);
+        }
+
+        recentViewListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded() || !isFragmentVisible) return;
+
+                Log.d(TAG, "Recently viewed data changed. Count: " + snapshot.getChildrenCount());
+
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    Log.d(TAG, "No recently viewed items found");
+                    hideRecentlyViewedSection();
+                    return;
+                }
+
+                // Clear previous data
+                recentProductIds.clear();
+
+                // Convert to list for sorting
+                List<Map.Entry<String, Long>> entries = new ArrayList<>();
+                for (DataSnapshot ds : snapshot.getChildren()) {
+                    String productId = ds.getKey();
+                    Long timestamp = ds.getValue(Long.class);
+                    if (productId != null && timestamp != null) {
+                        entries.add(new HashMap.SimpleEntry<>(productId, timestamp));
+                        Log.d(TAG, "Found product: " + productId + " at " + timestamp);
+                    }
+                }
+
+                // Sort by timestamp (most recent first)
+                Collections.sort(entries, new Comparator<Map.Entry<String, Long>>() {
+                    @Override
+                    public int compare(Map.Entry<String, Long> o1, Map.Entry<String, Long> o2) {
+                        return o2.getValue().compareTo(o1.getValue());
+                    }
+                });
+
+                // Extract product IDs in order
+                for (Map.Entry<String, Long> entry : entries) {
+                    recentProductIds.add(entry.getKey());
+                }
+
+                // Fetch product details
+                fetchProductDetails(recentProductIds);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.e(TAG, "Error fetching recently viewed: " + error.getMessage());
+                hideRecentlyViewedSection();
+            }
+        };
+
+        recentViewRef.addValueEventListener(recentViewListener);
+    }
+
+    private void fetchProductDetails(List<String> productIds) {
+        if (productIds.isEmpty()) {
+            hideRecentlyViewedSection();
+            return;
+        }
+
+        Log.d(TAG, "Fetching details for " + productIds.size() + " products");
+
+        // Clear the list first
+        recentlyViewedList.clear();
+
+        // Use a counter to track loaded products
+        final int[] loadedCount = {0};
+        final int totalToLoad = productIds.size();
+
+        for (String productId : productIds) {
+            productsRef.child(productId).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot productSnapshot) {
+                    if (!isAdded() || !isFragmentVisible) return;
+
+                    if (productSnapshot.exists()) {
+                        Product product = productSnapshot.getValue(Product.class);
+                        if (product != null) {
+                            product.setId(productSnapshot.getKey());
+
+                            // Check if product already exists to avoid duplicates
+                            boolean exists = false;
+                            for (Product p : recentlyViewedList) {
+                                if (p.getId().equals(product.getId())) {
+                                    exists = true;
+                                    break;
+                                }
+                            }
+
+                            if (!exists) {
+                                recentlyViewedList.add(product);
+                                Log.d(TAG, "Added product: " + product.getName() + " to recently viewed");
+                            }
+                        }
+                    } else {
+                        Log.d(TAG, "Product not found: " + productId);
+                    }
+
+                    loadedCount[0]++;
+
+                    // When all products are loaded, sort and update UI
+                    if (loadedCount[0] >= totalToLoad) {
+                        sortRecentlyViewedByTimestamp();
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    Log.e(TAG, "Error fetching product: " + error.getMessage());
+                    loadedCount[0]++;
+
+                    if (loadedCount[0] >= totalToLoad) {
+                        sortRecentlyViewedByTimestamp();
+                    }
+                }
+            });
+        }
+    }
+
+    private void sortRecentlyViewedByTimestamp() {
+        if (!isAdded() || !isFragmentVisible) return;
+
+        // Sort based on the order in recentProductIds
+        Collections.sort(recentlyViewedList, new Comparator<Product>() {
+            @Override
+            public int compare(Product p1, Product p2) {
+                int index1 = recentProductIds.indexOf(p1.getId());
+                int index2 = recentProductIds.indexOf(p2.getId());
+
+                // If not found, put at the end
+                if (index1 == -1) index1 = Integer.MAX_VALUE;
+                if (index2 == -1) index2 = Integer.MAX_VALUE;
+
+                return Integer.compare(index1, index2);
+            }
+        });
+
+        // Update UI on main thread
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                if (isAdded() && isFragmentVisible) {
+                    updateRecentlyViewedUI();
+                }
+            }
+        });
+    }
+
+    private void updateRecentlyViewedUI() {
+        if (recentlyViewedList.isEmpty()) {
+            Log.d(TAG, "Recently viewed list is empty");
+            hideRecentlyViewedSection();
+        } else {
+            Log.d(TAG, "Showing " + recentlyViewedList.size() + " recently viewed items");
+            tvRecentlyViewedTitle.setVisibility(View.VISIBLE);
+            rvRecentlyViewed.setVisibility(View.VISIBLE);
+            recentlyViewedAdapter.notifyDataSetChanged();
+        }
+    }
+
+    private void hideRecentlyViewedSection() {
+        if (tvRecentlyViewedTitle != null) {
+            tvRecentlyViewedTitle.setVisibility(View.GONE);
+        }
+        if (rvRecentlyViewed != null) {
+            rvRecentlyViewed.setVisibility(View.GONE);
+        }
+    }
+
+    private void updateActiveOrdersUI() {
+        activeOrdersAdapter.notifyDataSetChanged();
 
         if (activeOrdersList.isEmpty()) {
             rvRecentOrders.setVisibility(View.GONE);
@@ -153,9 +415,9 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
             layoutEmptyState.setVisibility(View.GONE);
             int count = activeOrdersList.size();
             tvActiveCount.setText(count + " Active");
-            // Show the first order ID in the map card
             if (activeOrdersList.get(0).getOrderId() != null) {
-                tvMapEta.setText("Order #" + activeOrdersList.get(0).getOrderId().substring(0, Math.min(6, activeOrdersList.get(0).getOrderId().length())));
+                String orderId = activeOrdersList.get(0).getOrderId();
+                tvMapEta.setText("Order #" + orderId.substring(0, Math.min(6, orderId.length())));
             }
         }
     }
@@ -171,21 +433,14 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
-
-        // Default Location (e.g., Mumbai)
         LatLng defaultLoc = new LatLng(19.0760, 72.8777);
         mMap.addMarker(new MarkerOptions().position(defaultLoc).title("Service Hub"));
         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLoc, 10f));
-
-        // Disable interactions for the "Preview" map to prevent scrolling conflicts
         mMap.getUiSettings().setAllGesturesEnabled(false);
         mMap.getUiSettings().setMapToolbarEnabled(false);
-
-        // If you want the user to be able to move the map, you need to solve the ScrollView conflict.
-        // For a dashboard preview, it is best to keep it static (false).
     }
 
-    // --- ADAPTER ---
+    // --- ACTIVE ORDERS ADAPTER ---
     private class ActiveOrdersAdapter extends RecyclerView.Adapter<ActiveOrdersAdapter.ViewHolder> {
         private List<Order> list;
         private DecimalFormat df = new DecimalFormat("#,##0");
@@ -206,7 +461,6 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
             String status = order.getStatus() != null ? order.getStatus() : "Processing";
             holder.tvStatus.setText(status);
 
-            // Using ContextCompat for safe color retrieval
             int statusColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.design_default_color_primary);
             holder.tvStatus.setTextColor(statusColor);
             holder.imgDot.setColorFilter(statusColor);
@@ -218,18 +472,27 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
                     name += " (+" + (order.getItems().size() - 1) + " others)";
                 }
                 holder.tvTitle.setText(name);
-                Glide.with(holder.itemView.getContext())
-                        .load(firstItem.getImageUrl())
-                        .placeholder(R.drawable.ic_launcher_background)
-                        .into(holder.imgThumb);
+
+                if (firstItem.getImageUrl() != null && !firstItem.getImageUrl().isEmpty()) {
+                    Glide.with(holder.itemView.getContext())
+                            .load(firstItem.getImageUrl())
+                            .placeholder(R.drawable.placeholder_image)
+                            .error(R.drawable.placeholder_image)
+                            .into(holder.imgThumb);
+                } else {
+                    holder.imgThumb.setImageResource(R.drawable.placeholder_image);
+                }
             } else {
                 holder.tvTitle.setText("Order #" + (order.getOrderId() != null ? order.getOrderId() : ""));
+                holder.imgThumb.setImageResource(R.drawable.placeholder_image);
             }
 
             holder.btnTrack.setOnClickListener(v -> {
-                Intent intent = new Intent(getContext(), TrackOrderActivity.class);
-                intent.putExtra("orderId", order.getOrderId());
-                startActivity(intent);
+                // Create TrackOrderActivity if it doesn't exist, or comment out if not needed
+                Toast.makeText(getContext(), "Track order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
+                // Intent intent = new Intent(getContext(), TrackOrderActivity.class);
+                // intent.putExtra("orderId", order.getOrderId());
+                // startActivity(intent);
             });
         }
 
