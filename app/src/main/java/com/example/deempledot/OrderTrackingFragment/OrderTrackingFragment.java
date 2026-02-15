@@ -490,9 +490,9 @@ public class OrderTrackingFragment extends Fragment implements OnMapReadyCallbac
             holder.btnTrack.setOnClickListener(v -> {
                 // Create TrackOrderActivity if it doesn't exist, or comment out if not needed
                 Toast.makeText(getContext(), "Track order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
-                // Intent intent = new Intent(getContext(), TrackOrderActivity.class);
-                // intent.putExtra("orderId", order.getOrderId());
-                // startActivity(intent);
+                Intent intent = new Intent(getContext(), TrackOrderActivity.class);
+                 intent.putExtra("orderId", order.getOrderId());
+                 startActivity(intent);
             });
         }
 
