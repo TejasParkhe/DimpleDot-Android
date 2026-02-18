@@ -24,6 +24,7 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.bumptech.glide.Glide;
 import com.example.deempledot.CardItemsActivity.AddToCartAnimation;
 import com.example.deempledot.CardItemsActivity.CartActivity;
+import com.example.deempledot.FullScreenImageActivity.FullScreenImageActivity;
 import com.example.deempledot.R;
 import com.example.deempledot.WishlistActivity.Wishlist;
 import com.google.android.material.button.MaterialButton;
@@ -564,8 +565,22 @@ public class ProductDetailsActivity extends AppCompatActivity {
             imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
             return new SliderViewHolder(imageView);
         }
-        @Override public void onBindViewHolder(@NonNull SliderViewHolder holder, int position) {
-            Glide.with(holder.itemView.getContext()).load(imageUrls.get(position)).placeholder(R.drawable.placeholder_image).into((ImageView) holder.itemView);
+        // Inside your ImageSliderAdapter class, update onBindViewHolder:
+        @Override
+        public void onBindViewHolder(@NonNull SliderViewHolder holder, int position) {
+            String url = imageUrls.get(position);
+            Glide.with(holder.itemView.getContext())
+                    .load(url)
+                    .placeholder(R.drawable.placeholder_image)
+                    .into((ImageView) holder.itemView);
+
+            // ADD THIS CLICK LISTENER
+            holder.itemView.setOnClickListener(v -> {
+                Intent intent = new Intent(v.getContext(), FullScreenImageActivity.class);
+                intent.putStringArrayListExtra("images", new ArrayList<>(imageUrls));
+                intent.putExtra("position", position);
+                v.getContext().startActivity(intent);
+            });
         }
         @Override public int getItemCount() { return imageUrls.size(); }
         static class SliderViewHolder extends RecyclerView.ViewHolder { SliderViewHolder(@NonNull View itemView) { super(itemView); } }

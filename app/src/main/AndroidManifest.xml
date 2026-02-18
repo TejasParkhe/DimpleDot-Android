@@ -26,6 +26,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeempleDot">
         <activity
+            android:name=".FullScreenImageActivity.FullScreenImageActivity"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
+        <activity
             android:name=".ProductListSideBar.ProductListSideBar"
             android:exported="false" />
         <activity
