@@ -137,6 +137,7 @@
                 app:strokeWidth="1.5dp"
                 app:strokeColor="@color/brand_gold">
 
+                <!-- Replace the existing LinearLayout inside searchCard with this: -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -166,6 +167,16 @@
                         android:imeOptions="actionSearch"
                         android:inputType="text"
                         android:maxLines="1" />
+
+                    <ImageView
+                        android:id="@+id/btnVoiceSearch"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:padding="2dp"
+                        android:src="@drawable/ic_mic"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:tint="?attr/colorOnSurfaceVariant"
+                        android:visibility="visible"/>
 
                     <ImageView
                         android:id="@+id/btnCloseSearch"

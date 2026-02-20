@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.Spannable;
 import android.text.SpannableString;
@@ -100,7 +101,7 @@ public class HomeFragment extends Fragment {
     private View cardVideoBanner;
 
     private TextView tvHeaderAddress;
-    private ImageView imgTrendingBanner, btnWishList, btnCart;
+    private ImageView imgTrendingBanner, btnWishList, btnCart, btnVoiceSearch;
     private View layoutAddressHeader;
     private LinearLayout homeContentLayout;
 
@@ -132,11 +133,56 @@ public class HomeFragment extends Fragment {
     private HomeCategoryAdapter categoryAdapter;
     private final List<Category> categoryList = new ArrayList<>();
 
-    // Dynamic Section Logic - FOR BOTH GRID AND HORIZONTAL SECTIONS
+    // Dynamic Section Logic
     private HomeSectionAdapter homeSectionAdapter;
     private final List<HomeSectionModel> dynamicSectionList = new ArrayList<>();
     private final List<SectionStructure> rawSectionStructures = new ArrayList<>();
     private final Map<String, CategoryItem> allItemsMap = new HashMap<>();
+
+    // Location & Banner
+    private DatabaseReference userAddressRef;
+    private final Handler sliderHandler = new Handler(Looper.getMainLooper());
+    private Runnable sliderRunnable;
+    private FusedLocationProviderClient fusedLocationClient;
+    private LocationCallback locationCallback;
+
+    // Activity Result Launchers
+    private final ActivityResultLauncher<String> requestPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted) checkGpsAndStartTracking();
+            });
+
+    private final ActivityResultLauncher<Intent> voiceSearchLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (getActivity() != null && result.getResultCode() == getActivity().RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData().getStringArrayListExtra(
+                            RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty()) {
+                        String voiceInput = matches.get(0);
+                        etSearchInput.setText(voiceInput);
+                        etSearchInput.setSelection(voiceInput.length());
+                        performSearch(voiceInput);
+                        showSearchMode(true);
+
+                        // Visual feedback - reset mic icon
+                        btnVoiceSearch.setImageResource(R.drawable.ic_mic);
+                        btnVoiceSearch.clearColorFilter();
+                    }
+                }
+            });
+
+    private final ActivityResultLauncher<String> requestMicrophonePermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted) {
+                    startVoiceSearch();
+                } else {
+                    Toast.makeText(getContext(), "Microphone permission is required for voice search",
+                            Toast.LENGTH_SHORT).show();
+                    // Reset mic icon
+                    btnVoiceSearch.setImageResource(R.drawable.ic_mic);
+                    btnVoiceSearch.clearColorFilter();
+                }
+            });
 
     public static class SectionStructure {
         String title;
@@ -148,17 +194,6 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private DatabaseReference userAddressRef;
-    private final Handler sliderHandler = new Handler(Looper.getMainLooper());
-    private Runnable sliderRunnable;
-    private FusedLocationProviderClient fusedLocationClient;
-    private LocationCallback locationCallback;
-
-    private final ActivityResultLauncher<String> requestPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                if (isGranted) checkGpsAndStartTracking();
-            });
-
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = inflater.inflate(R.layout.fragment_home, container, false);
@@ -166,18 +201,18 @@ public class HomeFragment extends Fragment {
 
         initViews(root);
         setupSearchLogic();
+        setupVoiceSearch();
 
         // 1. Setup Basic Components
         setupMainBanner();
         fetchCategories();
         fetchDynamicStructure();
-        fetchProductSections(); // Load BestSelling, NewArrivals, etc.
+        fetchProductSections();
         fetchProductsForSearch();
         fetchVideoBannerData();
         setupDiscountBanners();
 
-        // 2. Setup The Horizontal Product Sections (BestSelling, NewArrivals, etc.)
-        // These will show in their dedicated layouts above the grid sections
+        // 2. Setup The Horizontal Product Sections
         setupDynamicProductSection("HomeSections/NewArrivals", layoutNewArrivals, tvTitleNewArrivals, rvNewArrivals, btnViewAllNew);
         setupDynamicProductSection("HomeSections/SpecialOffers", layoutSpecialOffers, tvTitleSpecialOffers, rvSpecialOffers, btnViewAllSpecial);
         setupDynamicProductSection("HomeSections/BestSelling", layoutBestSelling, tvTitleBestSelling, rvBestSelling, btnViewAllBest);
@@ -201,6 +236,7 @@ public class HomeFragment extends Fragment {
         rvNewArrivals = root.findViewById(R.id.rvNewArrivals);
         rvBestSelling = root.findViewById(R.id.rvBestSelling);
         rvExtraSection = root.findViewById(R.id.rvExtraSection);
+        rvVideoImages = root.findViewById(R.id.rvVideoImages);
 
         // Titles
         tvDiscountTitle = root.findViewById(R.id.tvDiscountTitle);
@@ -210,7 +246,7 @@ public class HomeFragment extends Fragment {
         tvTitleExtra = root.findViewById(R.id.tvTitleExtra);
         tvVideoBannerTitle = root.findViewById(R.id.tvVideoBannerTitle);
 
-        // Layout Containers (For visibility control)
+        // Layout Containers
         layoutNewArrivals = root.findViewById(R.id.layoutNewArrivals);
         layoutSpecialOffers = root.findViewById(R.id.layoutSpecialOffers);
         layoutBestSelling = root.findViewById(R.id.layoutBestSelling);
@@ -225,9 +261,9 @@ public class HomeFragment extends Fragment {
 
         tvHeaderAddress = root.findViewById(R.id.tvHeaderAddress);
         imgTrendingBanner = root.findViewById(R.id.imgTrendingBanner);
-        rvVideoImages = root.findViewById(R.id.rvVideoImages);
         btnWishList = root.findViewById(R.id.btn_wishlist);
         btnCart = root.findViewById(R.id.btnCart);
+        btnVoiceSearch = root.findViewById(R.id.btnVoiceSearch);
         layoutAddressHeader = root.findViewById(R.id.layoutAddressHeader);
         homeContentLayout = root.findViewById(R.id.homeContentLayout);
 
@@ -239,38 +275,67 @@ public class HomeFragment extends Fragment {
 
         tvLogo = root.findViewById(R.id.tvLogo);
 
+        // Setup logo with colors
         SpannableString spannable = new SpannableString("DimpleDot");
-
-        // Deemple color
         spannable.setSpan(
                 new ForegroundColorSpan(Color.parseColor("#C5A065")),
                 0, 6,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
-
-        // Dot color
         spannable.setSpan(
                 new ForegroundColorSpan(Color.parseColor("#F48FB1")),
                 6, 9,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         );
-
         tvLogo.setText(spannable);
 
-        // Search
+        // Search views
         etSearchInput = root.findViewById(R.id.etSearchInput);
         btnCloseSearch = root.findViewById(R.id.btnCloseSearch);
         rvSearchResults = root.findViewById(R.id.rvSearchResults);
 
+        // Click listeners
         layoutAddressHeader.setOnClickListener(v -> startActivity(new Intent(getActivity(), AddressBookActivity.class)));
         btnCart.setOnClickListener(v -> startActivity(new Intent(getActivity(), CartActivity.class)));
         btnWishList.setOnClickListener(v -> startActivity(new Intent(getActivity(), WishlistActivity.class)));
     }
 
-    // --- DYNAMIC SECTION ITEM CLICK HANDLERS ---
+    private void setupVoiceSearch() {
+        btnVoiceSearch.setOnClickListener(v -> {
+            // Visual feedback - change icon color to indicate active state
+            btnVoiceSearch.setImageResource(R.drawable.ic_mic);
+            btnVoiceSearch.setColorFilter(ContextCompat.getColor(requireContext(),
+                    R.color.brand_gold), android.graphics.PorterDuff.Mode.SRC_IN);
 
+            if (ContextCompat.checkSelfPermission(requireContext(),
+                    Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startVoiceSearch();
+            } else {
+                requestMicrophonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
+            }
+        });
+    }
+
+    private void startVoiceSearch() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak now to search for products...");
+
+        try {
+            voiceSearchLauncher.launch(intent);
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "Voice search is not supported on this device",
+                    Toast.LENGTH_SHORT).show();
+            // Reset mic icon
+            btnVoiceSearch.setImageResource(R.drawable.ic_mic);
+            btnVoiceSearch.clearColorFilter();
+        }
+    }
+
+    // --- DYNAMIC SECTION ITEM CLICK HANDLERS ---
     private void handleCategoryItemClick(CategoryItem categoryItem) {
-        // Find which category this item belongs to
         findCategoryAndOpenProductListSideBar(categoryItem);
     }
 
@@ -283,18 +348,15 @@ public class HomeFragment extends Fragment {
                         String categoryName = null;
                         String itemId = clickedItem.getId();
 
-                        // Search through all categories
                         for (DataSnapshot catSnap : snapshot.getChildren()) {
                             Category category = catSnap.getValue(Category.class);
                             if (category != null) {
-                                // Check direct items
                                 if (category.getItems() != null && category.getItems().containsKey(itemId)) {
                                     categoryId = catSnap.getKey();
                                     categoryName = category.getName();
                                     break;
                                 }
 
-                                // Check items in subcategories
                                 if (category.getSubcategories() != null) {
                                     for (Map.Entry<String, SubCategory> subEntry : category.getSubcategories().entrySet()) {
                                         SubCategory subCategory = subEntry.getValue();
@@ -329,24 +391,19 @@ public class HomeFragment extends Fragment {
         intent.putExtra("title", categoryName);
         intent.putExtra("ITEM_ID", itemId);
 
-        // Check if category has subcategories or direct items
         FirebaseDatabase.getInstance().getReference("Categories").child(categoryId)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         Category category = snapshot.getValue(Category.class);
                         if (category != null) {
-                            // Determine mode
                             if (category.getSubcategories() != null && !category.getSubcategories().isEmpty()) {
-                                // Category has subcategories (like Makeup)
                                 intent.putExtra("mode", "CATEGORY_WITH_SUBCATEGORIES");
-                                // Need to find which subcategory contains this item
                                 String subCategoryId = findSubCategoryId(category, itemId);
                                 if (subCategoryId != null) {
                                     intent.putExtra("SUB_ID", subCategoryId);
                                 }
                             } else if (category.getItems() != null && !category.getItems().isEmpty()) {
-                                // Category has direct items (like Skincare)
                                 intent.putExtra("mode", "CATEGORY_WITH_ITEMS");
                             }
                             startActivity(intent);
@@ -372,7 +429,7 @@ public class HomeFragment extends Fragment {
         return null;
     }
 
-    // --- 1. HORIZONTAL PRODUCT SECTIONS (BestSelling, NewArrivals, etc.) ---
+    // --- HORIZONTAL PRODUCT SECTIONS ---
     private void setupDynamicProductSection(String nodePath, View containerView, TextView titleView, RecyclerView rv, View viewAllBtn) {
         List<Product> productList = new ArrayList<>();
 
@@ -458,7 +515,7 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    // --- 2. DISCOUNT BANNERS ---
+    // --- DISCOUNT BANNERS ---
     private void setupDiscountBanners() {
         discountBannerAdapter = new DiscountBannerAdapter(requireContext(), discountList, banner -> {
             if (banner.getProductList() != null && !banner.getProductList().isEmpty()) {
@@ -496,7 +553,7 @@ public class HomeFragment extends Fragment {
                 });
     }
 
-    // --- 3. VIDEO BANNER LOGIC ---
+    // --- VIDEO BANNER LOGIC ---
     private void fetchVideoBannerData() {
         FirebaseDatabase.getInstance().getReference("VideoBanners").child("banner_1")
                 .addValueEventListener(new ValueEventListener() {
@@ -553,7 +610,7 @@ public class HomeFragment extends Fragment {
         startActivity(intent);
     }
 
-    // --- 4. CATEGORIES & GRID ---
+    // --- CATEGORIES & GRID ---
     private void fetchCategories() {
         categoryAdapter = new HomeCategoryAdapter(requireContext(), categoryList);
         rvCategories.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
@@ -646,8 +703,6 @@ public class HomeFragment extends Fragment {
         homeSectionAdapter.notifyDataSetChanged();
     }
 
-    // --- 5. PRODUCT SECTIONS FOR GRID (Alternative approach) ---
-    // This method loads product-based sections and adds them to the dynamic sections list
     private void fetchProductSections() {
         String[] sections = {"BestSelling", "NewArrivals", "SpecialOffers", "ExtraSection"};
 
@@ -690,7 +745,6 @@ public class HomeFragment extends Fragment {
 
         int limit = Math.min(productIds.size(), 8);
         for (int i = 0; i < limit; i++) {
-            final int index = i;
             productsRef.child(productIds.get(i)).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -700,14 +754,6 @@ public class HomeFragment extends Fragment {
                     if (p != null) {
                         p.setId(snapshot.getKey());
                         sectionProducts.add(p);
-
-                        if (sectionProducts.size() == limit) {
-                            // Add to dynamic sections list (but only show in grid if needed)
-                            // For now, we'll just load them for the horizontal sections above
-                            // If you want to show them in grid too, uncomment below:
-                            // dynamicSectionList.add(new HomeSectionModel(title, sectionProducts, true));
-                            // homeSectionAdapter.notifyDataSetChanged();
-                        }
                     }
                 }
 
@@ -722,6 +768,7 @@ public class HomeFragment extends Fragment {
         searchResultsAdapter = new SearchResultsAdapter(filteredResults, this::handleSearchResultClick);
         rvSearchResults.setLayoutManager(new LinearLayoutManager(getContext()));
         rvSearchResults.setAdapter(searchResultsAdapter);
+
         etSearchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -739,6 +786,7 @@ public class HomeFragment extends Fragment {
             @Override
             public void afterTextChanged(Editable s) {}
         });
+
         btnCloseSearch.setOnClickListener(v -> {
             etSearchInput.setText("");
             showSearchMode(false);
@@ -751,6 +799,11 @@ public class HomeFragment extends Fragment {
         homeContentLayout.setVisibility(show ? View.GONE : View.VISIBLE);
         rvSearchResults.setVisibility(show ? View.VISIBLE : View.GONE);
         btnCloseSearch.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            btnVoiceSearch.setVisibility(View.GONE);
+        } else {
+            btnVoiceSearch.setVisibility(View.VISIBLE);
+        }
     }
 
     private void performSearch(String query) {
@@ -772,7 +825,6 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         } else if (result.getType() == SearchResult.TYPE_ITEM) {
             CategoryItem item = (CategoryItem) result.getSourceObject();
-            // Find category and open ProductListSideBar
             findCategoryAndOpenProductListSideBar(item);
         } else {
             Intent intent = new Intent(getContext(), ProductListActivity.class);
@@ -821,6 +873,7 @@ public class HomeFragment extends Fragment {
         bannerAdapter = new BannerAdapter(requireContext(), bannerList, this::handleMainBannerClick);
         viewPagerBanner.setAdapter(bannerAdapter);
         viewPagerBanner.setOffscreenPageLimit(3);
+
         CompositePageTransformer transformer = new CompositePageTransformer();
         transformer.addTransformer(new MarginPageTransformer(24));
         transformer.addTransformer((page, position) -> {
@@ -828,6 +881,7 @@ public class HomeFragment extends Fragment {
             page.setScaleY(0.90f + r * 0.10f);
         });
         viewPagerBanner.setPageTransformer(transformer);
+
         new TabLayoutMediator(tabIndicator, viewPagerBanner, (tab, position) -> {}).attach();
 
         FirebaseDatabase.getInstance().getReference("Banners").addValueEventListener(new ValueEventListener() {
@@ -858,6 +912,7 @@ public class HomeFragment extends Fragment {
             @Override
             public void onCancelled(@NonNull DatabaseError error) {}
         });
+
         startAutoSlide();
     }
 
@@ -921,7 +976,9 @@ public class HomeFragment extends Fragment {
     private void startContinuousTracking() {
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
             return;
-        LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 30000).setMinUpdateIntervalMillis(15000).build();
+        LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 30000)
+                .setMinUpdateIntervalMillis(15000)
+                .build();
         fusedLocationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper());
     }
 
@@ -965,6 +1022,7 @@ public class HomeFragment extends Fragment {
         startContinuousTracking();
     }
 
+    // --- INNER CLASSES ---
     public static class HomeCategoryAdapter extends RecyclerView.Adapter<HomeCategoryAdapter.ViewHolder> {
         private Context context;
         private List<Category> list;
